@@ -3,6 +3,19 @@
 
 #include <stdlib.h>
 #include <stdio.h>
+#include <commons/log.h>
+#include <commons/string.h>
+#include <commons/config.h>
+#include <commons/collections/list.h>
+#include <commons/collections/dictionary.h>
+#include <commons/collections/queue.h>
+#include <commons/bitarray.h>
+#include <commons/temporal.h>
+#include <commons/process.h>
+#include <commons/memory.h>
+#include <commons/error.h>
+#include <commons/txt.h>
+
 
 /**
 * @brief Imprime un saludo por consola
