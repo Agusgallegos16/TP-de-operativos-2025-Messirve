@@ -1,10 +1,14 @@
 #include <utils/hello.c>
+#include <utils/protocolo.h>    //prueba (para mi va en el .h)
 
 
 int main(int argc, char* argv[]) {
 
 
     t_log* logger = iniciar_logger("memoria.config","memoria.log","memoria");
+
+
+    crear_conexion();
 
     // Fetch Instrucción:
     log_info(logger,"PID: <PID> - FETCH - Program Counter: <PROGRAM_COUNTER>");
@@ -28,13 +32,13 @@ int main(int argc, char* argv[]) {
     log_info(logger,"PID: <PID> - TLB MISS - Pagina: <NUMERO_PAGINA>")
 
     // Página encontrada en Caché:
-    logg_info(logger,"PID: <PID> - Cache Hit - Pagina: <NUMERO_PAGINA>");
+    log_info(logger,"PID: <PID> - Cache Hit - Pagina: <NUMERO_PAGINA>");
 
     // Página faltante en Caché:
-    logg_info(logger,"PID: <PID> - Cache Miss - Pagina: <NUMERO_PAGINA>");
+    log_info(logger,"PID: <PID> - Cache Miss - Pagina: <NUMERO_PAGINA>");
 
     // Página ingresada en Caché:
-    logg_info(logger, "PID: <PID> - Cache Add - Pagina: <NUMERO_PAGINA>");
+    log_info(logger, "PID: <PID> - Cache Add - Pagina: <NUMERO_PAGINA>");
 
     // Página Actualizada de Caché a Memoria:
     log_info(logger,"PID: <PID> - Memory Update - Página: <NUMERO_PAGINA> - Frame: <FRAME_EN_MEMORIA_PRINCIPAL>");

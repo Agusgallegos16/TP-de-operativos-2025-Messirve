@@ -1,5 +1,7 @@
 #include "utils.c"
 #include <utils/hello.c>
+#include <utils/protocolo.h>
+
 
 
 int main(int argc, char* argv[]) {
@@ -7,6 +9,14 @@ int main(int argc, char* argv[]) {
     saludar("kernel");
 
     t_log* logger = iniciar_logger("kernel.config","kernel.log","kernel");
+
+
+    int servidor = iniciar_servidor_kernel("8002"); //si no "8002"
+    log_info(logger, "Kernel esperando conexion de Memoria....");
+
+    esperar_atender_memoria(servidor);
+
+
 
 // Syscall recibida:
 //"## (<PID>) - Solicitó syscall: <NOMBRE_SYSCALL>"
