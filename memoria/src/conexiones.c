@@ -12,7 +12,7 @@ int crear_conexion() {
     memset(&hints, 0, sizeof(hints));
     
     hints.ai_family = AF_INET;
-    hint.ai_socktype = SOCK_STREAM;
+    hints.ai_socktype = SOCK_STREAM;
 
     // prueba dsp modificar para usar el config bien
     //traduce IP y puero a estructura para conectar
@@ -32,7 +32,7 @@ int crear_conexion() {
     freeaddrinfo(server_info);
 
     //Handshake
-    t_handshake handshake = HANDSHAKE_MEMORIA;
+    t_handshake handshake = HANDSHAKE_MEMORIA_KERNEL;
 
     //envia el handshaje
     send(socket_kernel, &handshake, sizeof(t_handshake), 0);
