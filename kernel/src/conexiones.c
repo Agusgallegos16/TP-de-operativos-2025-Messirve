@@ -38,22 +38,24 @@ void esperar_atender_memoria(int socket_servidor)
     //aceptar conexiones entrante de memoria 
     int socket_cliente = accept(socket_servidor, (struct sockaddr*)&direccion_cliente, &tamanio_direccion);
     log_info(logger, "Memoria conectada al Kernel :)");
+    //PRUEBA
+    //printf("Memoria conectada al Kernel :)");
 
     //recibir y validar handshake
-
-    //???
-    //int handshake_recibido;
-
     t_handshake handshake_recibido;
     
     recv(socket_cliente, &handshake_recibido, sizeof(t_handshake), MSG_WAITALL);
 
     if(handshake_recibido == HANDSHAKE_MEMORIA_KERNEL)
     {
+        //PRUEBA
+        //printf("Handshake recibido desde MEMORIA");
         log_info(logger, "Handshake recibo desde Memoria");
         t_handshake respuesta = HANDSHAKE_OK_CONTINUE;
         send(socket_cliente, &respuesta, sizeof(t_handshake), 0);
     } else {
+        //PRUEBA
+        //printf("Handshake INVALIDO de MEMORIA");
         log_error(logger, "Handshake invalido de Memoria");
     }
 

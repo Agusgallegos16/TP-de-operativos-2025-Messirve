@@ -1,9 +1,11 @@
 #include "main.h"
 
+t_log* logger;
+
 int main(int argc, char* argv[]) {
 
 
-    t_log* logger = iniciar_logger("memoria.config","memoria.log","memoria");
+    logger = iniciar_logger("memoria.config","memoria.log","memoria");
 
 
     crear_conexion();

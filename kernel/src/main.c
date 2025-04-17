@@ -1,5 +1,6 @@
 #include "main.h"
 
+t_log* logger;  //DEFINICION GLOBAL
 
 int main(int argc, char* argv[]) {
 
@@ -7,7 +8,7 @@ int main(int argc, char* argv[]) {
 
     t_config* config = iniciar_config("kernel.config");
 
-    t_log* logger = iniciar_logger(config,"kernel.log","kernel");
+    logger = iniciar_logger(config,"kernel.log","kernel");
     
     int servidor = iniciar_servidor_kernel("8002"); //si no "8002"
 
@@ -41,7 +42,7 @@ int main(int argc, char* argv[]) {
 // // Métricas de Estado: 
 //     log_info(logger,"## (<PID>) - Métricas de estado: NEW (NEW_COUNT) (NEW_TIME), READY (READY_COUNT) (READY_TIME), …");
 
-// 	log_destroy(logger);
+ 	log_destroy(logger);
 
     return 0;
 }

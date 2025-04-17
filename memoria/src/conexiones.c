@@ -32,16 +32,16 @@ int crear_conexion() {
     freeaddrinfo(server_info);
 
     //Handshake
-    int handshake = HANDSHAKE_MEMORIA;
+    t_handshake handshake = HANDSHAKE_MEMORIA;
 
     //envia el handshaje
-    send(socket_kernel, &handshake, sizeof(int), 0);
+    send(socket_kernel, &handshake, sizeof(t_handshake), 0);
     log_info(logger, "Handshake enviado a kernel");
 
-    int respuesta;
+    t_handshake respuesta;
 
     //espera la respuesta del kernel
-    recv(socket_kernel, &respuesta, sizeof(int), MSG_WAITALL);
+    recv(socket_kernel, &respuesta, sizeof(t_handshake), MSG_WAITALL);
 
     if(respuesta == HANDSHAKE_OK_CONTINUE)
         log_info(logger, "handshake exitoso con el kernel");
