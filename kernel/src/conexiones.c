@@ -5,6 +5,7 @@
 // Logger global (dsp cambiarlo y usar el de main)
 extern t_log* logger;
 
+
 //servidor para conexion con memoria
 int iniciar_servidor_kernel(const char* puerto){
     // Armar socket servidor
@@ -47,7 +48,7 @@ void esperar_atender_memoria(int socket_servidor)
     
     recv(socket_cliente, &handshake_recibido, sizeof(t_handshake), MSG_WAITALL);
 
-    if(handshake_recibido == HANDSHAKE_MEMORIA)
+    if(handshake_recibido == HANDSHAKE_MEMORIA_KERNEL)
     {
         log_info(logger, "Handshake recibo desde Memoria");
         t_handshake respuesta = HANDSHAKE_OK_CONTINUE;
