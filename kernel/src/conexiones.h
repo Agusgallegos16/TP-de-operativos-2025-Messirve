@@ -1,4 +1,4 @@
-#ifdef CONEXIONES_H
+#ifndef CONEXIONES_H
 #define CONEXIONES_H 
 #include <commons/log.h>
 #include <stdio.h>
@@ -12,4 +12,6 @@
 
 int iniciar_servidor_kernel(const char* puerto);
 void esperar_atender_memoria(int socket_servidor);
+
+#endif
 

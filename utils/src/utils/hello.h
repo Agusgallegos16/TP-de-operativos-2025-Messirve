@@ -16,6 +16,11 @@
 #include <commons/error.h>
 #include <commons/txt.h>
 
+t_log* iniciar_logger(char* config, char* nomArchivo, char* nomModulo);
+
+t_config* iniciar_config(char* file);
+
+
 
 /**
 * @brief Imprime un saludo por consola

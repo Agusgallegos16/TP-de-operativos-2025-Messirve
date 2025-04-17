@@ -5,7 +5,6 @@
 extern t_log* logger;
 
 //servidor para conexion con memoria
-
 int iniciar_servidor_kernel(const char* puerto){
     // Armar socket servidor
     struct addrinfo hints; 
