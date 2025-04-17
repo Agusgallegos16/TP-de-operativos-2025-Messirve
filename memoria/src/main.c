@@ -1,6 +1,4 @@
-#include <utils/hello.c>
-#include <utils/protocolo.h>    //prueba (para mi va en el .h)
-
+#include "main.h"
 
 int main(int argc, char* argv[]) {
 

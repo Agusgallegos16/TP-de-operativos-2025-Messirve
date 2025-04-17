@@ -10,6 +10,9 @@
 #include <sys/socket.h>
 #include <sys/types.h>
 
+
+#include <utils/protocolo.h>
+
 int iniciar_servidor_kernel(const char* puerto);
 void esperar_atender_memoria(int socket_servidor);
 

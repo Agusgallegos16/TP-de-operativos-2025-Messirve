@@ -1,4 +1,4 @@
-#include "main.c"
+#include "main.h"
 #include "conexiones.h"
 
 // Logger global (dsp cambiarlo y usar el de main)

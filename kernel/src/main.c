@@ -1,10 +1,4 @@
-//#include "utils.c"
-//#include <utils/hello.c>
-#include <utils/hello.h>
-#include <utils/protocolo.h>
-#include "conexiones.h"
-//#include "conexiones.c"
-
+#include "main.h"
 
 
 int main(int argc, char* argv[]) {

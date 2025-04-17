@@ -1,8 +1,6 @@
-
 #ifdef CONEXIONES_H
 #define CONEXIONES_H 
 #include <string.h> 
-#include <utils/protocolo.h>
 #include <commons/log.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -12,6 +10,8 @@
 #include <netinet/in.h>
 #include <sys/socket.h>
 #include <sys/types.h>
+
+#include <utils//protocols/protocolo.h>
 
 
 
