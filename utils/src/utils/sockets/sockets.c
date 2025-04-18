@@ -25,7 +25,7 @@ int iniciar_servidor(const char* puerto){
     return socket_servidor;
 }
 
-void esperar_atender_cliente(int socket_servidor, t_log* logger)
+void esperar_atender_cliente(int socket_servidor, t_log* logger, const char* nombreModulo)
 {
     struct sockaddr_in direccion_cliente;
     socklen_t tamanio_direccion = sizeof(direccion_cliente);
@@ -34,7 +34,7 @@ void esperar_atender_cliente(int socket_servidor, t_log* logger)
     int socket_cliente = accept(socket_servidor, (struct sockaddr*)&direccion_cliente, &tamanio_direccion);
     
     if(socket_cliente!=-1){
-        log_info(logger, "Conectada "); //Buscar la forma de poner a quien se esta conectando. 
+        log_info(logger, "Conectada con %s", nombreModulo); //Buscar la forma de poner a quien se esta conectando. 
 
             //recibir y validar handshake
         t_handshake handshake_recibido;
@@ -43,19 +43,19 @@ void esperar_atender_cliente(int socket_servidor, t_log* logger)
 
         if(handshake_recibido == HANDSHAKE_MEMORIA_KERNEL)
         {
-            log_info(logger, "Handshake recibo"); //Recibido desde el cliente
+            log_info(logger, "Handshake recibo de %s", nombreModulo); //Recibido desde el cliente
             t_handshake respuesta = HANDSHAKE_OK_CONTINUE;
             send(socket_cliente, &respuesta, sizeof(t_handshake), 0);
         } 
         else {
-            log_error(logger, "Handshake invalido"); //recibo desde el cliente
+            log_error(logger, "Handshake invalido de %s", nombreModulo); //recibo desde el cliente
         }
 
     }
     
 }
 
-int conectar_cliente(const char* puerto, const char* ip, t_log* logger) {
+int conectar_cliente(const char* puerto, const char* ip, t_log* logger, const char* nombreModulo) {
 
     struct addrinfo hints, *server_info;
     memset(&hints, 0, sizeof(hints));
@@ -71,11 +71,11 @@ int conectar_cliente(const char* puerto, const char* ip, t_log* logger) {
     //intenta conectar con el cliente
     if(connect(socket_kernel, server_info->ai_addr, server_info->ai_addrlen ) != 0 )
     {
-        log_error(logger, "No se pudo conectar");
+        log_error(logger, "No se pudo conectar a %s", nombreModulo);
         return -1;
     }
 
-    log_info(logger, "Conectado");
+    log_info(logger, "Conectado a %s", nombreModulo);
     freeaddrinfo(server_info);
 
     //Handshake
@@ -83,7 +83,7 @@ int conectar_cliente(const char* puerto, const char* ip, t_log* logger) {
 
     //envia el handshaje
     send(socket_kernel, &handshake, sizeof(t_handshake), 0);
-    log_info(logger, "Handshake enviado");
+    log_info(logger, "Handshake enviado a %s", nombreModulo);
 
     t_handshake respuesta;
 
@@ -91,11 +91,11 @@ int conectar_cliente(const char* puerto, const char* ip, t_log* logger) {
     recv(socket_kernel, &respuesta, sizeof(t_handshake), MSG_WAITALL);
 
     if(respuesta == HANDSHAKE_OK_CONTINUE){
-        log_info(logger, "Handshake exitoso");
+        log_info(logger, "Handshake exitoso con %s", nombreModulo);
         return 0;
     }
     else{
-        log_info(logger, "Handshake fallido");
+        log_info(logger, "Handshake fallido con %s", nombreModulo);
         return -1;
     }
         

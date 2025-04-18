@@ -15,9 +15,9 @@ int main(int argc, char* argv[]) {
     
     int servidor = iniciar_servidor(puerto);
 
-    log_info(logger, "Memoria esperando conexion de Kernel....");
+    log_info(logger, "Memoria esperando conexion con Kernel....");
 
-    esperar_atender_cliente(servidor, logger);
+    esperar_atender_cliente(servidor, logger, "Kernel");
 
 
     // // Fetch Instrucción:

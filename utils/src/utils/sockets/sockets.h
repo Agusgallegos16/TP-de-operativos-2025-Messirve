@@ -5,8 +5,8 @@
 
 int iniciar_servidor(const char* puerto);
 
-void esperar_atender_cliente(int socket_servidor, t_log* logger);
+void esperar_atender_cliente(int socket_servidor, t_log* logger, const char* nombreModulo);
 
-int conectar_cliente(const char* puerto, const char* ip, t_log* logger);
+int conectar_cliente(const char* puerto, const char* ip, t_log* logger, const char* nombreModulo);
 
 #endif

@@ -40,7 +40,7 @@ int main(int argc, char* argv[]) {
 
     char* ip= config_get_string_value(config, "IP");
 
-    conectar_cliente(puerto, ip, logger);
+    conectar_cliente(puerto, ip, logger, "Memoria");
 
 
 
