@@ -50,9 +50,4 @@ int crear_conexion() {
 
     return 0;
 
-
-    
-
-
-    return 0;
 }

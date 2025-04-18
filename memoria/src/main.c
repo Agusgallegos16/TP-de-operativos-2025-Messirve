@@ -7,11 +7,18 @@ int main(int argc, char* argv[]) {
 
     t_config* config = iniciar_config("memoria.config");
 
+    logger = iniciar_logger(config, "memoria.log", "memoria");
 
-    logger = iniciar_logger(config,"memoria.log","memoria");
+// ======= conexion MEMORIA(servidor) - KERNEL(cliente) =========
 
+    char* puerto= config_get_string_value(config, "PUERTO_ESCUCHA");
+    
+    int servidor = iniciar_servidor(puerto);
 
-    crear_conexion();
+    log_info(logger, "Memoria esperando conexion de Kernel....");
+
+    esperar_atender_cliente(servidor, logger);
+
 
     // // Fetch Instrucción:
     // log_info(logger,"PID: <PID> - FETCH - Program Counter: <PROGRAM_COUNTER>");

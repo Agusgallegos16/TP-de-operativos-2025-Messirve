@@ -32,15 +32,17 @@ int main(int argc, char* argv[]) {
 
     t_config* config = iniciar_config("kernel.config");
 
-    logger = iniciar_logger(config,"kernel.log","kernel");
+    logger = iniciar_logger(config, "kernel.log", "kernel");
 
-    char* puerto= config_get_string_value(config,"PUERTO_MEMORIA");
-    
-    int servidor = iniciar_servidor(puerto); //si no "8002"
+// ======= conexion MEMORIA(servidor) - KERNEL(cliente) =========
 
-    log_info(logger, "Kernel esperando conexion de Memoria....");
+    char* puerto= config_get_string_value(config, "PUERTO_MEMORIA");
 
-    esperar_atender_memoria(servidor);
+    char* ip= config_get_string_value(config, "IP");
+
+    conectar_cliente(puerto, ip, logger);
+
+
 
 
 
