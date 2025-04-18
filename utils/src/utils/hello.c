@@ -14,9 +14,7 @@ t_config* iniciar_config(char* file)
 	return nuevo_config;
 }
 
-int iniciar_servidor(t_config* config){
-
-    char* puerto= config_get_string_value(config,"PUERTO_ESCUCHA");
+int iniciar_servidor(const char* puerto){
     
     // Armar socket servidor
     struct addrinfo hints; 

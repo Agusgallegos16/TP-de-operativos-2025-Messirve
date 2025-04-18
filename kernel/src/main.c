@@ -1,5 +1,29 @@
 #include "main.h"
 
+// //servidor para conexion con memoria
+// int iniciar_servidor_kernel(const char* puerto){
+//     // Armar socket servidor
+//     struct addrinfo hints; 
+//     struct addrinfo* server_info;
+
+//     memset(&hints, 0, sizeof(hints));
+
+//     hints.ai_family = AF_INET;
+//     hints.ai_socktype = SOCK_STREAM;
+//     hints.ai_flags = AI_PASSIVE;    //Soy el servidor 
+
+
+//     getaddrinfo(NULL, puerto, &hints, &server_info);
+
+//     int socket_servidor = socket(server_info->ai_family, server_info->ai_socktype, server_info->ai_protocol);
+//     bind(socket_servidor, server_info->ai_addr, server_info->ai_addrlen);
+//     listen(socket_servidor, 1);
+
+
+//     freeaddrinfo(server_info);
+//     return socket_servidor;
+// }
+
 t_log* logger;  //DEFINICION GLOBAL
 
 int main(int argc, char* argv[]) {
@@ -9,8 +33,10 @@ int main(int argc, char* argv[]) {
     t_config* config = iniciar_config("kernel.config");
 
     logger = iniciar_logger(config,"kernel.log","kernel");
+
+    char* puerto= config_get_string_value(config,"PUERTO_MEMORIA");
     
-    int servidor = iniciar_servidor(config); //si no "8002"
+    int servidor = iniciar_servidor(puerto); //si no "8002"
 
     log_info(logger, "Kernel esperando conexion de Memoria....");
 

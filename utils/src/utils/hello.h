@@ -27,7 +27,7 @@ t_log* iniciar_logger(t_config* config, char* nomArchivo, char* nomModulo);
 
 t_config* iniciar_config(char* file);
 
-int iniciar_servidor(t_config* config);
+int iniciar_servidor(const char* puerto);
 
 
 

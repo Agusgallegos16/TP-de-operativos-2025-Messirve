@@ -22,7 +22,7 @@ int crear_conexion() {
     int socket_kernel = socket(server_info->ai_family, server_info->ai_socktype, server_info->ai_protocol);
 
     //intenta conectar con el cliente
-    if(connect(socket_kernel, server_info->ai_addr, server_info->ai_addr ) != 0 )
+    if(connect(socket_kernel, server_info->ai_addr, server_info->ai_addrlen ) != 0 )
     {
         log_error(logger, "no se pudo conectar al Kernel");
         return -1;
