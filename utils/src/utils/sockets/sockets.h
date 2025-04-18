@@ -1,0 +1,12 @@
+#ifndef SOCKETS_H
+#define SOCKETS_H
+
+#include <utils/hello.h>
+
+int iniciar_servidor(const char* puerto);
+
+void esperar_atender_cliente(int socket_servidor, t_log* logger);
+
+int conectar_cliente(const char* puerto, const char* ip, t_log* logger);
+
+#endif
