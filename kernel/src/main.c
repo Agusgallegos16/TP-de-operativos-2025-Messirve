@@ -10,7 +10,7 @@ int main(int argc, char* argv[]) {
 
     logger = iniciar_logger(config,"kernel.log","kernel");
     
-    int servidor = iniciar_servidor_kernel("8002"); //si no "8002"
+    int servidor = iniciar_servidor(config); //si no "8002"
 
     log_info(logger, "Kernel esperando conexion de Memoria....");
 

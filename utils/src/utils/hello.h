@@ -15,10 +15,19 @@
 #include <commons/memory.h>
 #include <commons/error.h>
 #include <commons/txt.h>
+#include <commons/log.h>
+#include <string.h>
+#include <unistd.h>
+#include <netdb.h>
+#include <netinet/in.h>
+#include <sys/socket.h>
+#include <sys/types.h>
 
 t_log* iniciar_logger(t_config* config, char* nomArchivo, char* nomModulo);
 
 t_config* iniciar_config(char* file);
+
+int iniciar_servidor(t_config* config);
 
 
 
