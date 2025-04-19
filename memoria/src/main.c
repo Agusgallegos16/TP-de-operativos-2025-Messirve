@@ -11,13 +11,25 @@ int main(int argc, char* argv[]) {
 
 // ======= conexion MEMORIA(servidor) - KERNEL(cliente) =========
 
-    char* puerto= config_get_string_value(config, "PUERTO_ESCUCHA");
+    char* puerto_kernel= config_get_string_value(config, "PUERTO_ESCUCHA");
     
-    int servidor = iniciar_servidor(puerto);
+    int servidor_kernel = iniciar_servidor(puerto_kernel);
 
     log_info(logger, "Memoria esperando conexion con Kernel....");
 
-    esperar_atender_cliente(servidor, logger, "Kernel");
+    esperar_atender_cliente(servidor_kernel, logger, "Kernel");
+
+
+// ======= conexion MEMORIA(servidor) - CPU(cliente) =========
+
+    char* puerto_cpu= config_get_string_value(config, "PUERTO_ESCUCHA");
+    
+    int servidor_cpu = iniciar_servidor(puerto_cpu);
+
+    log_info(logger, "Memoria esperando conexion con CPU....");
+
+    esperar_atender_cliente(servidor_cpu, logger, "CPU");
+
 
 
     // // Fetch Instrucción:

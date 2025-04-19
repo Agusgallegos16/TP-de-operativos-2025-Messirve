@@ -4,13 +4,44 @@ int main(int argc, char* argv[]) {
 
     saludar("cpu");
 
-    t_log* logger = iniciar_logger("cpu.config","cpu.log","cpu");
+    t_config* config = iniciar_config("cpu.config");
+    t_log* logger = iniciar_logger(config,"cpu.log","cpu");
+
+
+    // ======= conexion DISPATCH KERNEL(servidor) - CPU(cliente) =========
+
+    char* puerto_dispatch_kernel= config_get_string_value(config, "PUERTO_KERNEL_DISPATCH");
+
+    char* ip_dispatch_kernel= config_get_string_value(config, "IP");
+
+    conectar_cliente(puerto_dispatch_kernel, ip_dispatch_kernel, logger, "Kernel");
+
+
+    // ======= conexion INTERRUPT KERNEL(servidor) - CPU(cliente) =========
+
+    char* puerto_interrupt_kernel= config_get_string_value(config, "PUERTO_KERNEL_INTERRUPT");
+
+    char* ip_interrupt_kernel= config_get_string_value(config, "IP");
+
+    conectar_cliente(puerto_interrupt_kernel, ip_interrupt_kernel, logger, "Kernel");
+
+
+    // ======= conexion MEMORIA(servidor) - CPU(cliente) =========
+
+    char* puerto_memoria= config_get_string_value(config, "PUERTO_MEMORIA");
+
+    char* ip_memoria= config_get_string_value(config, "IP");
+
+    conectar_cliente(puerto_memoria, ip_memoria, logger, "Memoria");
+
 
     // Inicio de IO:
-    log_info("PID: <PID> - Inicio de IO - Tiempo: <TIEMPO_IO>");
+    //log_info("PID: <PID> - Inicio de IO - Tiempo: <TIEMPO_IO>");
 
     // Finalización de IO:
-    log_info("PID: <PID> - Fin de IO");
+    //log_info("PID: <PID> - Fin de IO");
+
+    log_destroy(logger);
 
     return 0;
 }

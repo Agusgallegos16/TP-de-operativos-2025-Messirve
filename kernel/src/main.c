@@ -1,29 +1,5 @@
 #include "main.h"
 
-// //servidor para conexion con memoria
-// int iniciar_servidor_kernel(const char* puerto){
-//     // Armar socket servidor
-//     struct addrinfo hints; 
-//     struct addrinfo* server_info;
-
-//     memset(&hints, 0, sizeof(hints));
-
-//     hints.ai_family = AF_INET;
-//     hints.ai_socktype = SOCK_STREAM;
-//     hints.ai_flags = AI_PASSIVE;    //Soy el servidor 
-
-
-//     getaddrinfo(NULL, puerto, &hints, &server_info);
-
-//     int socket_servidor = socket(server_info->ai_family, server_info->ai_socktype, server_info->ai_protocol);
-//     bind(socket_servidor, server_info->ai_addr, server_info->ai_addrlen);
-//     listen(socket_servidor, 1);
-
-
-//     freeaddrinfo(server_info);
-//     return socket_servidor;
-// }
-
 t_log* logger;  //DEFINICION GLOBAL
 
 int main(int argc, char* argv[]) {
@@ -36,11 +12,46 @@ int main(int argc, char* argv[]) {
 
 // ======= conexion MEMORIA(servidor) - KERNEL(cliente) =========
 
-    char* puerto= config_get_string_value(config, "PUERTO_MEMORIA");
+    char* puerto_memoria = config_get_string_value(config, "PUERTO_MEMORIA");
 
-    char* ip= config_get_string_value(config, "IP");
+    char* ip_memoria = config_get_string_value(config, "IP");
 
-    conectar_cliente(puerto, ip, logger, "Memoria");
+    conectar_cliente(puerto_memoria, ip_memoria, logger, "Memoria");
+
+
+// ======= conexion DISPATCH KERNEL(servidor) - CPU(cliente) =========
+
+    char* puerto_dispatch_cpu = config_get_string_value(config, "PUERTO_ESCUCHA_DISPATCH");
+    
+    int servidor_dispatch_cpu = iniciar_servidor(puerto_dispatch_cpu);
+
+    log_info(logger, "Kernel esperando conexion con CPU dispatch....");
+
+    esperar_atender_cliente(servidor_dispatch_cpu, logger, "CPU");
+
+
+// ======= conexion INTERRUPT KERNEL(servidor) - CPU(cliente) =========
+
+    char* puerto_interrupt_cpu = config_get_string_value(config, "PUERTO_ESCUCHA_INTERRUPT");
+    
+    int servidor_interrupt_cpu = iniciar_servidor(puerto_interrupt_cpu);
+
+    log_info(logger, "Kernel esperando conexion con CPU interrupt...");
+
+    esperar_atender_cliente(servidor_interrupt_cpu, logger, "CPU");
+
+
+// ======= conexion KERNEL(servidor) - IO(cliente) =========
+
+    char* puerto_io = config_get_string_value(config, "PUERTO_ESCUCHA_IO");
+    
+    int servidor_io = iniciar_servidor(puerto_io);
+
+    log_info(logger, "Kernel esperando conexion con IO...");
+
+    esperar_atender_cliente(servidor_io, logger, "IO");
+
+
 
 
 
