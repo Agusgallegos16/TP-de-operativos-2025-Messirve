@@ -55,7 +55,7 @@ void esperar_atender_cliente(int socket_servidor, t_log* logger, const char* nom
     
 }
 
-int conectar_cliente(const char* puerto, const char* ip, t_log* logger, const char* nombreModulo) {
+int conectar_a_servidor(const char* puerto, const char* ip, t_log* logger, const char* nombreModulo) {
 
     struct addrinfo hints, *server_info;
     memset(&hints, 0, sizeof(hints));

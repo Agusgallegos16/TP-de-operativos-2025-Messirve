@@ -14,7 +14,7 @@ int main(int argc, char* argv[]) {
 
     char* ip_dispatch_kernel= config_get_string_value(config, "IP");
 
-    conectar_cliente(puerto_dispatch_kernel, ip_dispatch_kernel, logger, "Kernel");
+    conectar_a_servidor(puerto_dispatch_kernel, ip_dispatch_kernel, logger, "Kernel");
 
 
     // ======= conexion INTERRUPT KERNEL(servidor) - CPU(cliente) =========
@@ -23,7 +23,7 @@ int main(int argc, char* argv[]) {
 
     char* ip_interrupt_kernel= config_get_string_value(config, "IP");
 
-    conectar_cliente(puerto_interrupt_kernel, ip_interrupt_kernel, logger, "Kernel");
+    conectar_a_servidor(puerto_interrupt_kernel, ip_interrupt_kernel, logger, "Kernel");
 
 
     // ======= conexion MEMORIA(servidor) - CPU(cliente) =========
@@ -32,7 +32,7 @@ int main(int argc, char* argv[]) {
 
     char* ip_memoria= config_get_string_value(config, "IP");
 
-    conectar_cliente(puerto_memoria, ip_memoria, logger, "Memoria");
+    conectar_a_servidor(puerto_memoria, ip_memoria, logger, "Memoria");
 
 
     // Inicio de IO:

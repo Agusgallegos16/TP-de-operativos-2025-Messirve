@@ -16,7 +16,7 @@ int main(int argc, char* argv[]) {
 
     char* ip_memoria = config_get_string_value(config, "IP");
 
-    conectar_cliente(puerto_memoria, ip_memoria, logger, "Memoria");
+    conectar_a_servidor(puerto_memoria, ip_memoria, logger, "Memoria");
 
 
 // ======= conexion DISPATCH KERNEL(servidor) - CPU(cliente) =========
