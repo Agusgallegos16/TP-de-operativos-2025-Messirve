@@ -1,5 +1,5 @@
-#ifndef UTILS_HELLO_H_
-#define UTILS_HELLO_H_
+#ifndef UTILS_BUFFER_H_
+#define UTILS_BUFFER_H_
 
 #include <stdlib.h>
 #include <stdio.h>
@@ -30,7 +30,7 @@ typedef struct {
     void* stream; // Payload
 } t_buffer;
 
-t_buffer *buffer_create(uint32_t size);
+t_buffer *buffer_create(void);
 
 void buffer_destroy(t_buffer *buffer);
 

@@ -23,6 +23,7 @@
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <utils/protocols/protocolo.h>
+#include <utils/serializacion/paquete.h>
 
 t_log* iniciar_logger(t_config* config, char* nomArchivo, char* nomModulo);
 

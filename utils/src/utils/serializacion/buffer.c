@@ -1,7 +1,8 @@
 #include "buffer.h"
 
-t_buffer *buffer_create(uint32_t size){
-
+t_buffer *buffer_create(void) 
+{
+    // Creo y seteo las variables del buffer
     t_buffer *self = malloc(sizeof(*self));
     self->size = 0;
     self->offset = 0;
