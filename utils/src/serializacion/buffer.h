@@ -1,5 +1,5 @@
-#ifndef UTILS_BUFFER_H_
-#define UTILS_BUFFER_H_
+#ifndef BUFFER_H
+#define BUFFER_H
 
 #include <stdlib.h>
 #include <stdio.h>
@@ -22,7 +22,10 @@
 #include <netinet/in.h>
 #include <sys/socket.h>
 #include <sys/types.h>
-#include <utils/protocols/protocolo.h>
+#include <protocols/protocolo.h>
+
+#include <utils/common-utils.h>
+
 
 typedef struct {
     uint32_t size; // Tamaño 
@@ -36,7 +39,7 @@ typedef struct {
  * @param size Tamaño inicial del buffer en bytes.
  * @return Puntero al buffer creado.
  */
-t_buffer *buffer_create(uint32_t size);
+t_buffer *buffer_create(void);
 
 /**
  * @brief Libera la memoria asociada a un buffer.
@@ -52,7 +55,7 @@ void buffer_destroy(t_buffer *buffer);
  * @param data Puntero al bloque de datos a copiar.
  * @param size Cantidad de bytes a agregar.
  */
-void buffer_add(t_buffer *buffer, void *data, uint32_t size);
+void buffer_add(t_buffer *self, void *streamToAdd, int size);
 
 /**
  * @brief Lee un bloque de datos desde el buffer y avanza el offset.
@@ -61,7 +64,7 @@ void buffer_add(t_buffer *buffer, void *data, uint32_t size);
  * @param data Dirección donde se guardarán los datos leídos.
  * @param size Cantidad de bytes a leer.
  */
-void buffer_read(t_buffer *buffer, void *data, uint32_t size);
+t_buffer *buffer_read(t_buffer *self, void *dest, int size);
 
 
 void buffer_add_string(t_buffer *self, char *stringToAdd);

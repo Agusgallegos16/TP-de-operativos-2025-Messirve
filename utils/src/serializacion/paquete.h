@@ -9,7 +9,8 @@
 #include <string.h>
 #include <sys/socket.h>
 // Bibliotecas internas
-#include "buffer.h"
+#include "serializacion/buffer.h"
+#include <utils/common-utils.h>
 
 // Tipos
 // Headers de mensajes para ser enviados en los paquetes

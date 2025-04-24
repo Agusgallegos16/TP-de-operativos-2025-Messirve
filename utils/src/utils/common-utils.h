@@ -1,5 +1,5 @@
-#ifndef UTILS_HELLO_H_
-#define UTILS_HELLO_H_
+#ifndef COMMON_UTILS_H_
+#define COMMON_UTILS_H_
 
 #include <stdlib.h>
 #include <stdio.h>
@@ -22,8 +22,10 @@
 #include <netinet/in.h>
 #include <sys/socket.h>
 #include <sys/types.h>
-#include <utils/protocols/protocolo.h>
-#include <utils/serializacion/paquete.h>
+#include <protocols/protocolo.h>
+#include <serializacion/paquete.h>
+#include <serializacion/buffer.h>
+#include <sockets/sockets.h>
 
 t_log* iniciar_logger(t_config* config, char* nomArchivo, char* nomModulo);
 
@@ -31,17 +33,6 @@ t_config* iniciar_config(char* file);
 
 int iniciar_servidor(const char* puerto);
 
-// void esperar_atender_cliente(int socket_servidor, t_log* logger);
-
-// int conectar_cliente(const char* puerto, const char* ip, t_log* logger);
-
-
-
-/**
-* @brief Imprime un saludo por consola
-* @param quien Módulo desde donde se llama a la función
-* @return No devuelve nada
-*/
 void saludar(char* quien);
 
 #endif
