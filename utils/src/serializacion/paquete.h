@@ -4,7 +4,13 @@
 
 // Bibliotecas 
 #include <utils/common-utils.h>
-#include <serializacion/buffer.h>
+// #include <serializacion/buffer.h>
+
+typedef struct {
+    uint32_t size; // Tamaño 
+    uint32_t offset; // Desplazamiento dentro del payload
+    void* stream; // Payload
+} t_buffer;
 
 
 // Tipos
@@ -95,7 +101,7 @@ void paquete_crear_y_enviar(int toSocket, uint8_t header, t_buffer *buffer, t_lo
 /**
  * @brief Envía solamente el header del buffer (sin payload)
  *
- * @example stream_send_empty_buffer(socketModuloDestinatario, header);
+ * @example stream_send_empty_buffer(socketModuloDestinatario, header,logger);
  */
 void paquete_crear_y_enviar_vacio(int toSocket, uint8_t header, t_log* logger);
 
