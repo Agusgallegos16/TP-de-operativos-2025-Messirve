@@ -7,7 +7,7 @@ int main(int argc, char* argv[]) {
     t_config* config = iniciar_config("io.config");
     t_log* logger = iniciar_logger(config,"io.log","io");
 
-    // ======= conexion KERNEL(servidor) - IO(cliente) =========
+// ======= conexion IO(cliente) - KERNEL(servidor) =========
 
     char* puerto_kernel= config_get_string_value(config, "PUERTO_KERNEL");
 

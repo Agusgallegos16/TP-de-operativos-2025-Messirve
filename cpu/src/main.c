@@ -8,7 +8,7 @@ int main(int argc, char* argv[]) {
     t_log* logger = iniciar_logger(config,"cpu.log","cpu");
 
 
-    // ======= conexion DISPATCH KERNEL(servidor) - CPU(cliente) =========
+// ======= conexion CPU(cliente) - DISPATCH KERNEL(servidor) =========
 
     char* puerto_dispatch_kernel= config_get_string_value(config, "PUERTO_KERNEL_DISPATCH");
 
@@ -17,7 +17,7 @@ int main(int argc, char* argv[]) {
     conectar_a_servidor(puerto_dispatch_kernel, ip_dispatch_kernel, logger, "Kernel");
 
 
-    // ======= conexion INTERRUPT KERNEL(servidor) - CPU(cliente) =========
+// ======= conexion CPU(cliente) - INTERRUPT KERNEL(servidor) =========
 
     char* puerto_interrupt_kernel= config_get_string_value(config, "PUERTO_KERNEL_INTERRUPT");
 
@@ -26,7 +26,7 @@ int main(int argc, char* argv[]) {
     conectar_a_servidor(puerto_interrupt_kernel, ip_interrupt_kernel, logger, "Kernel");
 
 
-    // ======= conexion MEMORIA(servidor) - CPU(cliente) =========
+// ======= conexion CPU(cliente) - MEMORIA(servidor) =========
 
     char* puerto_memoria= config_get_string_value(config, "PUERTO_MEMORIA");
 

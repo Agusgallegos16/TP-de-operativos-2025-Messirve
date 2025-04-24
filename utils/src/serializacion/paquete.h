@@ -11,6 +11,7 @@
 // Bibliotecas internas
 #include "serializacion/buffer.h"
 #include <utils/common-utils.h>
+#include "buffer.h"
 
 // Tipos
 // Headers de mensajes para ser enviados en los paquetes

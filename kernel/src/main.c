@@ -10,15 +10,6 @@ int main(int argc, char* argv[]) {
 
     logger = iniciar_logger(config, "kernel.log", "kernel");
 
-// ======= conexion MEMORIA(servidor) - KERNEL(cliente) =========
-
-    char* puerto_memoria = config_get_string_value(config, "PUERTO_MEMORIA");
-
-    char* ip_memoria = config_get_string_value(config, "IP");
-
-    conectar_a_servidor(puerto_memoria, ip_memoria, logger, "Memoria");
-
-
 // ======= conexion DISPATCH KERNEL(servidor) - CPU(cliente) =========
 
     char* puerto_dispatch_cpu = config_get_string_value(config, "PUERTO_ESCUCHA_DISPATCH");
@@ -50,6 +41,16 @@ int main(int argc, char* argv[]) {
     log_info(logger, "Kernel esperando conexion con IO...");
 
     esperar_atender_cliente(servidor_io, logger, "IO");
+
+
+// ======= conexion KERNEL(cliente) - MEMORIA(servidor) =========
+
+    char* puerto_memoria = config_get_string_value(config, "PUERTO_MEMORIA");
+
+    char* ip_memoria = config_get_string_value(config, "IP");
+
+    conectar_a_servidor(puerto_memoria, ip_memoria, logger, "Memoria");
+
 
 
 
