@@ -22,9 +22,7 @@
 #include <netinet/in.h>
 #include <sys/socket.h>
 #include <sys/types.h>
-#include <protocols/protocolo.h>
-#include <serializacion/paquete.h>
-#include <serializacion/buffer.h>
+
 #include <sockets/sockets.h>
 
 t_log* iniciar_logger(t_config* config, char* nomArchivo, char* nomModulo);

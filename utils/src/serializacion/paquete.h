@@ -2,16 +2,10 @@
 #ifndef PAQUETE_H
 #define PAQUETE_H
 
-// Bibliotecas estandar
-#include <errno.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <sys/socket.h>
-// Bibliotecas internas
-#include "serializacion/buffer.h"
+// Bibliotecas 
 #include <utils/common-utils.h>
-#include "buffer.h"
+#include <serializacion/buffer.h>
+
 
 // Tipos
 // Headers de mensajes para ser enviados en los paquetes
@@ -89,27 +83,28 @@ enum handshake
 };
 typedef enum handshake t_handshake;
 
+
 // Prototipos
 /**
  * @brief Envía un buffer previamente serializado, asignándole un header en su envío
  *
  * @example stream_send_buffer(socketModuloDestinatario, header, bufferSerializado);
  */
-void paquete_crear_y_enviar(int toSocket, uint8_t header, t_buffer *buffer);
+void paquete_crear_y_enviar(int toSocket, uint8_t header, t_buffer *buffer, t_log* logger);
 
 /**
  * @brief Envía solamente el header del buffer (sin payload)
  *
  * @example stream_send_empty_buffer(socketModuloDestinatario, header);
  */
-void paquete_crear_y_enviar_vacio(int toSocket, uint8_t header);
+void paquete_crear_y_enviar_vacio(int toSocket, uint8_t header, t_log* logger);
 
 /**
  * @brief Recibe solamente el payload (stream de bytes) del buffer enviado
  *
  * @example stream_recv_buffer(socketModuloRemitente, destBuffer);
  */
-void stream_recv_buffer(int fromSocket, t_buffer *destBuffer);
+void stream_recv_buffer(int fromSocket, t_buffer *destBufferm, t_log* logger);
 
 /**
  * @brief En combinación con stream_recv_header/1, recibe un buffer que se
@@ -119,13 +114,13 @@ void stream_recv_buffer(int fromSocket, t_buffer *destBuffer);
  * @example stream_recv_header(socketModuloRemitente);
  *          stream_recv_empty_buffer(socketModuloRemitente);
  */
-void stream_recv_empty_buffer(int fromSocket);
+void stream_recv_empty_buffer(int fromSocket, t_log* logger);
 
 /**
  * @brief Recibe solamente el header del buffer enviado
  *
  * @example stream_recv_header(socketModuloRemitente);
  */
-uint8_t stream_recv_header(int fromSocket);
+uint8_t stream_recv_header(int fromSocket, t_log* logger);
 
 #endif

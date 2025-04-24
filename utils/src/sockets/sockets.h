@@ -2,6 +2,7 @@
 #define SOCKETS_H
 
 #include <utils/common-utils.h>
+#include <serializacion/paquete.h>
 
 
 int iniciar_servidor(const char* puerto);

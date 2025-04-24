@@ -29,11 +29,11 @@ void buffer_add(t_buffer *self, void *streamToAdd, int size)
     return;
 }
 
-t_buffer *buffer_read(t_buffer *self, void *dest, int size) 
+t_buffer *buffer_read(t_buffer *self, void *dest, int size, t_log* logger) 
 {
     // Chequeo que me hayan pasado un buffer correctamente
     if (self->stream == NULL || self->size == 0) {
-        puts("\e[0;31mbuffer_unpack: Error en el desempaquetado del buffer\e[0m");
+        log_error(logger, "Error en el desempaquetado del buffer"); 
         exit(-1);
     }
     
@@ -63,15 +63,15 @@ void buffer_add_string(t_buffer *self, char *stringToAdd)
     return;
 }
 
-char *buffer_read_string(t_buffer *self) 
+char *buffer_read_string(t_buffer *self, t_log* logger) 
 {
     char *str;
     uint32_t length;
     
     // Desempaqueto el tamanio del string y luego el string
-    buffer_read(self, &length, sizeof(length));
+    buffer_read(self, &length, sizeof(length), logger);
     str = malloc(length);
-    buffer_read(self, str, length);
+    buffer_read(self, str, length, logger);
     
     return str;
 }
