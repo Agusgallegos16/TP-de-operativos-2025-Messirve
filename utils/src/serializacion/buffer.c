@@ -1,4 +1,6 @@
+/* 
 #include "buffer.h"
+#include "paquete.h"
 
 t_buffer *buffer_create(void) 
 {
@@ -75,3 +77,5 @@ char *buffer_read_string(t_buffer *self, t_log* logger)
     
     return str;
 }
+
+ */

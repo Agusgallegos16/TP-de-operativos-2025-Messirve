@@ -13,7 +13,7 @@ int main(int argc, char* argv[]) {
 
     char* ip_kernel= config_get_string_value(config, "IP");
 
-    conectar_a_servidor(puerto_kernel, ip_kernel, logger, "Kernel");
+    conectar_a_servidor(puerto_kernel, ip_kernel, logger, "Kernel", "IO");
 
 
 

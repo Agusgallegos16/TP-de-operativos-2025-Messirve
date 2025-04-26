@@ -1,4 +1,4 @@
-#include "paquete.h"
+/* #include "paquete.h"
 
 // Funciones estaticas o privadas de la biblioteca
 // Envia un stream con un tamanio de buffer
@@ -61,7 +61,6 @@ void stream_recv_buffer(int fromSocket, t_buffer *destBuffer, t_log* logger)
     
     // Chequeo que el size del buffer se haya recibido correctamente
     if (msgBytes == -1) {
-        /*PONER UN LOG ERROR*/
         log_error(logger, "Error en la recepcion del buffer"); 
     } 
     else if (destBuffer->size > 0) {
@@ -96,3 +95,5 @@ uint8_t stream_recv_header(int fromSocket, t_log* logger)
     
     return header;
 }
+
+ */
