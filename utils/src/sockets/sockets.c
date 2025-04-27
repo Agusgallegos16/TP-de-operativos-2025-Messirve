@@ -34,7 +34,9 @@ void* atender_cliente(void* socket_cliente_void) {
     
     recv(socket_cliente, &handshake_recibido, sizeof(t_handshake), MSG_WAITALL);
 
+//hay q agregar algo para saber quien se conecto
     if (handshake_recibido == HANDSHAKE_kernel) {
+        //agregar log de quien es el cliente
         t_handshake respuesta = HANDSHAKE_OK_CONTINUE;
         send(socket_cliente, &respuesta, sizeof(t_handshake), 0);
     }
@@ -73,7 +75,7 @@ void esperar_atender_cliente(int socket_servidor, t_log* logger, const char* nom
         int socket_cliente = accept(socket_servidor, (struct sockaddr*)&direccion_cliente, &tamanio_direccion);
         if(socket_cliente!=-1)
         {
-            log_info(logger, "Conectada con %s", nombreServidor); //Buscar la forma de poner a quien se esta conectando. 
+            log_info(logger, "Conectada con alguien"); //Buscar la forma de poner a quien se esta conectando. 
             
             pthread_t hilo;
             //es un puntero de socket cliente, se pasa al hilo para que se sepa que cliente debe atender el servidor
@@ -148,7 +150,6 @@ int conectar_a_servidor(const char* puerto, const char* ip, t_log* logger, const
     else{
         log_info(logger, "Handshake fallido con %s", nombreServidor);
         return -1;
-    }
-        
+    }    
 
 }

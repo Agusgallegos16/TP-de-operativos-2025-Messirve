@@ -14,7 +14,6 @@ int main(int argc, char* argv[]) {
     pthread_t hilo_dispatch_cpu, hilo_interrupt_cpu, hilo_io;
 
 
-
     // ======= conexion KERNEL(cliente) - MEMORIA(servidor) =========
 
     char* puerto_memoria = config_get_string_value(config, "PUERTO_MEMORIA");
@@ -25,66 +24,31 @@ int main(int argc, char* argv[]) {
 
     if (socket_memoria == -1) {
         log_error(logger, "Kernel no pudo conectarse a Memoria. Abortando...");
-        exit(EXIT_FAILURE);
+        // exit(EXIT_FAILURE);
+    }
+    else{
+        log_info(logger, "Kernel conectado exitosamente a Memoria por socket %d", socket_memoria);
     }
 
-    log_info(logger, "Kernel conectado exitosamente a Memoria por socket %d", socket_memoria);
 
+// ======= conexion DISPATCH KERNEL(servidor) - CPU Dispatch e Interrupt(cliente) - IO(cliente) =========
 
-
-
-// ======= conexion DISPATCH KERNEL(servidor) - CPU(cliente) =========
-
-    char* puerto_dispatch_cpu = config_get_string_value(config, "PUERTO_ESCUCHA_DISPATCH");
+    char* puerto_kernel= config_get_string_value(config, "PUERTO_ESCUCHA");
     
-    int servidor_dispatch_cpu = iniciar_servidor(puerto_dispatch_cpu);
-    pthread_create(&hilo_dispatch_cpu, NULL, (void*)esperar_atender_cliente, (void*)(intptr_t)servidor_dispatch_cpu);
+    int servidor_kernel = iniciar_servidor(puerto_kernel);
 
-    log_info(logger, "Kernel esperando conexion con CPU dispatch....");
-
-    esperar_atender_cliente(servidor_dispatch_cpu, logger, "CPU");
-
-    pthread_detach(hilo_dispatch_cpu);
-    //cerramos el servidor
-    close(servidor_dispatch_cpu);
-
-
-// ======= conexion INTERRUPT KERNEL(servidor) - CPU(cliente) =========
-
-    char* puerto_interrupt_cpu = config_get_string_value(config, "PUERTO_ESCUCHA_INTERRUPT");
+    if (servidor_kernel == -1) {
+        log_error(logger, "Kernel no pudo iniciar el servidor. Abortando...");
+        // exit(EXIT_FAILURE);
+    }
+    else{
+        log_info(logger, "Kernel esperando conexiones...");
+    }
     
-    int servidor_interrupt_cpu = iniciar_servidor(puerto_interrupt_cpu);
+    esperar_atender_cliente(servidor_kernel, logger, "Kernel");
 
-    pthread_create(&hilo_interrupt_cpu, NULL, (void*)esperar_atender_cliente, (void*)(intptr_t)servidor_interrupt_cpu);
-
-
-    log_info(logger, "Kernel esperando conexion con CPU interrupt...");
-
-    esperar_atender_cliente(servidor_interrupt_cpu, logger, "CPU");
-
-    pthread_detach(hilo_interrupt_cpu);
     //cerramos el servidor
-    close(servidor_interrupt_cpu);
-
-
-
-
-// ======= conexion KERNEL(servidor) - IO(cliente) =========
-
-    char* puerto_io = config_get_string_value(config, "PUERTO_ESCUCHA_IO");
-    
-    int servidor_io = iniciar_servidor(puerto_io);
-
-    pthread_create(&hilo_io, NULL, (void*)esperar_atender_cliente, (void*)(intptr_t)servidor_io);
-
-    log_info(logger, "Kernel esperando conexion con IO...");
-
-    esperar_atender_cliente(servidor_io, logger, "IO");
-    pthread_detach(hilo_io);
-    //cerramos el servidor
-    close(servidor_io);
-
-
+    close(servidor_kernel);
 
 
 

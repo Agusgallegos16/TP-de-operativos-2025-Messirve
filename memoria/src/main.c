@@ -11,32 +11,24 @@ int main(int argc, char* argv[]) {
 
     void* memoria_principal; // malloc(tam_memoria)
 
-// ======= conexion MEMORIA(servidor) - KERNEL(cliente) =========
-
-    char* puerto_kernel= config_get_string_value(config, "PUERTO_ESCUCHA_KERNEL");
+// ======= conexion MEMORIA(servidor) - KERNEL(cliente) - CPU(cliente) =========
     
-    int servidor_kernel = iniciar_servidor(puerto_kernel);
-
-    log_info(logger, "Memoria esperando conexion con Kernel....");
-
-    esperar_atender_cliente(servidor_kernel, logger, "Kernel");
+    char* puerto_escucha= config_get_string_value(config, "PUERTO_ESCUCHA");
     
-    //cerrar servidores (es una buena practica)
-    close(servidor_kernel);
+    int servidor_memoria = iniciar_servidor(puerto_escucha);
 
-
-// ======= conexion MEMORIA(servidor) - CPU(cliente) =========
-
-    char* puerto_cpu= config_get_string_value(config, "PUERTO_ESCUCHA_CPU");
+    if (servidor_memoria == -1) {
+        log_error(logger, "Memoria no pudo iniciar el servidor. Abortando...");
+        // exit(EXIT_FAILURE);
+    }
+    else{
+        log_info(logger, "Memoria esperando conexion...");
+    }
     
-    int servidor_cpu = iniciar_servidor(puerto_cpu);
+    esperar_atender_cliente(servidor_memoria, logger, "Memoria");
 
-    log_info(logger, "Memoria esperando conexion con CPU....");
-
-    esperar_atender_cliente(servidor_cpu, logger, "CPU");
-
-    //cerrar servidor cpu
-    close(servidor_cpu);
+    //cerrar servidor
+    close(servidor_memoria);
 
     // // Fetch Instrucción:
     // log_info(logger,"PID: <PID> - FETCH - Program Counter: <PROGRAM_COUNTER>");
