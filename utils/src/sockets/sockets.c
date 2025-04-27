@@ -63,7 +63,59 @@ void* atender_cliente(void* socket_cliente_void) {
     return NULL;
 }
 
-void esperar_atender_cliente(int socket_servidor, t_log* logger, const char* nombreServidor)
+void esperar_atender_cliente(int socket_servidor, t_log* logger, const char* nombreModulo)
+{
+    struct sockaddr_in direccion_cliente;
+    socklen_t tamanio_direccion = sizeof(direccion_cliente);
+
+    //aceptar conexiones entrante de memoria 
+    int socket_cliente = accept(socket_servidor, (struct sockaddr*)&direccion_cliente, &tamanio_direccion);
+    
+    if(socket_cliente!=-1){
+        log_info(logger, "Conectada con %s", nombreModulo); //Buscar la forma de poner a quien se esta conectando. 
+
+            //recibir y validar handshake
+        t_handshake handshake_recibido;
+    
+        recv(socket_cliente, &handshake_recibido, sizeof(t_handshake), MSG_WAITALL);
+
+        if (handshake_recibido == HANDSHAKE_kernel) {
+            log_info(logger, "Handshake recibo de %s", nombreModulo); //Recibido desde el cliente
+            t_handshake respuesta = HANDSHAKE_OK_CONTINUE;
+            send(socket_cliente, &respuesta, sizeof(t_handshake), 0);
+        }
+        if (handshake_recibido == HANDSHAKE_cpu) {
+            log_info(logger, "Handshake recibo de %s", nombreModulo); //Recibido desde el cliente
+            t_handshake respuesta = HANDSHAKE_OK_CONTINUE;
+            send(socket_cliente, &respuesta, sizeof(t_handshake), 0);
+        }
+
+        if (handshake_recibido == HANDSHAKE_dispatch) {
+            log_info(logger, "Handshake recibo de %s", nombreModulo); //Recibido desde el cliente
+            t_handshake respuesta = HANDSHAKE_OK_CONTINUE;
+            send(socket_cliente, &respuesta, sizeof(t_handshake), 0);
+        }
+        if (handshake_recibido == HANDSHAKE_interrupt) {
+            log_info(logger, "Handshake recibo de %s", nombreModulo); //Recibido desde el cliente
+            t_handshake respuesta = HANDSHAKE_OK_CONTINUE;
+            send(socket_cliente, &respuesta, sizeof(t_handshake), 0);
+        }
+        if (handshake_recibido == HANDSHAKE_io) {
+            log_info(logger, "Handshake recibo de %s", nombreModulo); //Recibido desde el cliente
+            t_handshake respuesta = HANDSHAKE_OK_CONTINUE;
+            send(socket_cliente, &respuesta, sizeof(t_handshake), 0);
+        }
+        
+        close(socket_cliente); // Cerrás el socket cuando terminás
+        return NULL;
+
+
+        }
+        
+}
+
+
+void esperar_atender_cliente_hilos(int socket_servidor, t_log* logger, const char* nombreServidor)
 {
     struct sockaddr_in direccion_cliente;
     socklen_t tamanio_direccion = sizeof(direccion_cliente);

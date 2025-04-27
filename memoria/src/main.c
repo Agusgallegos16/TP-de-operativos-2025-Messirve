@@ -25,7 +25,7 @@ int main(int argc, char* argv[]) {
         log_info(logger, "Memoria esperando conexion...");
     }
     
-    esperar_atender_cliente(servidor_memoria, logger, "Memoria");
+    esperar_atender_cliente_hilos(servidor_memoria, logger, "Memoria");
 
     //cerrar servidor
     close(servidor_memoria);

@@ -12,4 +12,6 @@ void esperar_atender_cliente(int socket_servidor, t_log* logger, const char* nom
 
 int conectar_a_servidor(const char* puerto, const char* ip, t_log* logger, const char* nombreServidor, const char* nombreCliente);
 
+void esperar_atender_cliente_hilos(int socket_servidor, t_log* logger, const char* nombreServidor);
+
 #endif
