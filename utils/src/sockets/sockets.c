@@ -187,9 +187,11 @@ int conectar_a_servidor(const char* puerto, const char* ip, t_log* logger, const
     }
 
     //envia el handshaje
-    send(socket_cliente, &handshake, sizeof(t_handshake), 0);
-    log_info(logger, "Handshake enviado a %s", nombreServidor);
-
+    int send_correcto= send(socket_cliente, &handshake, sizeof(t_handshake), 0);
+    if(send_correcto!=-1){
+        log_info(logger, "Handshake enviado a %s", nombreServidor);
+    }
+    
     t_handshake respuesta;
 
     //espera la respuesta del cliente

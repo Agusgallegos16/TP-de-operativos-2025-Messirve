@@ -19,7 +19,6 @@ int main(int argc, char* argv[]) {
 
     if (servidor_memoria == -1) {
         log_error(logger, "Memoria no pudo iniciar el servidor. Abortando...");
-        // exit(EXIT_FAILURE);
     }
     else{
         log_info(logger, "Memoria esperando conexion...");
