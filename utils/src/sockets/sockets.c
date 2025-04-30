@@ -28,7 +28,6 @@ int iniciar_servidor(const char* puerto){
 void* atender_cliente(void* socket_cliente_void) {
     int socket_cliente = *((int*) socket_cliente_void);
     free(socket_cliente_void); // liberar la memoria reservada para el socket
-
     //recibir y validar handshake
     t_handshake handshake_recibido;
     
@@ -38,13 +37,13 @@ void* atender_cliente(void* socket_cliente_void) {
     if (handshake_recibido == HANDSHAKE_kernel) {
         //agregar log de quien es el cliente
         t_handshake respuesta = HANDSHAKE_OK_CONTINUE;
+        // log_info(logger, "Conectada con kernel");
         send(socket_cliente, &respuesta, sizeof(t_handshake), 0);
     }
     if (handshake_recibido == HANDSHAKE_cpu) {
         t_handshake respuesta = HANDSHAKE_OK_CONTINUE;
         send(socket_cliente, &respuesta, sizeof(t_handshake), 0);
     }
-
     if (handshake_recibido == HANDSHAKE_dispatch) {
         t_handshake respuesta = HANDSHAKE_OK_CONTINUE;
         send(socket_cliente, &respuesta, sizeof(t_handshake), 0);

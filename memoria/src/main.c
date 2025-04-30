@@ -9,8 +9,6 @@ int main(int argc, char* argv[]) {
 
     logger = iniciar_logger(config, "memoria.log", "memoria");
 
-    void* memoria_principal; // malloc(tam_memoria)
-
 // ======= conexion MEMORIA(servidor) - KERNEL(cliente) - CPU(cliente) =========
     
     char* puerto_escucha= config_get_string_value(config, "PUERTO_ESCUCHA");

@@ -35,6 +35,11 @@ int main(int argc, char* argv[]) {
     conectar_a_servidor(puerto_memoria, ip_memoria, logger, "Memoria", "CPU");
 
 
+//============================================================
+
+    atender_peticiones_kernel();
+
+
     // Inicio de IO:
     //log_info("PID: <PID> - Inicio de IO - Tiempo: <TIEMPO_IO>");
 
