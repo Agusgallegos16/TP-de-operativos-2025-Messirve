@@ -2,7 +2,7 @@
 #ifndef PROTOCOLO_H
 #define PROTOCOLO_H
 
-enum header
+enum header  //Protocolo: header(accion) + Tamaño(info) + Dato(info)
 {   
     HEADER_archivo_creado,
     HEADER_archivo_existe_en_filesystem,
