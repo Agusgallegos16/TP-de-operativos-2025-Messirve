@@ -44,14 +44,32 @@ int main(int argc, char* argv[]) {
 // ======= conexion KERNEL(servidor) - IO(cliente) =========
 
     char* puerto_io = config_get_string_value(config, "PUERTO_ESCUCHA_IO");
-    
     int servidor_io = iniciar_servidor(puerto_io);
-
     log_info(logger, "Kernel esperando conexion con IO...");
 
-    esperar_atender_cliente(servidor_io, logger, "IO");
+    int socket_io = esperar_atender_cliente(servidor_io, logger, "IO");
+    if(socket_io == -1)
+    {
+        log_error(logger, "No se pudo conectar con IO");
+        return EXIT_FAILURE;
+    } 
+    
+    log_info(logger, "IO conectar y socket listo para usar: %d", socket_io);
 
+    //recibimos el nombre del dispositivo
+    uint8_t header = stream_recv_header(socket_io);
+    if (header != HEADER_dispositivo_io) {
+        log_error(logger, "Se esperaba registro de dispositivo IO, pero se recibió otro header");
+        return EXIT_FAILURE;
+    }
 
+    t_buffer* buffer_nombre = buffer_create();
+    stream_recv_buffer(socket_io, buffer_nombre);
+    char* nombre_dispositivo = buffer_read_string(buffer_nombre);
+    buffer_destroy(buffer_nombre);
+
+    log_info(logger, "Dispositivo IO conectado con nombre: %s", nombre_dispositivo);
+    
 
 
 
@@ -85,6 +103,8 @@ int main(int argc, char* argv[]) {
 
     return 0;
 }
+
+
 
 //main anterior
 

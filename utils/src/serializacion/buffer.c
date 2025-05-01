@@ -76,6 +76,45 @@ char *buffer_read_string(t_buffer *self)
     return str;
 }
 
+t_buffer* buffer_recibir(int socket_fd)
+{
+    t_buffer* buffer = buffer_create();
+
+    //primer recibimos el tamaño del paquete
+    int bytes_recibidos = recv(socket_fd, &(buffer->size), sizeof(uint32_t), 0;
+    if(bytes_recibidos <= 0)
+    {
+        buffer_destroy(buffer);
+        return NULL;    //desconectado o error
+    }
+
+    //ahora recibimos el paquete completo
+    buffer->stream = malloc(buffer->size);
+    bytes_recibidos = recv(socket_fd, buffer->stream, buffer->size, MSG_WAITALL);
+    if(bytes_recibidos <= 0)
+    {
+        buffer_destroy(buffer);
+        return NULL;
+    }
+
+    return buffer;
+}
+
+int buffer_enviar(t_buffer* buffer, int socket_fd)
+{
+    //enviamos el tamaño
+    int bytes_enviados = send(socket_fd, &(buffer->size), sizeof(uint32_t), 0);
+    
+    if(bytes_enviados <= 0) return -1;
+
+    //enviamos el paquete
+    bytes_enviados = send(socket_fd, buffer->stream, buffer->size, 0);
+    if (bytes_enviados <= 0) return -1;
+
+    return 0;
+}
+
+
 //anterior
 
 

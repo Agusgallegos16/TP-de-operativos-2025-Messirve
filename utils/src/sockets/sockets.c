@@ -63,7 +63,7 @@ void* atender_cliente(void* socket_cliente_void) {
     return NULL;
 }
 
-void esperar_atender_cliente(int socket_servidor, t_log* logger, const char* nombreModulo)
+int esperar_atender_cliente(int socket_servidor, t_log* logger, const char* nombreModulo)
 {
     struct sockaddr_in direccion_cliente;
     socklen_t tamanio_direccion = sizeof(direccion_cliente);
@@ -71,48 +71,42 @@ void esperar_atender_cliente(int socket_servidor, t_log* logger, const char* nom
     //aceptar conexiones entrante de memoria 
     int socket_cliente = accept(socket_servidor, (struct sockaddr*)&direccion_cliente, &tamanio_direccion);
     
-    if(socket_cliente!=-1){
+    if(socket_cliente!=-1)
+    {
         log_info(logger, "Conectada con %s", nombreModulo); //Buscar la forma de poner a quien se esta conectando. 
 
-            //recibir y validar handshake
+        //recibir y validar handshake
         t_handshake handshake_recibido;
     
         recv(socket_cliente, &handshake_recibido, sizeof(t_handshake), MSG_WAITALL);
 
-        if (handshake_recibido == HANDSHAKE_kernel) {
-            log_info(logger, "Handshake recibo de %s", nombreModulo); //Recibido desde el cliente
+        if (
+            (handshake_recibido == HANDSHAKE_kernel && strcmp(nombreModulo, "Kernel") == 0) ||
+            (handshake_recibido == HANDSHAKE_cpu && strcmp(nombreModulo, "CPU") == 0) ||
+            (handshake_recibido == HANDSHAKE_dispatch && strcmp(nombreModulo, "Dispatch") == 0) ||
+            (handshake_recibido == HANDSHAKE_interrupt && strcmp(nombreModulo, "Interrupt") == 0) ||
+            (handshake_recibido == HANDSHAKE_io && strcmp(nombreModulo, "IO") == 0)
+        ) {
+            log_info(logger, "Handshake recibido de %s", nombreModulo);
             t_handshake respuesta = HANDSHAKE_OK_CONTINUE;
             send(socket_cliente, &respuesta, sizeof(t_handshake), 0);
-        }
-        if (handshake_recibido == HANDSHAKE_cpu) {
-            log_info(logger, "Handshake recibo de %s", nombreModulo); //Recibido desde el cliente
-            t_handshake respuesta = HANDSHAKE_OK_CONTINUE;
-            send(socket_cliente, &respuesta, sizeof(t_handshake), 0);
-        }
 
-        if (handshake_recibido == HANDSHAKE_dispatch) {
-            log_info(logger, "Handshake recibo de %s", nombreModulo); //Recibido desde el cliente
-            t_handshake respuesta = HANDSHAKE_OK_CONTINUE;
-            send(socket_cliente, &respuesta, sizeof(t_handshake), 0);
-        }
-        if (handshake_recibido == HANDSHAKE_interrupt) {
-            log_info(logger, "Handshake recibo de %s", nombreModulo); //Recibido desde el cliente
-            t_handshake respuesta = HANDSHAKE_OK_CONTINUE;
-            send(socket_cliente, &respuesta, sizeof(t_handshake), 0);
-        }
-        if (handshake_recibido == HANDSHAKE_io) {
-            log_info(logger, "Handshake recibo de %s", nombreModulo); //Recibido desde el cliente
-            t_handshake respuesta = HANDSHAKE_OK_CONTINUE;
-            send(socket_cliente, &respuesta, sizeof(t_handshake), 0);
-        }
-        
-        close(socket_cliente); // Cerrás el socket cuando terminás
-        return NULL;
+            /*
+                TENEMOS QUE MODIFICAR ESTA FUNCION PARA QUE DEVUELVA EL SOCKET ABIERTO. PARA QUE EN DONDE FUE LLAMADO
+                SE DECIDA QUE HACER CON LA CONEXION, NO CERRARLA DE UNA */
 
+            //close(socket_cliente); // Cerrás el socket cuando terminás
+            return socket_cliente;
+        }   else {
+            log_error(logger, "Handshake invalido de %s", nombreModulo);
+            close(socket_cliente);  //cerramos la conexion si el handshake es invalido
 
+            return -1;
         }
-        
+    }
+    return -1;  // Retorna -1 si no se aceptó ninguna conexión
 }
+
 
 
 void esperar_atender_cliente_hilos(int socket_servidor, t_log* logger, const char* nombreServidor)
@@ -138,7 +132,6 @@ void esperar_atender_cliente_hilos(int socket_servidor, t_log* logger, const cha
             pthread_detach(hilo);
         }
     }
-    
 }
 
 int conectar_a_servidor(const char* puerto, const char* ip, t_log* logger, const char* nombreServidor, const char* nombreCliente) {
