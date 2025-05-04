@@ -5,6 +5,36 @@ typedef struct {
     int pc;
 } t_instruccion;
 
+t_instruccion* recibir_instruccion_kernel(int socket){
+
+//recibo el mensaje
+    
+    uint8_t header = stream_recv_header(socket);
+
+    t_buffer* buffer = buffer_create();
+    stream_recv_buffer (socket, buffer);
+
+    char* mensaje = buffer_read_string(buffer);
+    t_instruccion* instruccion;
+
+//habria que escribir el mensaje en la estructura t_instrucccion,
+//separando el header, del pid, del pc
+
+    free(mensaje);
+    buffer_destroy(buffer);
+
+    return instruccion;
+}
+
+bool cpu_ejecutar_siguiente_instruccion(t_instruccion* instruccion){
+    
+    return false;
+}
+
+instruccion_destroy(t_instruccion* instruccion){
+    
+}
+
 
 atender_peticiones_kernel(){
 
@@ -36,16 +66,17 @@ atender_peticiones_kernel(){
             // Interrupciones: IO, INIT_PROC, DUMP_MEMORY, EXIT
             // Incremento el PC (si no fue modificado en GOTO)
 
-            // FASE Check Interrupt: se debe chequear si Kernel nos envio una iterrupcion al PID que se esta
-            // ejecutando, si es así se devuelve el PID y el PC actualizado a Kernel con motivo de la
-            // interrupcion. Caso contrario se descarta la interrupcion
+            
             terminarEjecucion = cpu_ejecutar_siguiente_instruccion(instruccion);
         }
 
         instruccion_destroy(instruccion);
             
-
+        // FASE Check Interrupt: se debe chequear si Kernel nos envio una iterrupcion al PID que se esta
+        // ejecutando, si es así se devuelve el PID y el PC actualizado a Kernel con motivo de la
+        // interrupcion. Caso contrario se descarta la interrupcion
         //mientras no haya interrupciones, sigo haciendo fetch y execute
+        //chequear si va aca o dentro de la funcion del while
 
 
 
