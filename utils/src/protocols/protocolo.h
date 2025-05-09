@@ -15,21 +15,33 @@ enum header
     HEADER_eliminar_segmento,
     HEADER_error,
     HEADER_escritura_finalizada,
-    HEADER_instruccion_movin,
-    HEADER_instruccion_movout,
-    HEADER_instruccion_io,
-    HEADER_instruccion_fopen,
-    HEADER_instruccion_fclose,
-    HEADER_instruccion_fseek,
-    HEADER_instruccion_fread,
-    HEADER_instruccion_fwrite,
-    HEADER_instruccion_ftruncate,
-    HEADER_instruccion_wait,
-    HEADER_instruccion_signal,
-    HEADER_instruccion_create_segment,
-    HEADER_instruccion_delete_segment,
-    HEADER_instruccion_yield,
-    HEADER_instruccion_exit,
+
+    // tipos de instrucciones
+    HEADER_instruccion_NOOP,
+    HEADER_instruccion_WRITE,
+    HEADER_instruccion_READ,
+    HEADER_instruccion_GOTO,
+    HEADER_instruccion_IO,
+    HEADER_instruccion_INIT_PROC,
+    HEADER_instruccion_DUMP_MEMORY,
+    HEADER_instruccion_EXIT,
+
+    // HEADER_instruccion_movin,
+    // HEADER_instruccion_movout,
+    // HEADER_instruccion_io,
+    // HEADER_instruccion_fopen,
+    // HEADER_instruccion_fclose,
+    // HEADER_instruccion_fseek,
+    // HEADER_instruccion_fread,
+    // HEADER_instruccion_fwrite,
+    // HEADER_instruccion_ftruncate,
+    // HEADER_instruccion_wait,
+    // HEADER_instruccion_signal,
+    // HEADER_instruccion_create_segment,
+    // HEADER_instruccion_delete_segment,
+    // HEADER_instruccion_yield,
+    // HEADER_instruccion_exit,
+    
     HEADER_tiempo_io,
     HEADER_dispositivo_io,
     HEADER_lectura_finalizada,
@@ -38,11 +50,14 @@ enum header
     HEADER_memoria_insuficiente,
     HEADER_necesita_compactacion,
     HEADER_out_of_memory,
+
+    // para Instrucciones 
     HEADER_pcb_a_ejecutar,
     HEADER_pid,
     HEADER_proceso_bloqueado,
     HEADER_proceso_desalojado,
     HEADER_proceso_terminado,
+
     HEADER_segmento_creado,
     HEADER_segmento_destruido,
     HEADER_segmentation_fault,
@@ -75,8 +90,8 @@ enum handshake
     HANDSHAKE_ok_continue,
     HANDSHAKE_io,
     HANDSHAKE_sin_asignar,
-    HANDSHAKE_MEMORIA_KERNEL = 100,            //Lo manda Memoria al conextarse
-    HANDSHAKE_OK_CONTINUE = 200         //Lo responde el kernel si todo esta bien 
+    HANDSHAKE_MEMORIA_KERNEL = 100,
+    HANDSHAKE_OK_CONTINUE = 200
 };
 typedef enum handshake t_handshake;
 

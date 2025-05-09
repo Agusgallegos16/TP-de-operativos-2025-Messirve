@@ -23,7 +23,7 @@ int main(int argc, char* argv[]) {
 
     char* ip_interrupt_kernel= config_get_string_value(config, "IP");
 
-    conectar_a_servidor(puerto_interrupt_kernel, ip_interrupt_kernel, logger, "Kernel", "CPU");
+    int socket_kernel = conectar_a_servidor(puerto_interrupt_kernel, ip_interrupt_kernel, logger, "Kernel", "CPU");
 
 
 // ======= conexion CPU(cliente) - MEMORIA(servidor) =========
@@ -32,12 +32,13 @@ int main(int argc, char* argv[]) {
 
     char* ip_memoria= config_get_string_value(config, "IP");
 
-    conectar_a_servidor(puerto_memoria, ip_memoria, logger, "Memoria", "CPU");
+    int socket_memoria = conectar_a_servidor(puerto_memoria, ip_memoria, logger, "Memoria", "CPU");
 
 
 //============================================================
 
-    atender_peticiones_kernel();
+    //necesita el socket de memoria y el de kernel
+    atender_peticiones_kernel(socket_kernel, socket_memoria);
 
 
     // Inicio de IO:
