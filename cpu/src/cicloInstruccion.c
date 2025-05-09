@@ -21,14 +21,18 @@ t_pcb* recibir_instruccion_kernel(int socket){
     return pcb;
 }
 
-char* recibir_proxima_instruccion(t_pcb* pcb, int socket_memoria){
-    char* instruccion;
+t_instruccion* buscar_proxima_instruccion(t_pcb* pcb, int socket_memoria){
 
-    //enviar pcb a memoria
+    t_instruccion* instruccion;
+
+    // enviar solo el PC
+
+    // enviar pcb a memoria
     // Serializamos el PCB
     t_buffer *buffer_serializado = serializar_pcb(pcb);
 
-    // Usamos el header definido para este propósito (ajustalo según tu protocolo)
+
+    // Usamos el header definido para este propósito 
     uint8_t header = HEADER_pcb_a_ejecutar;
 
     // Enviamos el paquete
@@ -49,32 +53,44 @@ char* recibir_proxima_instruccion(t_pcb* pcb, int socket_memoria){
     if (header == HEADER_instruccion_NOOP) {
         // Representa la instrucción No Operation, es decir, va a consumir solamente el tiempo del 
         // ciclo de instrucción.
+        stream_recv_empty_buffer(socket_memoria);
     }
     if (header == HEADER_instruccion_WRITE) {
         // (Dirección, Datos): Escribe los datos del parámetro datos en la dirección física obtenida
         // a partir de la dirección lógica que se encuentra en el parámetro Dirección, el campo
         // datos será siempre una cadena de caracteres sin espacios.
+        t_buffer *buffer = malloc(sizeof(t_buffer));
+        stream_recv_buffer(socket_memoria, buffer);
+        //deserializar
     }
     if (header == HEADER_instruccion_READ) {
         // (Dirección, Tamaño): Lee el valor de memoria correspondiente a la dirección física obtenida 
         // a partir de la dirección lógica que se encuentra en el parámetro Dirección, de un tamaño
         // determinado por el parámetro Tamaño y lo imprime por pantalla y en el Log 
         // Obligatorio correspondiente.
+        t_buffer *buffer = malloc(sizeof(t_buffer));
+        stream_recv_buffer(socket_memoria, buffer);
     }
     if (header == HEADER_instruccion_GOTO) {
-        //  (Valor): Actualiza el PC o Program Counter del proceso al valor pasado por parámetro.
+        // (Valor): Actualiza el PC o Program Counter del proceso al valor pasado por parámetro.
+        t_buffer *buffer = malloc(sizeof(t_buffer));
+        stream_recv_buffer(socket_memoria, buffer);
     }
     if (header == HEADER_instruccion_IO) {
         // (Dispositivo, Tiempo)
+        t_buffer *buffer = malloc(sizeof(t_buffer));
+        stream_recv_buffer(socket_memoria, buffer);
     }
     if (header == HEADER_instruccion_INIT_PROC) {
         // (Archivo de instrucciones, Tamaño)
+        t_buffer *buffer = malloc(sizeof(t_buffer));
+        stream_recv_buffer(socket_memoria, buffer);
     }
     if (header == HEADER_instruccion_DUMP_MEMORY) {
-        //
+        stream_recv_empty_buffer(socket_memoria);
     }
     if (header == HEADER_instruccion_EXIT) {
-        // 
+        stream_recv_empty_buffer(socket_memoria); 
     }
     else{
     // logear un error de header incorrecto (no es una instruccion)
@@ -112,47 +128,3 @@ bool cpu_ejecutar_siguiente_instruccion(t_pcb* instruccion){
 //}
 
 
-
-atender_peticiones_kernel(int socket_kernel, int socket_memoria){
-
-    bool interrupcion = true;
-
-    while(interrupcion){
-            
-        // Recibo de kernel: - PID (Libro que nos dice KERNEL que leamos) 
-        //                   - PC  (Desde donde nos quedamos, para seguir leyendolo. Si es nuevo, desde el inicio)
-        // Deserializo
-        // OK
-
-        // FASE Fetch: buscar la proxima intruccion a ejecutar. Cada instruccion deberá ser pedida a Memoria usando el
-        // Program Counter, que representaa el numero de instruccion a buscar relativo al hilo en efejucion
-        t_pcb* pcb = recibir_instruccion_kernel (socket_kernel);
-        
-        // Envia el PC a memoria y recibe la instruccion
-        t_instruccion* instruccion = buscar_proxima_instruccion(pcb, socket_memoria);
-
-        // FASE Decode: interpretar que instruccion va a ejecutarse y si la misma requiere de una traduccion de
-        // direccion logica a direccion fisica
-        // Instrucciones: NOOP, WRITE, READ, GOTO, IO, INIT_PROC, DUMP_MEMORY, EXIT
-    
-        bool terminarEjecucion = false;
-        while (!terminarEjecucion) {
-            // FASE Execute: dependiendo de si es una instruccion o una interrupcion
-            // Instrucciones: NOOP, WRITE, READ, GOTO
-            // Si recibo una Syscall, depende de la accion de kernel
-            // Interrupciones: IO, INIT_PROC, DUMP_MEMORY, EXIT
-            // Incremento el PC (si no fue modificado en GOTO)
-            
-            terminarEjecucion = cpu_ejecutar_siguiente_instruccion(instruccion);
-        }
-
-        instruccion_destroy(instruccion);
-            
-        // FASE Check Interrupt: se debe chequear si Kernel nos envio una iterrupcion al PID que se esta
-        // ejecutando, si es así se devuelve el PID y el PC actualizado a Kernel con motivo de la
-        // interrupcion. Caso contrario se descarta la interrupcion
-        // mientras no haya interrupciones, sigo haciendo fetch y execute
-        // chequear si va aca o dentro de la funcion del while
-
-    }
-}
