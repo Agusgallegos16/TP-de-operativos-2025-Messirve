@@ -1,6 +1,8 @@
 {
     "files.associations": {
         "stdio.h": "c",
-        "hello.h": "c"
+        "hello.h": "c",
+        "common-utils.h": "c",
+        "utils_io.h": "c"
     }
 }
