@@ -22,7 +22,7 @@
 #include <netinet/in.h>
 #include <sys/socket.h>
 #include <sys/types.h>
-
+#include <pthread.h>
 #include <sockets/sockets.h>
 
 

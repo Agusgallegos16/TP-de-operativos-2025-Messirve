@@ -1,12 +1,32 @@
 #include "utils_io.h"
 extern t_log* logger;
 
-// Estructura para recibir las peticiones del Kernel
+// Estructura para recibir las peticiones del Kernel a traves de syscall IO
 typedef struct {
     int pid;
     int tiempo_io; // en milisegundos
 } t_pedido_io;
 
+//Estructura que se crea al iniciar un hilo para simular E/S no bloqueante
+typedef struct {
+    int socket_kernel;
+    uint32_t pid;
+    uint32_t tiempo_io;
+} t_args_hilo_io;
+
+//Estructura 
+typedef struct{
+    char* nombre_dispositivo;
+    uint32_t pid_proceso_actual;
+    u_int32_t tiempo_restante;
+    t_list cola_espera;
+}t_dispositivo;
+
+t_list* dispositivos;
+
+t_dispositivo* crear_dispositivo(const char* nombre){
+
+}
 
 int conectarse_con_kernel(t_log* logger,t_config* config, char* nombre_dispositivo){
     char* puerto_kernel = config_get_string_value(config, "PUERTO_KERNEL");
@@ -33,27 +53,54 @@ int conectarse_con_kernel(t_log* logger,t_config* config, char* nombre_dispositi
 void atender_kernel_io(int socket_kernel){
     while (1) {
         log_info(logger, "Esperando mensaje de kernel");
-
+        //recibe header y buffer
         uint8_t header = stream_recv_header(socket_kernel);
         t_buffer* buffer = buffer_create();
         stream_recv_buffer(socket_kernel, buffer);
 
-        if (header == HEADER_tiempo_io) {
+       switch(header){
+        case HEADER_tiempo_io:{
+            //desempaquetar datos
             t_pedido_io pedido;
             buffer_read(buffer, &pedido, sizeof(t_pedido_io));
-
-            log_info(logger, "## PID: %d - Inicio de IO - Tiempo: %d", pedido.pid, pedido.tiempo_io);
-            usleep(pedido.tiempo_io * 1000);
-            log_info(logger, "## PID: %d - Fin de IO", pedido.pid);
-
-            t_buffer* respuesta = buffer_create();
-            buffer_add(respuesta, &pedido.pid, sizeof(int));
-            paquete_crear_y_enviar(socket_kernel, HEADER_proceso_bloqueado, respuesta);
-            buffer_destroy(respuesta);
-        } else {
-            log_error(logger, "Header no reconocido en IO: %d", header);
+            //log de inicio
+            log_info(logger,"## PID: %d - Inicio de IO - Tiempo: %d ms", pedido.pid, pedido.tiempo_io);
+            //simular operacion (no bloqueante)
+            pthread_t hilo_io;
+            t_args_hilo_io* argumentos = malloc(sizeof(t_args_hilo_io));
+            argumentos->socket_kernel = socket_kernel;
+            argumentos->pid = pedido.pid;
+            argumentos->tiempo_io = pedido.tiempo_io;
+            pthread_create(&hilo_io, NULL, hilo_simular_io, (void*)argumentos);
+            pthread_detach(hilo_io);
+            break;
         }
-
+        case HEADER_interrupcion_io:{
+            uint32_t pid_interrumpido;
+            buffer_read(buffer, &pid_interrumpido, sizeof(uint32_t));
+            log_warning(logger, "## PID: %d - IO interrumpida por Kernel", pid_interrumpido);
+            break;
+        }
+        default:
+            log_error(logger, "Header no reconocido: %d", header);
+       }
         buffer_destroy(buffer);
     }
+}
+
+void* hilo_simular_io(void* argumentos){
+    t_args_hilo_io* datos = (t_args_hilo_io*)argumentos;
+
+    //simula tiempo de operacion
+    usleep(datos->tiempo_io * 1000);
+    //avisar a Kernel
+    t_buffer* buffer = buffer_create();
+    buffer_add(buffer, &datos->pid, sizeof(uint32_t));
+    paquete_crear_y_enviar(datos->socket_kernel, HEADER_fin_io, buffer);
+    //log final
+    log_info(logger, "##PID: %d - Fin de IO", datos->pid);
+
+    buffer_destroy(buffer);
+    free(datos);
+    return NULL;
 }

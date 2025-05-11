@@ -14,4 +14,8 @@ int conectarse_con_kernel(t_log* logger,t_config* config, char* nombre_dispositi
  */
 void atender_kernel_io(int socket_kernel);
 
+/**
+ * @brief Hilo que simula las operacion de IO
+ */
+void* hilo_simular_io(void* argumentos);
 #endif

@@ -43,7 +43,9 @@ enum header
     HEADER_instruccion_yield,
     HEADER_instruccion_exit,
     HEADER_tiempo_io,
+    HEADER_interrupcion_io,
     HEADER_dispositivo_io,
+    HEADER_fin_io,
     HEADER_lectura_finalizada,
     HEADER_lista_instrucciones,
     HEADER_memoria_compactada,
@@ -66,7 +68,6 @@ enum header
     HEADER_solicitud_modificar_tamanio_archivo,
     HEADER_tabla_segmentos,
     HEADER_tamanio_archivo_modificado,
-   
     HEADER_solicitud_memoria_lectura,
     HEADER_memoria_confirmacion_lectura,
     HEADER_solicitud_memoria_escritura,
