@@ -16,7 +16,7 @@ int conectarse_con_kernel(t_log* logger,t_config* config, char* nombre_dispositi
     //Hanshake donde se envia el nombre del dispositivo
     t_buffer* buffer_inicial = buffer_create();
     buffer_add_string(buffer_inicial, nombre_dispositivo);
-    paquete_crear_y_enviar(socket_kernel, HANDSHAKE_io, buffer_inicial);
+    paquete_crear_y_enviar(socket_kernel, HEADER_dispositivo_io, buffer_inicial);
     buffer_destroy(buffer_inicial);
 
     log_info(logger, "Dispositivo IO registrado: %s", nombre_dispositivo);
