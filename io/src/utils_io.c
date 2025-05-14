@@ -29,7 +29,8 @@ void atender_kernel_io(int socket_kernel){
         log_info(logger, "Esperando mensaje de kernel");
         //recibe header y buffer
         uint8_t header = stream_recv_header(socket_kernel);
-        t_buffer* buffer = stream_recv_buffer(socket_kernel);
+        t_buffer* buffer = buffer_create();
+        stream_recv_buffer(socket_kernel, buffer);
 
        switch(header){
         case HEADER_tiempo_io:{
@@ -78,7 +79,7 @@ void* hilo_simular_io(void* argumentos){
     return NULL;
 }
 
-liberar_recursos(){
+liberar_recursos(int socket_kernel){
     if (logger) log_destroy(logger);
     if(config) config_destroy(config);
     if (socket_kernel != -1) close(socket_kernel);

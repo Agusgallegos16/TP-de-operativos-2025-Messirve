@@ -19,14 +19,14 @@ int main(int argc, char* argv[]) {
 
     int socket_kernel = conectarse_con_kernel(logger, config, nombre_dispositivo);
     if (socket_kernel == -1){
-        liberar_recursos();
+        liberar_recursos(socket_kernel);
         return EXIT_FAILURE;
     }
     // ======= Atender pedidos del Kernel ========
 
     void atender_kernel_io(socket_kernel);
 
-    liberar_recursos();
+    liberar_recursos(socket_kernel);
     return 0;
    
 }
