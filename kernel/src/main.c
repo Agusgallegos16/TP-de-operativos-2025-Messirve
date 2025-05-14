@@ -70,9 +70,22 @@ int main(int argc, char* argv[]) {
 
     log_info(logger, "Dispositivo IO conectado con nombre: %s", nombre_dispositivo);
     
+/*
+// Datos de la instrucción
+    uint32_t tiempo = 5;
+    uint32_t pid = 123; // ejemplo de PID
 
+    // Crear y poblar el buffer
+    t_buffer* buffer = buffer_create();
 
+    buffer_add(buffer, &pid, sizeof(uint32_t));
+    buffer_add(buffer, &tiempo, sizeof(uint32_t));
 
+    // Enviar el paquete con header TIEMPO_IO
+    paquete_crear_y_enviar(socket_io, HEADER_tiempo_io, buffer);
+
+    printf("Instrucción enviada a IO.\n");
+*/
 
 
 // // Syscall recibida:

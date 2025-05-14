@@ -35,16 +35,18 @@ void atender_kernel_io(int socket_kernel){
        switch(header){
         case HEADER_tiempo_io:{
             //desempaquetar datos
-            t_pedido_io pedido;
-            buffer_read(buffer, &pedido, sizeof(t_pedido_io));
+            uint32_t pid;
+            uint32_t tiempo_ms;
+            buffer_read(buffer, &pid, sizeof(u_int32_t));
+            buffer_read(buffer, &tiempo_ms, sizeof(u_int32_t));
             //log de inicio
-            log_info(logger,"## PID: %d - Inicio de IO - Tiempo: %d ms", pedido.pid, pedido.tiempo_io);
+            log_info(logger,"## PID: %d - Inicio de IO - Tiempo: %d ms", pid, tiempo_ms);
             //simular operacion (no bloqueante)
             pthread_t hilo_io;
             t_args_hilo_io* argumentos = malloc(sizeof(t_args_hilo_io));
             argumentos->socket_kernel = socket_kernel;
-            argumentos->pid = pedido.pid;
-            argumentos->tiempo_io = pedido.tiempo_io;
+            argumentos->pid = pid;
+            argumentos->tiempo_io = tiempo_ms;
             pthread_create(&hilo_io, NULL, hilo_simular_io, (void*)argumentos);
             pthread_detach(hilo_io);
             break;
