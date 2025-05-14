@@ -76,12 +76,11 @@ char *buffer_read_string(t_buffer *self)
     return str;
 }
 
-t_buffer* buffer_recibir(int socket_fd)
-{
+t_buffer* buffer_recibir(int socket_fd){
     t_buffer* buffer = buffer_create();
 
     //primer recibimos el tamaño del paquete
-    int bytes_recibidos = recv(socket_fd, &(buffer->size), sizeof(uint32_t), 0;
+    int bytes_recibidos = recv(socket_fd, &(buffer->size), sizeof(uint32_t), 0);
     if(bytes_recibidos <= 0)
     {
         buffer_destroy(buffer);

@@ -1,5 +1,7 @@
 #include "main.h"
 
+int socket_kernel;
+
 int main(int argc, char* argv[]) {
 
     t_config* config = iniciar_config("io.config");
@@ -8,7 +10,7 @@ int main(int argc, char* argv[]) {
     // ======= Validar Argumentos =======
     if(argc != 2)
     {
-        log_error(logger, "Uso correcto: ./bin/io <nombre_dispositivo>");
+        log_error(logger, "Se espera: ./bin/io <nombre_dispositivo>");
         exit(EXIT_FAILURE);
     }
     char* nombre_dispositivo = argv[1];
@@ -16,13 +18,15 @@ int main(int argc, char* argv[]) {
     // ======= conexión con Kernel (servidor) =========
 
     int socket_kernel = conectarse_con_kernel(logger, config, nombre_dispositivo);
-
+    if (socket_kernel == -1){
+        liberar_recursos();
+        return EXIT_FAILURE;
+    }
     // ======= Atender pedidos del Kernel ========
 
     void atender_kernel_io(socket_kernel);
 
-    close(socket_kernel);
-    log_destroy(logger);
+    liberar_recursos();
     return 0;
    
 }

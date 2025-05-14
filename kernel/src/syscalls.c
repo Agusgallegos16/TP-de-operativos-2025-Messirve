@@ -1,3 +1,4 @@
+/*
 #include <syscalls.h>
 
 extern int proximo_pid;
@@ -47,3 +48,5 @@ void manejar_dump_memory(t_pcb* pcb, int socket_memoria){
 //syscalls con IO
 
 void manejar_IO(2 parametros);
+*/
+

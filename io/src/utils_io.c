@@ -1,32 +1,6 @@
 #include "utils_io.h"
 extern t_log* logger;
-
-// Estructura para recibir las peticiones del Kernel a traves de syscall IO
-typedef struct {
-    int pid;
-    int tiempo_io; // en milisegundos
-} t_pedido_io;
-
-//Estructura que se crea al iniciar un hilo para simular E/S no bloqueante
-typedef struct {
-    int socket_kernel;
-    uint32_t pid;
-    uint32_t tiempo_io;
-} t_args_hilo_io;
-
-//Estructura 
-typedef struct{
-    char* nombre_dispositivo;
-    uint32_t pid_proceso_actual;
-    u_int32_t tiempo_restante;
-    t_list cola_espera;
-}t_dispositivo;
-
-t_list* dispositivos;
-
-t_dispositivo* crear_dispositivo(const char* nombre){
-
-}
+extern t_config* config;
 
 int conectarse_con_kernel(t_log* logger,t_config* config, char* nombre_dispositivo){
     char* puerto_kernel = config_get_string_value(config, "PUERTO_KERNEL");
@@ -39,24 +13,23 @@ int conectarse_con_kernel(t_log* logger,t_config* config, char* nombre_dispositi
     } else {
         log_info(logger, "Kernel Conectado - FD del socket: %d", socket_kernel);
     }
-    t_buffer* buffer_nombre = buffer_create();
-    buffer_add_string(buffer_nombre, nombre_dispositivo);
-    paquete_crear_y_enviar(socket_kernel, HEADER_dispositivo_io, buffer_nombre);
-    buffer_destroy(buffer_nombre);
+    //Hanshake donde se envia el nombre del dispositivo
+    t_buffer* buffer_inicial = buffer_create();
+    buffer_add_string(buffer_inicial, nombre_dispositivo);
+    paquete_crear_y_enviar(socket_kernel, HANDSHAKE_io, buffer_inicial);
+    buffer_destroy(buffer_inicial);
 
     log_info(logger, "Dispositivo IO registrado: %s", nombre_dispositivo);
 
     return socket_kernel;
 }
 
-
 void atender_kernel_io(int socket_kernel){
     while (1) {
         log_info(logger, "Esperando mensaje de kernel");
         //recibe header y buffer
         uint8_t header = stream_recv_header(socket_kernel);
-        t_buffer* buffer = buffer_create();
-        stream_recv_buffer(socket_kernel, buffer);
+        t_buffer* buffer = stream_recv_buffer(socket_kernel);
 
        switch(header){
         case HEADER_tiempo_io:{
@@ -103,4 +76,10 @@ void* hilo_simular_io(void* argumentos){
     buffer_destroy(buffer);
     free(datos);
     return NULL;
+}
+
+liberar_recursos(){
+    if (logger) log_destroy(logger);
+    if(config) config_destroy(config);
+    if (socket_kernel != -1) close(socket_kernel);
 }
