@@ -7,6 +7,16 @@
 #include <utils/common-utils.h>
 #include <serializacion/serializar.h>
 
+typedef struct {
+    t_header nombre;
+    void* argumentos;
+} t_instruccion;
 
+
+// typedef struct {
+//     int header;
+//     int pid;
+//     int pc;
+// } t_instruccion;
 
 #endif

@@ -35,9 +35,8 @@ int main(int argc, char* argv[]) {
     int socket_memoria = conectar_a_servidor(puerto_memoria, ip_memoria, logger, "Memoria", "CPU");
 
 
-//============================================================
+// ======== atender peticiones de Kernel ========
 
-    //necesita el socket de memoria y el de kernel
     atender_peticiones_kernel(socket_kernel, socket_memoria);
 
 
