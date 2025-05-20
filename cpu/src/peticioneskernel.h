@@ -12,6 +12,7 @@ typedef struct {
     void* argumentos;
 } t_instruccion;
 
+atender_peticiones_kernel(int socket_kernel, int socket_memoria, t_log* logger);
 
 // typedef struct {
 //     int header;

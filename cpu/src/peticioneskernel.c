@@ -2,7 +2,7 @@
 #include "cicloInstruccion.h"
 
 
-atender_peticiones_kernel(int socket_kernel, int socket_memoria){
+atender_peticiones_kernel(int socket_kernel, int socket_memoria, t_log* logger){
 
     bool interrupcion = true;
 
@@ -16,6 +16,9 @@ atender_peticiones_kernel(int socket_kernel, int socket_memoria){
         // FASE Fetch: buscar la proxima intruccion a ejecutar. Cada instruccion deberá ser pedida a Memoria usando el
         // Program Counter, que representaa el numero de instruccion a buscar relativo al hilo en efejucion
         t_pcb* pcb = recibir_instruccion_kernel (socket_kernel);
+
+        log_info(logger,"PID: <%u> - FETCH - Program Counter: <%u>", pcb->pid, pcb->programCounter);
+
         
         // Envia el PC a memoria y recibe la instruccion
         t_instruccion* instruccion = buscar_proxima_instruccion(pcb, socket_memoria);
@@ -32,7 +35,7 @@ atender_peticiones_kernel(int socket_kernel, int socket_memoria){
             // Interrupciones: IO, INIT_PROC, DUMP_MEMORY, EXIT
             // Incremento el PC (si no fue modificado en GOTO)
             
-            terminarEjecucion = ejecutar_siguiente_instruccion(instruccion);
+            terminarEjecucion = ejecutar_siguiente_instruccion(instruccion, logger);
         }
 
         instruccion_destroy(instruccion);

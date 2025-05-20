@@ -4,15 +4,7 @@
 //dependiendo del header que recibo, me fijo si uso una funcion para recibir pcb
 t_pcb* recibir_instruccion_kernel(int socket){
 
-//recibo el mensaje
-    
-//t_instruccion* instruccion;
-
-//recibo el header
-// uint8_t header = stream_recv_header(socket);
-// instruccion->header = header;
-
-//recibo el buffer
+    // recibo el buffer
     t_buffer* buffer = buffer_create();
     stream_recv_buffer (socket, buffer);
     t_pcb* pcb = deserializar_pcb(buffer);
@@ -24,10 +16,9 @@ t_pcb* recibir_instruccion_kernel(int socket){
 
 t_instruccion* buscar_proxima_instruccion(t_pcb* pcb, int socket_memoria){
 
-    // enviar pcb a memoria
+    // para enviar pcb a memoria
     // Serializamos el PCB
     t_buffer *buffer_serializado = serializar_pcb(pcb);
-
 
     // Usamos el header definido para este propósito 
     uint8_t header = HEADER_pcb_a_ejecutar;
@@ -46,7 +37,7 @@ t_instruccion* buscar_proxima_instruccion(t_pcb* pcb, int socket_memoria){
     // acá se van a deserializar la instruccion y sus argumentos
     t_instruccion* instr = malloc(sizeof(t_instruccion));
 
-    //funcion que verifica el header, y dependiendo de la instruccion que llego, hace lo que le pideron.
+    // funcion que verifica el header, y dependiendo de la instruccion que llego, hace lo que le pideron.
     // verificarInstruccion(header); ----> falta implementar, es para meter todo lo que viene ahora, ahi
 
     switch (header)
@@ -60,6 +51,7 @@ t_instruccion* buscar_proxima_instruccion(t_pcb* pcb, int socket_memoria){
             
             instr->nombre = header;
             instr->argumentos = NULL;
+            
 
             break;
 
@@ -154,14 +146,20 @@ t_instruccion* buscar_proxima_instruccion(t_pcb* pcb, int socket_memoria){
 }
 
 //ya tengo la instruccion, ahora dependiendo de que sea, la ejecuto
-bool ejecutar_siguiente_instruccion(t_instruccion* instruccion){
+bool ejecutar_siguiente_instruccion(t_instruccion* instruccion, t_log* logger){
 
     switch (instruccion->header) {
         case HEADER_instruccion_NOOP:
-            sleep(1);  // o el tiempo que corresponda
+            sleep(250);  // asi estaba en config
+            log_info(logger," PID: <PID> - Ejecutando: NOOP");
+
             break;
         case HEADER_instruccion_WRITE:
             ejecutar_write((ArgsWRITE*) instruccion->argumentos);
+            // ver si esto no va dentro de ejecutar, pq para mostrar los argumentos los tengo que deserializar
+            log_info(logger," PID: <PID> - Ejecutando: WRITE - <%u> - <%s>", instruccion->argumentos);
+
+            
             break;
         case HEADER_instruccion_READ:
             ejecutar_read((ArgsREAD*) instruccion->argumentos);
@@ -194,6 +192,8 @@ bool ejecutar_siguiente_instruccion(t_instruccion* instruccion){
 
 
 // ====== Funciones para castear instrucciones ====== (usan op_code en vez de t_header, CAMBIAR)
+
+// estas funciones usan un t_instruccion con string en vez de header
 
 t_instruccion* crear_instruccion_NOOP() {
     t_instruccion* instr = malloc(sizeof(t_instruccion));

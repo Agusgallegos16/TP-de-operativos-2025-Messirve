@@ -9,6 +9,7 @@ int main(int argc, char* argv[]) {
 
 
 // ======= Validar Argumentos =======
+    // depende del nivel de multiprogramacion que use kernel
     if(argc < 2)
     {
         log_error(logger, "Se espera: ./bin/io <id_cpu>");
@@ -46,33 +47,42 @@ int main(int argc, char* argv[]) {
 
 // ======== atender peticiones de Kernel ========
 
-    atender_peticiones_kernel(socket_kernel, socket_memoria);
+    atender_peticiones_kernel(socket_kernel, socket_memoria, logger);
 
-    // // Conexión de Kernel: 
-    // logg_info(logger,"Kernel Conectado - FD del socket: <FD_DEL_SOCKET>");
+ 
+    // // Fetch Instrucción:
+    // log_info(logger,"PID: <PID> - FETCH - Program Counter: <PROGRAM_COUNTER>");
+    // LISTO
 
-    // // Creación de Proceso:
-    // logg_info(logger,"PID: <PID> - Proceso Creado - Tamaño: <TAMAÑO>");
+    // // Interrupción Recibida: 
+    // log_info(logger,"Llega interrupción al puerto Interrupt");
 
-    // // Destrucción de Proceso:
-    // logg_info(logger,"PID: <PID> - Proceso Destruido - Métricas - Acc.T.Pag: <ATP>; Inst.Sol.: <Inst.Sol.>; SWAP: <SWAP>; Mem.Prin.: <Mem.Prin.>; Lec.Mem.: <Lec.Mem.>; Esc.Mem.: <Esc.Mem.>");
+    // // Instrucción Ejecutada:
+    // log_info(logger," PID: <PID> - Ejecutando: <INSTRUCCION> - <PARAMETROS>");
 
-    // // Obtener instrucción:
-    // logg_info(logger,"PID: <PID> - Obtener instrucción: <PC> - Instrucción: <INSTRUCCIÓN> <...ARGS>");
+    // // Lectura/Escritura Memoria:
+    // log_info(logger,"PID: <PID> - Acción: <LEER / ESCRIBIR> - Dirección Física: <DIRECCION_FISICA> - Valor: <VALOR LEIDO / ESCRITO>");
 
-    // // Escritura / lectura en espacio de usuario:
-    // logg_info(logger,"PID: <PID> - <Escritura/Lectura> - Dir. Física: <DIRECCIÓN_FÍSICA> - Tamaño: <TAMAÑO>");
+    // // Obtener Marco:
+    // log_info(logger,"PID: <PID> - OBTENER MARCO - Página: <NUMERO_PAGINA> - Marco: <NUMERO_MARCO>");
 
-    // // Memory Dump:
-    // logg_info(logger,"PID: <PID> - Memory Dump solicitado");
+    // // TLB Hit:
+    // log_info(logger,"PID: <PID> - TLB HIT - Pagina: <NUMERO_PAGINA>");
 
+    // // TLB Miss:
+    // log_info(logger,"PID: <PID> - TLB MISS - Pagina: <NUMERO_PAGINA>");
 
+    // // Página encontrada en Caché:
+    // log_info(logger,"PID: <PID> - Cache Hit - Pagina: <NUMERO_PAGINA>");
 
-    // Inicio de IO:
-    //log_info("PID: <PID> - Inicio de IO - Tiempo: <TIEMPO_IO>");
+    // // Página faltante en Caché:
+    // log_info(logger,"PID: <PID> - Cache Miss - Pagina: <NUMERO_PAGINA>");
 
-    // Finalización de IO:
-    //log_info("PID: <PID> - Fin de IO");
+    // // Página ingresada en Caché:
+    // log_info(logger, "PID: <PID> - Cache Add - Pagina: <NUMERO_PAGINA>");
+
+    // // Página Actualizada de Caché a Memoria:
+    // log_info(logger,"PID: <PID> - Memory Update - Página: <NUMERO_PAGINA> - Frame: <FRAME_EN_MEMORIA_PRINCIPAL>");
 
     log_destroy(logger);
 
