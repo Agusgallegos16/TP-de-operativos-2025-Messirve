@@ -52,6 +52,8 @@ t_instruccion* buscar_proxima_instruccion(t_pcb* pcb, int socket_memoria){
             instr->nombre = header;
             instr->argumentos = NULL;
             
+            sleep(250);  // asi estaba en config
+            log_info(logger," PID: <PID> - Ejecutando: NOOP");
 
             break;
 
@@ -63,10 +65,15 @@ t_instruccion* buscar_proxima_instruccion(t_pcb* pcb, int socket_memoria){
             t_buffer *buffer = malloc(sizeof(t_buffer));
             stream_recv_buffer(socket_memoria, buffer);
 
-            deserializar_instruccion(buffer, header);
+            ArgsWRITE* args = deserializar_write(buffer->stream);
+
+            log_info(logger," PID: <PID> - Ejecutando: WRITE - <%u> - <%s>", instruccion->argumentos, instruccion->nombre);
+
+            ejecutar_write(args);
+            free(args);
+            free(buffer);
 
             break;
-        //deserializar
 
         
         case HEADER_instruccion_READ:
@@ -77,8 +84,13 @@ t_instruccion* buscar_proxima_instruccion(t_pcb* pcb, int socket_memoria){
             t_buffer *buffer = malloc(sizeof(t_buffer));
             stream_recv_buffer(socket_memoria, buffer);
         
-            deserializar_instruccion(buffer, header);
-            
+            ArgsREAD* args = deserializar_read(buffer->stream);
+
+            log_info(logger," PID: <PID> - Ejecutando: WRITE - <%u> - <%s>", instruccion->argumentos, instruccion->nombre);
+
+            ejecutar_write(args);
+            free(args);
+            eliminar_buffer(buffer);            
             break;
         
         
@@ -87,7 +99,13 @@ t_instruccion* buscar_proxima_instruccion(t_pcb* pcb, int socket_memoria){
             t_buffer *buffer = malloc(sizeof(t_buffer));
             stream_recv_buffer(socket_memoria, buffer);
 
-            deserializar_instruccion(buffer, header);
+            ArgsREAD* args = deserializar_goto(buffer->stream);
+
+            log_info(logger," PID: <PID> - Ejecutando: GOTO - <%u> - <%s>", instruccion->argumentos, instruccion->nombre);
+
+            ejecutar_goto(args);
+            free(args);
+            eliminar_buffer(buffer);
 
             break;
     
@@ -97,8 +115,13 @@ t_instruccion* buscar_proxima_instruccion(t_pcb* pcb, int socket_memoria){
             t_buffer *buffer = malloc(sizeof(t_buffer));
             stream_recv_buffer(socket_memoria, buffer);
 
-            deserializar_instruccion(buffer, header);
+            ArgsIO* args = deserializar_io(buffer->stream);
 
+            log_info(logger," PID: <PID> - Ejecutando: IO - <%u> - <%s>", instruccion->argumentos, instruccion->nombre);
+
+            ejecutar_io(args);
+            free(args);
+            eliminar_buffer(buffer);
             break;
     
     
@@ -107,8 +130,13 @@ t_instruccion* buscar_proxima_instruccion(t_pcb* pcb, int socket_memoria){
             t_buffer *buffer = malloc(sizeof(t_buffer));
             stream_recv_buffer(socket_memoria, buffer);
 
-            deserializar_instruccion(buffer, header);
+            ArgsINIT_PROC* args = deserializar_init_proc(buffer->stream);
 
+            log_info(logger," PID: <PID> - Ejecutando: INIT PROC - <%u> - <%s>", instruccion->argumentos, instruccion->nombre);
+
+            ejecutar_init_proc(args);
+            free(args);
+            eliminar_buffer(buffer);
             break;
     
 
@@ -117,6 +145,8 @@ t_instruccion* buscar_proxima_instruccion(t_pcb* pcb, int socket_memoria){
 
             instr->nombre = header;
             instr->argumentos = NULL;
+
+            ejecutar_dump_memory();
 
             break;
     
@@ -127,6 +157,8 @@ t_instruccion* buscar_proxima_instruccion(t_pcb* pcb, int socket_memoria){
             instr->nombre = header;
             instr->argumentos = NULL;
     
+            ejecutar_exit();
+
             break;
     
 
@@ -144,45 +176,6 @@ t_instruccion* buscar_proxima_instruccion(t_pcb* pcb, int socket_memoria){
     return instr;
 
 }
-
-//ya tengo la instruccion, ahora dependiendo de que sea, la ejecuto
-bool ejecutar_siguiente_instruccion(t_instruccion* instruccion, t_log* logger){
-
-    switch (instruccion->header) {
-        case HEADER_instruccion_NOOP:
-            sleep(250);  // asi estaba en config
-            log_info(logger," PID: <PID> - Ejecutando: NOOP");
-
-            break;
-        case HEADER_instruccion_WRITE:
-            ejecutar_write((ArgsWRITE*) instruccion->argumentos);
-            // ver si esto no va dentro de ejecutar, pq para mostrar los argumentos los tengo que deserializar
-            log_info(logger," PID: <PID> - Ejecutando: WRITE - <%u> - <%s>", instruccion->argumentos);
-
-            
-            break;
-        case HEADER_instruccion_READ:
-            ejecutar_read((ArgsREAD*) instruccion->argumentos);
-            break;
-        case HEADER_instruccion_GOTO:
-            ejecutar_goto((ArgsGOTO*) instruccion->argumentos);
-            break;
-        case HEADER_instruccion_IO:
-            ejecutar_io((ArgsIO*) instruccion->argumentos);
-            break;
-        case HEADER_instruccion_INIT_PROC:
-            ejecutar_init_proc((ArgsINIT_PROC*) instruccion->argumentos);
-            break;
-        case HEADER_instruccion_DUMP_MEMORY:
-            ejecutar_dump();
-            break;
-        case HEADER_instruccion_EXIT:
-            ejecutar_exit();
-            break;
-    }
-
-    return false;
-}
     
 
 
@@ -191,191 +184,31 @@ bool ejecutar_siguiente_instruccion(t_instruccion* instruccion, t_log* logger){
 //}
 
 
-// ====== Funciones para castear instrucciones ====== (usan op_code en vez de t_header, CAMBIAR)
+// t_instruccion* deserializar_instruccion(t_buffer* buffer, t_header header) {
+//     t_instruccion* instruccion = malloc(sizeof(t_instruccion));
+//     instruccion->nombre = opcode;
 
-// estas funciones usan un t_instruccion con string en vez de header
+//     switch(header) {
+//         case HEADER_instruccion_WRITE:
+//             instruccion->argumentos = deserializar_write(buffer);
+//             break;
+//         case HEADER_instruccion_READ:
+//             instruccion->argumentos = deserializar_read(buffer);
+//             break;
+//         case HEADER_instruccion_GOTO:
+//             instruccion->argumentos = deserializar_goto(buffer);
+//             break;
+//         case HEADER_instruccion_IO:
+//             instruccion->argumentos = deserializar_io(buffer);
+//             break;
+//         case HEADER_instruccion_INIT_PROC:
+//             instruccion->argumentos = deserializar_init_proc(buffer);
+//             break;
+//         default:
+//             //fprintf(stderr, "Instrucción desconocida\n");-------> agregar un log
+//             free(instruccion);
+//             return NULL;
+//     }
 
-t_instruccion* crear_instruccion_NOOP() {
-    t_instruccion* instr = malloc(sizeof(t_instruccion));
-    instr->nombre = strdup("NOOP");
-    instr->argumentos = NULL;
-    return instr;
-}
-
-t_instruccion* crear_instruccion_WRITE(uint32_t direccion, const char* valor) {
-    ArgsWRITE* args = malloc(sizeof(ArgsWRITE));
-    args->direccion = direccion;
-    args->valor = strdup(valor);
-
-    t_instruccion* instr = malloc(sizeof(t_instruccion));
-    instr->nombre = strdup("WRITE");
-    instr->argumentos = args;
-    return instr;
-}
-
-t_instruccion* crear_instruccion_READ(uint32_t direccion, uint32_t size) {
-    ArgsREAD* args = malloc(sizeof(ArgsREAD));
-    args->direccion = direccion;
-    args->size = size;
-
-    t_instruccion* instr = malloc(sizeof(t_instruccion));
-    instr->nombre = strdup("READ");
-    instr->argumentos = args;
-    return instr;
-}
-
-t_instruccion* crear_instruccion_GOTO(uint32_t direccion) {
-    ArgsGOTO* args = malloc(sizeof(ArgsGOTO));
-    args->direccion = direccion;
-
-    t_instruccion* instr = malloc(sizeof(t_instruccion));
-    instr->nombre = strdup("GOTO");
-    instr->argumentos = args;
-    return instr;
-}
-
-t_instruccion* crear_instruccion_IO(const char* dispositivo, uint32_t tiempo) {
-    ArgsIO* args = malloc(sizeof(ArgsIO));
-    args->dispositivo = strdup(dispositivo);
-    args->tiempo = tiempo;
-
-    t_instruccion* instr = malloc(sizeof(t_instruccion));
-    instr->nombre = strdup("IO");
-    instr->argumentos = args;
-    return instr;
-}
-
-t_instruccion* crear_instruccion_INIT_PROC(const char* nombre_proc, uint32_t tamanio) {
-    ArgsINIT_PROC* args = malloc(sizeof(ArgsINIT_PROC));
-    args->nombre_proceso = strdup(nombre_proc);
-    args->tamanio = tamanio;
-
-    t_instruccion* instr = malloc(sizeof(t_instruccion));
-    instr->nombre = strdup("INIT_PROC");
-    instr->argumentos = args;
-    return instr;
-}
-
-t_instruccion* crear_instruccion_DUMP_MEMORY() {
-    t_instruccion* instr = malloc(sizeof(t_instruccion));
-    instr->nombre = strdup("DUMP_MEMORY");
-    instr->argumentos = NULL;
-    return instr;
-}
-
-t_instruccion* crear_instruccion_EXIT() {
-    t_instruccion* instr = malloc(sizeof(t_instruccion));
-    instr->nombre = strdup("EXIT");
-    instr->argumentos = NULL;
-    return instr;
-}
-
-
-// ====== Funciones para deserializar instrucciones ====== 
-
-ArgsWRITE* deserializar_write(t_buffer* buffer) {
-    void* stream = buffer->stream + buffer->offset;
-
-    ArgsWRITE* args = malloc(sizeof(ArgsWRITE));
-
-    memcpy(&args->direccion, stream, sizeof(uint32_t));
-    stream += sizeof(uint32_t);
-
-    uint32_t tam_valor;
-    memcpy(&tam_valor, stream, sizeof(uint32_t));
-    stream += sizeof(uint32_t);
-
-    args->valor = malloc(tam_valor + 1);
-    memcpy(args->valor, stream, tam_valor);
-    args->valor[tam_valor] = '\0';
-
-    return args;
-}
-
-ArgsREAD* deserializar_read(t_buffer* buffer) {
-    void* stream = buffer->stream + buffer->offset;
-
-    ArgsREAD* args = malloc(sizeof(ArgsREAD));
-
-    memcpy(&args->direccion, stream, sizeof(uint32_t));
-    stream += sizeof(uint32_t);
-    memcpy(&args->size, stream, sizeof(uint32_t));
-
-    return args;
-}
-
-ArgsGOTO* deserializar_goto(t_buffer* buffer) {
-    void* stream = buffer->stream + buffer->offset;
-
-    ArgsGOTO* args = malloc(sizeof(ArgsGOTO));
-    memcpy(&args->direccion, stream, sizeof(uint32_t));
-
-    return args;
-}
-
-ArgsIO* deserializar_io(t_buffer* buffer) {
-    void* stream = buffer->stream + buffer->offset;
-
-    ArgsIO* args = malloc(sizeof(ArgsIO));
-
-    uint32_t len_disp;
-    memcpy(&len_disp, stream, sizeof(uint32_t));
-    stream += sizeof(uint32_t);
-
-    args->dispositivo = malloc(len_disp + 1);
-    memcpy(args->dispositivo, stream, len_disp);
-    args->dispositivo[len_disp] = '\0';
-    stream += len_disp;
-
-    memcpy(&args->tiempo, stream, sizeof(uint32_t));
-
-    return args;
-}
-
-ArgsINIT_PROC* deserializar_init_proc(t_buffer* buffer) {
-    void* stream = buffer->stream + buffer->offset;
-
-    ArgsINIT_PROC* args = malloc(sizeof(ArgsINIT_PROC));
-
-    uint32_t len_nombre;
-    memcpy(&len_nombre, stream, sizeof(uint32_t));
-    stream += sizeof(uint32_t);
-
-    args->nombre_proceso = malloc(len_nombre + 1);
-    memcpy(args->nombre_proceso, stream, len_nombre);
-    args->nombre_proceso[len_nombre] = '\0';
-    stream += len_nombre;
-
-    memcpy(&args->tamanio, stream, sizeof(uint32_t));
-
-    return args;
-}
-
-t_instruccion* deserializar_instruccion(t_buffer* buffer, t_header header) {
-    t_instruccion* instruccion = malloc(sizeof(t_instruccion));
-    instruccion->nombre = opcode;
-
-    switch(header) {
-        case HEADER_instruccion_WRITE:
-            instruccion->argumentos = deserializar_write(buffer);
-            break;
-        case HEADER_instruccion_READ:
-            instruccion->argumentos = deserializar_read(buffer);
-            break;
-        case HEADER_instruccion_GOTO:
-            instruccion->argumentos = deserializar_goto(buffer);
-            break;
-        case HEADER_instruccion_IO:
-            instruccion->argumentos = deserializar_io(buffer);
-            break;
-        case HEADER_instruccion_INIT_PROC:
-            instruccion->argumentos = deserializar_init_proc(buffer);
-            break;
-        default:
-            //fprintf(stderr, "Instrucción desconocida\n");-------> agregar un log
-            free(instruccion);
-            return NULL;
-    }
-
-    return instruccion;
-}
+//     return instruccion;
+// }
