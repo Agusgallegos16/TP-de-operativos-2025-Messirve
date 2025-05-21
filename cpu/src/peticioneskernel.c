@@ -19,26 +19,24 @@ atender_peticiones_kernel(int socket_kernel, int socket_memoria, t_log* logger){
 
         log_info(logger,"PID: <%u> - FETCH - Program Counter: <%u>", pcb->pid, pcb->programCounter);
 
-        
-        // Envia el PC a memoria y recibe la instruccion
-        t_instruccion* instruccion = buscar_proxima_instruccion(pcb, socket_memoria);
 
-        // FASE Decode: interpretar que instruccion va a ejecutarse y si la misma requiere de una traduccion de
-        // direccion logica a direccion fisica
-        // Instrucciones: NOOP, WRITE, READ, GOTO, IO, INIT_PROC, DUMP_MEMORY, EXIT
-    
+        // FASE Decode: 
+        // Le pido a memoria la instruccion que corresponde al pcb
+
+        t_header* header = buscar_proxima_instruccion(pcb, socket_memoria);
+
+
         bool terminarEjecucion = false;
         while (!terminarEjecucion) {
-            // FASE Execute: dependiendo de si es una instruccion o una interrupcion
-            // Instrucciones: NOOP, WRITE, READ, GOTO
-            // Si recibo una Syscall, depende de la accion de kernel
-            // Interrupciones: IO, INIT_PROC, DUMP_MEMORY, EXIT
+            // FASE Execute: 
+            // Instrucciones a ejecutar: NOOP, WRITE, READ, GOTO
+            // Instrucciones con syscall: IO, INIT_PROC, DUMP_MEMORY, EXIT
             // Incremento el PC (si no fue modificado en GOTO)
             
             terminarEjecucion = ejecutar_siguiente_instruccion(header, pcb, socket_memoria, logger, socket_kernel);
         }
 
-        instruccion_destroy(instruccion);
+        free(header);
             
         // FASE Check Interrupt: se debe chequear si Kernel nos envio una iterrupcion al PID que se esta
         // ejecutando, si es así se devuelve el PID y el PC actualizado a Kernel con motivo de la

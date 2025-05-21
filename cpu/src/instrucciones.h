@@ -7,6 +7,7 @@
 #include <serializacion/serializar.h>
 #include <cicloInstruccion.h>
 #include <argumentosIns.h>
+#include <mmu.h>
 
 // ====== Funciones para ejecutar instrucciones ======
 
