@@ -1,6 +1,12 @@
 #include "instrucciones.h"
 
-ejecutar_write(ArgsWRITE* args){
+void ejecutar_sleep(void){
+
+    sleep(250);  // asi estaba en config
+}
+
+
+void ejecutar_write(ArgsWRITE* args){
 // (Dirección, Datos): Escribe los datos del parámetro datos en la dirección física obtenida
 // a partir de la dirección lógica que se encuentra en el parámetro Dirección, el campo
 // datos será siempre una cadena de caracteres sin espacios.
@@ -10,44 +16,58 @@ ejecutar_write(ArgsWRITE* args){
 
 }
 
-ejecutar_read(ArgsREAD* args){
+void ejecutar_read(ArgsREAD* args){
 
 // (Dirección, Tamaño): Lee el valor de memoria correspondiente a la dirección física obtenida 
 // a partir de la dirección lógica que se encuentra en el parámetro Dirección, de un tamaño
 // determinado por el parámetro Tamaño y lo imprime por pantalla y en el Log 
 // Obligatorio correspondiente.
         
+//acá tengo q simular la MMU para traducir direccion
+
 
 }
 
-ejecutar_goto(ArgsGOTO* args){
+void ejecutar_goto(ArgsGOTO* args, t_pcb* pcb){
 
 // (Valor): Actualiza el PC o Program Counter del proceso al valor pasado por parámetro.
-
-
+    pcb->pid= args->direccion;
 
 }
 
-ejecutar_io(ArgsIO* args){
+
+void ejecutar_io(ArgsIO* args, int socket_kernel){
 
 // (Dispositivo, Tiempo)
-
-
+    t_buffer* buffer = buffer_create();
+    
+    buffer_add_string(buffer, args->dispositivo);
+    buffer_add(buffer,args->tiempo,sizeof(uint32_t));
+    paquete_crear_y_enviar(socket_kernel, HEADER_instruccion_IO, *buffer); //ver si es el mismo que en kernel
+    
 }
 
-ejecutar_init_proc(ArgsINIT_PROC* args){
+
+void ejecutar_init_proc(ArgsINIT_PROC* args, int socket_kernel){
 
 // (Archivo de instrucciones, Tamaño)
 
-
-}
-
-
-ejecutar_dump_memory(){
-
-}
-
-
-ejecutar_exit(){
+    t_buffer* buffer = buffer_create();
     
+    buffer_add_string(buffer, args->nombre_proceso);
+    buffer_add(buffer,args->tamanio,sizeof(uint32_t));
+    paquete_crear_y_enviar(socket_kernel, HEADER_instruccion_INIT_PROC, *buffer); //ver si es el mismo que en kernel
+    
+}
+
+
+ejecutar_dump_memory(int socket_kernel){
+
+    paquete_crear_y_enviar_vacio(socket_kernel,HEADER_instruccion_DUMP_MEMORY);
+}
+
+
+ejecutar_exit(int socket_kernel){
+
+    paquete_crear_y_enviar_vacio(socket_kernel,HEADER_instruccion_EXIT);
 }

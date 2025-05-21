@@ -35,7 +35,7 @@ atender_peticiones_kernel(int socket_kernel, int socket_memoria, t_log* logger){
             // Interrupciones: IO, INIT_PROC, DUMP_MEMORY, EXIT
             // Incremento el PC (si no fue modificado en GOTO)
             
-            terminarEjecucion = ejecutar_siguiente_instruccion(instruccion, logger);
+            terminarEjecucion = ejecutar_siguiente_instruccion(header, pcb, socket_memoria, logger, socket_kernel);
         }
 
         instruccion_destroy(instruccion);

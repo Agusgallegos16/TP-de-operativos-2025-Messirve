@@ -14,7 +14,7 @@ t_pcb* recibir_instruccion_kernel(int socket){
     return pcb;
 }
 
-t_instruccion* buscar_proxima_instruccion(t_pcb* pcb, int socket_memoria){
+t_instruccion* buscar_proxima_instruccion(t_pcb* pcb, int socket_memoria, t_log* logger, int socket_kernel){
 
     // para enviar pcb a memoria
     // Serializamos el PCB
@@ -34,11 +34,9 @@ t_instruccion* buscar_proxima_instruccion(t_pcb* pcb, int socket_memoria){
     // Paso 1: recibo el header
     uint8_t header = stream_recv_header(socket_memoria);
 
-    // acá se van a deserializar la instruccion y sus argumentos
-    t_instruccion* instr = malloc(sizeof(t_instruccion));
 
     // funcion que verifica el header, y dependiendo de la instruccion que llego, hace lo que le pideron.
-    // verificarInstruccion(header); ----> falta implementar, es para meter todo lo que viene ahora, ahi
+    // identificar_y_ejecutar_instruccion(header); ----> falta implementar, es para meter todo lo que viene ahora, ahi
 
     switch (header)
     {
@@ -49,11 +47,9 @@ t_instruccion* buscar_proxima_instruccion(t_pcb* pcb, int socket_memoria){
             // ciclo de instrucción.
             stream_recv_empty_buffer(socket_memoria);
             
-            instr->nombre = header;
-            instr->argumentos = NULL;
+            ejecutar_sleep();
             
-            sleep(250);  // asi estaba en config
-            log_info(logger," PID: <PID> - Ejecutando: NOOP");
+            log_info(logger," PID: <%u> - Ejecutando: NOOP", pcb->pid);
 
             break;
 
@@ -64,14 +60,14 @@ t_instruccion* buscar_proxima_instruccion(t_pcb* pcb, int socket_memoria){
         // datos será siempre una cadena de caracteres sin espacios.
             t_buffer *buffer = malloc(sizeof(t_buffer));
             stream_recv_buffer(socket_memoria, buffer);
-
             ArgsWRITE* args = deserializar_write(buffer->stream);
 
             log_info(logger," PID: <PID> - Ejecutando: WRITE - <%u> - <%s>", instruccion->argumentos, instruccion->nombre);
 
             ejecutar_write(args);
+
             free(args);
-            free(buffer);
+            buffer_destroy(*buffer);
 
             break;
 
@@ -83,14 +79,15 @@ t_instruccion* buscar_proxima_instruccion(t_pcb* pcb, int socket_memoria){
         // Obligatorio correspondiente.
             t_buffer *buffer = malloc(sizeof(t_buffer));
             stream_recv_buffer(socket_memoria, buffer);
-        
             ArgsREAD* args = deserializar_read(buffer->stream);
 
             log_info(logger," PID: <PID> - Ejecutando: WRITE - <%u> - <%s>", instruccion->argumentos, instruccion->nombre);
 
             ejecutar_write(args);
+
             free(args);
-            eliminar_buffer(buffer);            
+            buffer_destroy(*buffer);            
+
             break;
         
         
@@ -98,14 +95,14 @@ t_instruccion* buscar_proxima_instruccion(t_pcb* pcb, int socket_memoria){
         // (Valor): Actualiza el PC o Program Counter del proceso al valor pasado por parámetro.
             t_buffer *buffer = malloc(sizeof(t_buffer));
             stream_recv_buffer(socket_memoria, buffer);
+            ArgsGOTO* args = deserializar_goto(buffer->stream);
 
-            ArgsREAD* args = deserializar_goto(buffer->stream);
+            log_info(logger," PID: <%u> - Ejecutando: GOTO - <%s>", pcb->pid ,args);
 
-            log_info(logger," PID: <PID> - Ejecutando: GOTO - <%u> - <%s>", instruccion->argumentos, instruccion->nombre);
+            ejecutar_goto(args,pcb);
 
-            ejecutar_goto(args);
             free(args);
-            eliminar_buffer(buffer);
+            buffer_destroy(*buffer);            
 
             break;
     
@@ -114,14 +111,15 @@ t_instruccion* buscar_proxima_instruccion(t_pcb* pcb, int socket_memoria){
         // (Dispositivo, Tiempo)
             t_buffer *buffer = malloc(sizeof(t_buffer));
             stream_recv_buffer(socket_memoria, buffer);
-
             ArgsIO* args = deserializar_io(buffer->stream);
 
-            log_info(logger," PID: <PID> - Ejecutando: IO - <%u> - <%s>", instruccion->argumentos, instruccion->nombre);
+            log_info(logger," PID: <%u> - Ejecutando: IO - <%s>", pcb->pid, args);
 
-            ejecutar_io(args);
+            ejecutar_io(args,socket_kernel);
+
             free(args);
-            eliminar_buffer(buffer);
+            buffer_destroy(*buffer);   
+
             break;
     
     
@@ -129,86 +127,38 @@ t_instruccion* buscar_proxima_instruccion(t_pcb* pcb, int socket_memoria){
         // (Archivo de instrucciones, Tamaño)
             t_buffer *buffer = malloc(sizeof(t_buffer));
             stream_recv_buffer(socket_memoria, buffer);
-
             ArgsINIT_PROC* args = deserializar_init_proc(buffer->stream);
 
-            log_info(logger," PID: <PID> - Ejecutando: INIT PROC - <%u> - <%s>", instruccion->argumentos, instruccion->nombre);
+            log_info(logger," PID: <%u> - Ejecutando: INIT PROC - <%s>", pcb->pid, args);
 
-            ejecutar_init_proc(args);
+            ejecutar_init_proc(args,socket_kernel);
+
             free(args);
-            eliminar_buffer(buffer);
+            buffer_destroy(*buffer);            
+
             break;
     
 
         case HEADER_instruccion_DUMP_MEMORY:
             stream_recv_empty_buffer(socket_memoria);
-
-            instr->nombre = header;
-            instr->argumentos = NULL;
-
-            ejecutar_dump_memory();
+            ejecutar_dump_memory(socket_kernel);
 
             break;
     
 
         case HEADER_instruccion_EXIT:
-            stream_recv_empty_buffer(socket_memoria); 
-    
-            instr->nombre = header;
-            instr->argumentos = NULL;
-    
-            ejecutar_exit();
+            stream_recv_empty_buffer(socket_memoria);     
+            ejecutar_exit(socket_kernel);
 
             break;
     
 
         default:
-            free(instr);
             return NULL;
 
     // logear un error de header incorrecto (no es una instruccion)
     }
 
-    // Liberar buffer
-    free(buffer->stream);
-    free(buffer);
-
     return instr;
-
 }
     
-
-
-// instruccion_destroy(t_instruccion* instruccion){
-    
-//}
-
-
-// t_instruccion* deserializar_instruccion(t_buffer* buffer, t_header header) {
-//     t_instruccion* instruccion = malloc(sizeof(t_instruccion));
-//     instruccion->nombre = opcode;
-
-//     switch(header) {
-//         case HEADER_instruccion_WRITE:
-//             instruccion->argumentos = deserializar_write(buffer);
-//             break;
-//         case HEADER_instruccion_READ:
-//             instruccion->argumentos = deserializar_read(buffer);
-//             break;
-//         case HEADER_instruccion_GOTO:
-//             instruccion->argumentos = deserializar_goto(buffer);
-//             break;
-//         case HEADER_instruccion_IO:
-//             instruccion->argumentos = deserializar_io(buffer);
-//             break;
-//         case HEADER_instruccion_INIT_PROC:
-//             instruccion->argumentos = deserializar_init_proc(buffer);
-//             break;
-//         default:
-//             //fprintf(stderr, "Instrucción desconocida\n");-------> agregar un log
-//             free(instruccion);
-//             return NULL;
-//     }
-
-//     return instruccion;
-// }

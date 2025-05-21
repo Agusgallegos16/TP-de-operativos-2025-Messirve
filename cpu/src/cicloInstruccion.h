@@ -43,7 +43,7 @@ typedef struct {
 
 t_pcb* recibir_instruccion_kernel(int socket);
 
-t_instruccion* buscar_proxima_instruccion(t_pcb* pcb, int socket_memoria);
+t_instruccion* buscar_proxima_instruccion(t_pcb* pcb, int socket_memoria, t_log* logger);
 
 
 #endif
