@@ -1,5 +1,6 @@
 #include "main.h"
 
+
 int main(int argc, char* argv[]) {
 
     saludar("cpu");
@@ -59,27 +60,35 @@ int main(int argc, char* argv[]) {
 
     // // Instrucción Ejecutada:
     // log_info(logger," PID: <PID> - Ejecutando: <INSTRUCCION> - <PARAMETROS>");
+    // LISTO
 
     // // Lectura/Escritura Memoria:
     // log_info(logger,"PID: <PID> - Acción: <LEER / ESCRIBIR> - Dirección Física: <DIRECCION_FISICA> - Valor: <VALOR LEIDO / ESCRITO>");
+    // LISTO READ
 
     // // Obtener Marco:
     // log_info(logger,"PID: <PID> - OBTENER MARCO - Página: <NUMERO_PAGINA> - Marco: <NUMERO_MARCO>");
+    // LISTO READ
 
     // // TLB Hit:
     // log_info(logger,"PID: <PID> - TLB HIT - Pagina: <NUMERO_PAGINA>");
+    // LISTO READ
 
     // // TLB Miss:
     // log_info(logger,"PID: <PID> - TLB MISS - Pagina: <NUMERO_PAGINA>");
+    // LISTO READ
 
     // // Página encontrada en Caché:
     // log_info(logger,"PID: <PID> - Cache Hit - Pagina: <NUMERO_PAGINA>");
+    // LISTO READ
 
     // // Página faltante en Caché:
     // log_info(logger,"PID: <PID> - Cache Miss - Pagina: <NUMERO_PAGINA>");
+    // LISTO READ
 
     // // Página ingresada en Caché:
     // log_info(logger, "PID: <PID> - Cache Add - Pagina: <NUMERO_PAGINA>");
+
 
     // // Página Actualizada de Caché a Memoria:
     // log_info(logger,"PID: <PID> - Memory Update - Página: <NUMERO_PAGINA> - Frame: <FRAME_EN_MEMORIA_PRINCIPAL>");

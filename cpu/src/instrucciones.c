@@ -13,29 +13,12 @@ void ejecutar_write(ArgsWRITE* args, t_log* logger){
         
 //acá tengo q simular la MMU para traducir direccion
 
-    // Traducir la dirección lógica a física (simulación de MMU)
-    uint32_t direccion_fisica = mmu_traducir(pcb->pid, args->direccion);
-
-    // Pedir a Memoria el contenido en esa dirección física
-    void* datos = solicitar_lectura_memoria(direccion_fisica, args->size);
-
-    // Imprimir en pantalla y loguear
-    char* texto = malloc(args->size + 1);
-    memcpy(texto, datos, args->size);
-    texto[args->size] = '\0';
-    printf("[READ] PID %d leyó de memoria: %s\n", pcb->pid, texto);
-    log_info(logger, "PID: %d - Acción: LEER - Direccion Fisica: %u - Valor: %s", pcb->pid,
-     direccion_fisica, texto);
-
-    // Limpiar
-    free(texto);
-    free(datos);
 
 }
 
 
 
-void ejecutar_read(ArgsREAD* args){
+void ejecutar_read(ArgsREAD* args, t_log* logger){
 
 // (Dirección, Tamaño): Lee el valor de memoria correspondiente a la dirección física obtenida 
 // a partir de la dirección lógica que se encuentra en el parámetro Dirección, de un tamaño
@@ -43,6 +26,26 @@ void ejecutar_read(ArgsREAD* args){
 // Obligatorio correspondiente.
         
 //acá tengo q simular la MMU para traducir direccion
+
+    // Traducir la dirección lógica a física (simulación de MMU)
+    uint32_t direccion_fisica = mmu_traducir(pcb->pid, args->direccion, logger);
+
+    // Pedir a Memoria el contenido en esa dirección física
+    void* datos = solicitar_lectura_memoria(direccion_fisica, args->size);
+
+    // Imprimir en pantalla
+    char* texto = malloc(args->size + 1);
+    memcpy(texto, datos, args->size);
+    texto[args->size] = '\0';
+    printf("[READ] PID %d leyó de memoria: %s\n", pcb->pid, texto);
+
+    // Loggear
+    log_info(logger, "PID: %d - Acción: LEER - Direccion Fisica: %u - Valor: %s", pcb->pid,
+     direccion_fisica, texto);
+
+    // Limpiar
+    free(texto);
+    free(datos);
 
 
 }
