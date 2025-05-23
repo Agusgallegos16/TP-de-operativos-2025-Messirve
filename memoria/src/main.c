@@ -25,9 +25,9 @@ int main(int argc, char* argv[]) {
     }
     
     esperar_atender_cliente_hilos(servidor_memoria, logger, "Memoria");
+    //falta manejo de paquetes segun header en atender_cliente (dentro de esperar_atender_cliente_hilos)
 
-
-//    
+   
 
 
     //cerrar servidor
