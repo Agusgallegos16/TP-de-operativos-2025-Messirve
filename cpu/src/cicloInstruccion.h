@@ -43,7 +43,9 @@ typedef struct {
 
 t_pcb* recibir_instruccion_kernel(int socket);
 
-t_instruccion* buscar_proxima_instruccion(t_pcb* pcb, int socket_memoria, t_log* logger);
+t_header* buscar_proxima_instruccion(t_pcb* pcb, int socket_memoria, t_log* logger);
+
+bool ejecutar_siguiente_instruccion(t_header* header, t_pcb* pcb, int socket_memoria, t_log* logger, int socket_kernel);
 
 
 #endif

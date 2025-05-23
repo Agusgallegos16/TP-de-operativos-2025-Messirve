@@ -180,6 +180,7 @@ bool ejecutar_siguiente_instruccion(t_header* header, t_pcb* pcb, int socket_mem
     // logear un error de header incorrecto (no es una instruccion)
     }
     return false;
+    
     // si mientras esta ejecutando una instruccion recibe una
     // interrupcion desde dispatch hay que cortar
 

@@ -15,6 +15,7 @@ atender_peticiones_kernel(int socket_kernel, int socket_memoria, t_log* logger){
 
         // FASE Fetch: buscar la proxima intruccion a ejecutar. Cada instruccion deberá ser pedida a Memoria usando el
         // Program Counter, que representaa el numero de instruccion a buscar relativo al hilo en efejucion
+        
         t_pcb* pcb = recibir_instruccion_kernel (socket_kernel);
 
         log_info(logger,"PID: <%u> - FETCH - Program Counter: <%u>", pcb->pid, pcb->programCounter);
