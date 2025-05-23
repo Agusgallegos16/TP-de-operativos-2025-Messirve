@@ -1,7 +1,9 @@
 #include "paquete.h"
 
 // Funciones estaticas o privadas de la biblioteca
-// Envia un stream con un tamanio de buffer
+
+
+//Envia un stream con un tamanio de buffer
 static void paquete_enviar(int toSocket, void *streamToSend, uint32_t bufferSize) 
 {
     // Variables creadas para el sizeof
@@ -18,7 +20,7 @@ static void paquete_enviar(int toSocket, void *streamToSend, uint32_t bufferSize
     return;
 }
 
-// Crea un paquete con un header y un buffer
+//Crea un paquete con un header y un buffer
 static void *paquete_crear(uint8_t header, t_buffer *buffer) 
 {
     void *streamToSend = malloc(sizeof(header) + sizeof(buffer->size) + buffer->size);
@@ -34,7 +36,10 @@ static void *paquete_crear(uint8_t header, t_buffer *buffer)
     return streamToSend;
 }
 
+
 // Funciones publicas
+
+
 void paquete_crear_y_enviar(int toSocket, uint8_t header, t_buffer *buffer) 
 {
     void *stream = paquete_crear(header, buffer);
@@ -43,6 +48,7 @@ void paquete_crear_y_enviar(int toSocket, uint8_t header, t_buffer *buffer)
 
     return;
 }
+
 
 // Enviamos un buffer vacio cuando solo queremos enviar un codigo de operacion en el header
 void paquete_crear_y_enviar_vacio(int toSocket, uint8_t header) 
@@ -83,19 +89,34 @@ void stream_recv_empty_buffer(int fromSocket)
     return;
 }
 
-uint8_t stream_recv_header(int fromSocket) 
+int stream_recv_header(int fromSocket, uint8_t* header) 
 {
-    uint8_t header;
-    ssize_t msgBytes = recv(fromSocket, &header, sizeof(header), 0);
+    ssize_t msgBytes = recv(fromSocket, header, sizeof(uint8_t), 0);
     
     // Chequeo que se haya recibido el header o codigo de operacion correctamente
     if (msgBytes == -1) {
         printf("\e[0;31mstream_recv_buffer: Error en la recepción del header [%s]\e[0m\n", strerror(errno));
     }
     
-    return header;
+    return msgBytes;
 }
 
+
+int paquete_recibir(int socket, uint8_t* header_out, t_buffer** buffer_out) 
+{
+    // 1. Recibe el header
+    int bytes = stream_recv_header(socket, header_out);  
+
+    if (bytes == -1 || bytes == 0){
+        return bytes;               //si hubo error o desconexion ni crea el buffer
+    }
+    // 2. Crear y recibir el buffer
+    t_buffer* buffer = buffer_create(); //usa malloc asi que hay que usar buffer_destroy
+    stream_recv_buffer(socket, buffer);
+
+    *buffer_out = buffer;
+    return bytes;
+}
 
 //anterior
 

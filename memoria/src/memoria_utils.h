@@ -13,15 +13,16 @@ typedef struct {
     int retardo_swap;
     char* path_swapfile;
     char* dump_path;
-    char* path_instrucciones;
+    char* log_level;
 } t_memoria_config;
 
-t_memoria_config config_memoria;
+extern void* memoria_principal;
+extern t_memoria_config config_memoria;
 
 void cargar_configuracion(t_config* config);
 void reservar_memoria_principal();
 void liberar_memoria_principal();
 
-extern void* memoria_principal;
+
 
 #endif

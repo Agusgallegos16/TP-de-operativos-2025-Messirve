@@ -93,6 +93,7 @@ enum handshake
 };
 typedef enum handshake t_handshake;
 
+
 // Prototipos
 /**
  * @brief Envía un buffer previamente serializado, asignándole un header en su envío
@@ -130,7 +131,18 @@ void stream_recv_empty_buffer(int fromSocket);
  *
  * @example stream_recv_header(socketModuloRemitente);
  */
-uint8_t stream_recv_header(int fromSocket);
+int stream_recv_header(int fromSocket, uint8_t* header);
+
+/**
+ * Recibe el paquete enviado por el cliente y pone el header y el t_buffer* en los parametros que recibe 
+ * (t_buffer* uso malloc en su creacion  asi que luego se tiene que usar buffer_destroy para liberar la memoria)
+ * 
+ * Devuelve un valor>0 si salio bien, devuelve 0 si el cliente se desconecto, devuelve -1 si hay error al recibir el header
+ * 
+ */
+int paquete_recibir(int socket, uint8_t* header_out, t_buffer** buffer_out);
+
+
 
 #endif
 

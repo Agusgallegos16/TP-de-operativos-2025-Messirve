@@ -6,6 +6,10 @@
 #include <serializacion/paquete.h>
 //#include <serializacion/paquete.h>
 
+typedef struct {
+    int socket_cliente;
+    t_log* logger;
+} t_args_cliente; // para poder pasarle el nombre y logger a los hilos
 
 int iniciar_servidor(const char* puerto);
 

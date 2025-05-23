@@ -25,39 +25,65 @@ int iniciar_servidor(const char* puerto){
     return socket_servidor;
 }
 
-void* atender_cliente(void* socket_cliente_void) {
-    int socket_cliente = *((int*) socket_cliente_void);
-    free(socket_cliente_void); // liberar la memoria reservada para el socket
+void* atender_cliente(void* args_void) {
+
+     t_args_cliente* args = (t_args_cliente*) args_void;
+
+    int socket_cliente = args->socket_cliente;
+    t_log* logger = args->logger;
+   
+
+    free(args_void); // liberar la memoria reservada para los argumentos
 
     //recibir y validar handshake
     t_handshake handshake_recibido;
-    
     recv(socket_cliente, &handshake_recibido, sizeof(t_handshake), MSG_WAITALL);
 
-//hay q agregar algo para saber quien se conecto
-    if (handshake_recibido == HANDSHAKE_kernel) {
-        //agregar log de quien es el cliente
-        t_handshake respuesta = HANDSHAKE_OK_CONTINUE;
-        send(socket_cliente, &respuesta, sizeof(t_handshake), 0);
-    }
-    if (handshake_recibido == HANDSHAKE_cpu) {
-        t_handshake respuesta = HANDSHAKE_OK_CONTINUE;
-        send(socket_cliente, &respuesta, sizeof(t_handshake), 0);
-    }
+    //hay q agregar algo para saber quien se conecto
+    char* cliente_nombre;
 
-    if (handshake_recibido == HANDSHAKE_dispatch) {
-        t_handshake respuesta = HANDSHAKE_OK_CONTINUE;
-        send(socket_cliente, &respuesta, sizeof(t_handshake), 0);
-    }
-    if (handshake_recibido == HANDSHAKE_interrupt) {
-        t_handshake respuesta = HANDSHAKE_OK_CONTINUE;
-        send(socket_cliente, &respuesta, sizeof(t_handshake), 0);
-    }
-    if (handshake_recibido == HANDSHAKE_io) {
-        t_handshake respuesta = HANDSHAKE_OK_CONTINUE;
-        send(socket_cliente, &respuesta, sizeof(t_handshake), 0);
-    }
+    if (handshake_recibido == HANDSHAKE_kernel)
+        cliente_nombre = "Kernel";
+    else if (handshake_recibido == HANDSHAKE_cpu)
+        cliente_nombre = "CPU";
+    else if (handshake_recibido == HANDSHAKE_dispatch)
+        cliente_nombre = "CPU-Dispatch";
+    else if (handshake_recibido == HANDSHAKE_interrupt)
+        cliente_nombre = "CPU-Interrupt";
+    else if (handshake_recibido == HANDSHAKE_io)
+        cliente_nombre = "IO";
+    else
+        cliente_nombre = "Desconocido";
     
+
+    log_info(logger, "Se conectó el cliente: %s", cliente_nombre);
+
+    t_handshake respuesta = HANDSHAKE_OK_CONTINUE;
+    send(socket_cliente, &respuesta, sizeof(t_handshake), 0);
+
+
+    while (1) {
+        uint8_t header = 0;
+        t_buffer* buffer;
+        int paquete = paquete_recibir(socket_cliente, &header, &buffer);
+        if (paquete == 0) {
+            log_info(logger, "el cliente se desconecto");
+            break; // cliente se desconectó
+        }
+
+        if (header == 1) { //depende que se envie en el header
+            // manejar_init_proc(paquete, socket_cliente);
+        }
+        else if (header == 2) {
+            // manejar_pedir_instruccion(paquete, socket_cliente);
+        }
+        else {
+            log_warning(logger, "Operación desconocida.");
+        }
+
+        buffer_destroy(buffer);
+    }   
+
 
     close(socket_cliente); // Cerrás el socket cuando terminás
     return NULL;
@@ -114,6 +140,8 @@ void esperar_atender_cliente_hilos(int socket_servidor, t_log* logger, const cha
     struct sockaddr_in direccion_cliente;
     socklen_t tamanio_direccion = sizeof(direccion_cliente);
 
+    
+
     //escuchar clientes siempre
     while(1)
     {
@@ -121,14 +149,18 @@ void esperar_atender_cliente_hilos(int socket_servidor, t_log* logger, const cha
         int socket_cliente = accept(socket_servidor, (struct sockaddr*)&direccion_cliente, &tamanio_direccion);
         if(socket_cliente!=-1)
         {
-            log_info(logger, "Conectada con alguien"); //Buscar la forma de poner a quien se esta conectando. 
-            
+            // log_info(logger, "Conectada con alguien"); | Buscar la forma de poner a quien se esta conectando. 
+            t_args_cliente* args = malloc(sizeof(t_args_cliente));
+            args->socket_cliente = socket_cliente;
+            args->logger = logger;
+
+
             pthread_t hilo;
             //es un puntero de socket cliente, se pasa al hilo para que se sepa que cliente debe atender el servidor
             //al usar malloc cada hilo recibe su propio puntero independiente
             int* socket_cliente_ptr = malloc(sizeof(int));
             *socket_cliente_ptr = socket_cliente;   //lo copiamos a memoria dinamica
-            pthread_create(&hilo, NULL, (void*) atender_cliente, socket_cliente_ptr);
+            pthread_create(&hilo, NULL, (void*) atender_cliente, (void*) args);
             pthread_detach(hilo);
         }
     }
