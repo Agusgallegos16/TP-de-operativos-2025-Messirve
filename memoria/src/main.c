@@ -65,6 +65,7 @@ int main(int argc, char* argv[]) {
 
     // // Página Actualizada de Caché a Memoria:
     // log_info(logger,"PID: <PID> - Memory Update - Página: <NUMERO_PAGINA> - Frame: <FRAME_EN_MEMORIA_PRINCIPAL>");
+    config_destroy(config);
     liberar_memoria_principal();
     log_destroy(logger);
     
