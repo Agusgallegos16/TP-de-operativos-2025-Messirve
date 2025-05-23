@@ -1,21 +1,21 @@
 #include "main.h"
+#include "memoria_utils.h"
 
 t_log* logger;
 
 int main(int argc, char* argv[]) {
 
-
     t_config* config = iniciar_config("memoria.config");
+    cargar_configuracion(config);
 
     logger = iniciar_logger(config, "memoria.log", "memoria");
 
-    void* memoria_principal; // malloc(tam_memoria)
+    reservar_memoria_principal();
+
 
 // ======= conexion MEMORIA(servidor) - KERNEL(cliente) - CPU(cliente) =========
     
-    char* puerto_escucha= config_get_string_value(config, "PUERTO_ESCUCHA");
-    
-    int servidor_memoria = iniciar_servidor(puerto_escucha);
+    int servidor_memoria = iniciar_servidor(config_memoria.puerto_escucha);
 
     if (servidor_memoria == -1) {
         log_error(logger, "Memoria no pudo iniciar el servidor. Abortando...");
@@ -25,6 +25,10 @@ int main(int argc, char* argv[]) {
     }
     
     esperar_atender_cliente_hilos(servidor_memoria, logger, "Memoria");
+
+
+//    
+
 
     //cerrar servidor
     close(servidor_memoria);
@@ -61,7 +65,7 @@ int main(int argc, char* argv[]) {
 
     // // Página Actualizada de Caché a Memoria:
     // log_info(logger,"PID: <PID> - Memory Update - Página: <NUMERO_PAGINA> - Frame: <FRAME_EN_MEMORIA_PRINCIPAL>");
-
+    liberar_memoria_principal();
     log_destroy(logger);
     
     return 0;
