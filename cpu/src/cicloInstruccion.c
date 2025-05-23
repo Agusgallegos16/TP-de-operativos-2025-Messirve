@@ -183,5 +183,4 @@ bool ejecutar_siguiente_instruccion(t_header* header, t_pcb* pcb, int socket_mem
     
     // si mientras esta ejecutando una instruccion recibe una
     // interrupcion desde dispatch hay que cortar
-
 }

@@ -7,6 +7,7 @@
 #include <serializacion/serializar.h>
 #include <cicloInstruccion.h>
 #include <argumentosIns.h>
+#include "interrupciones.h"
 
 // Declaración de structs para TLB y Cache
 typedef struct {
@@ -20,8 +21,11 @@ typedef struct {
     int pid;
     uint32_t numero_pagina;
     uint32_t marco;
-    bool uso;  // Para algoritmo CLOCK
+    bool uso;              // Para CLOCK
+    bool modificada;       // Si la página fue modificada en caché
+    void* contenido;
 } entrada_cache;
+
 
 // Variables globales (declaradas extern)
 extern entrada_tlb* tlb;
@@ -30,6 +34,8 @@ extern int tlb_entradas;
 extern entrada_cache* cache;
 extern int cache_entradas;
 extern int puntero_clock;
+extern uint32_t tamanio_pagina;
+
 
 
 // Buscar un contenido (frame + desplazamiento) en la caché de páginas

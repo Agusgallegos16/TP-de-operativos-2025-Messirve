@@ -1,80 +1,84 @@
 #include "mmu.h"
 
-// contador GLOBAL
+// contador GLOBAL para lru
 int contador_lru = 0;
 
+
+// hay que sacarlo de config
 entrada_tlb* tlb = NULL;
 int tlb_entradas = 4; // O el valor que corresponda según tu config
 
 entrada_cache* cache = NULL;
-int cache_entradas = 8; // Cantidad de entradas de la cache
+int cache_entradas = 2;
 int puntero_clock = 0;
+uint32_t tamanio_pagina = 64;
 
 
-uint32_t traducir_direccion(uint32_t direccion_logica, uint32_t pid, t_log* logger, t_config config) {
 
-    // Obtener datos de configuración
-    uint32_t tamanio_pagina = 64; // (de memo)
-    uint32_t entradas_tlb = 4; // config_get_string_value(config, ENTRADAS_POR_TABLA) 
-    uint32_t cantidad_niveles = 3; // config_get_string_value(config, CANTIDAD_NIVELES) (de memo)
-    uint32_t entradas_cache = 2;  // config_get_string_value(config, ENTRADAS_CACHE)
+uint32_t traducir_direccion(uint32_t direccion_logica, uint32_t pid, t_log* logger, t_config* config, int socket_memoria) {
+    uint32_t tamanio_pagina = config_get_int_value(config, "TAMANIO_PAGINA");
+    uint32_t entradas_por_tabla = config_get_int_value(config, "ENTRADAS_POR_TABLA");
+    uint32_t cantidad_niveles = config_get_int_value(config, "CANTIDAD_NIVELES");
 
-    // Calcular número de página y desplazamiento
     uint32_t numero_pagina = direccion_logica / tamanio_pagina;
     uint32_t desplazamiento = direccion_logica % tamanio_pagina;
 
-    // Calcular entradas de cada nivel
+    // Obtener entradas de cada nivel
     uint32_t entradas[cantidad_niveles];
     for (uint32_t x = 1; x <= cantidad_niveles; x++) {
-        uint32_t divisor = int_pow(entradas_tlb, cantidad_niveles - x);
-        entradas[x - 1] = (numero_pagina / divisor) % entradas_tlb;
+        uint32_t divisor = int_pow(entradas_por_tabla, cantidad_niveles - x);
+        entradas[x - 1] = (numero_pagina / divisor) % entradas_por_tabla;
     }
 
-    uint32_t marco;
 
-    
-    // 1) Buscar en CACHE de páginas (si está habilitada)
+    // ---------------------- Paso 1: Buscar en la caché ----------------------
+
     if (cache_habilitada()) {
-    
         void* contenido = buscar_en_cache(pid, numero_pagina);
-
         if (contenido != NULL) {
-        log_info(logger,"PID: <PID> - Cache Hit - Pagina: <NUMERO_PAGINA>");    
-            marco = obtener_marco_desde_contenido(contenido);
+            log_info(logger, "PID: %d - Cache Hit - Página: %d", pid, numero_pagina);
+            uint32_t marco = obtener_marco_desde_contenido(contenido);
             return marco * tamanio_pagina + desplazamiento;
+        }
+        log_info(logger, "PID: %d - Cache Miss - Página: %d", pid, numero_pagina);
     }
-        log_info(logger,"PID: <PID> - Cache Miss - Pagina: <NUMERO_PAGINA>");
-    }
 
 
-    // 2) Buscar en la TLB
-    marco = buscar_en_TLB(pid, numero_pagina);
+    // ---------------------- Paso 2: Buscar en la TLB ----------------------
 
+    int32_t marco = buscar_en_TLB(pid, numero_pagina);
     if (marco != -1) {
-    log_info(logger,"PID: <PID> - TLB HIT - Pagina: <NUMERO_PAGINA>");
+        log_info(logger, "PID: %d - TLB HIT - Página: %d", pid, numero_pagina);
         return marco * tamanio_pagina + desplazamiento;
     }
-    log_info(logger,"PID: <PID> - TLB MISS - Pagina: <NUMERO_PAGINA>");
+    log_info(logger, "PID: %d - TLB MISS - Página: %d", pid, numero_pagina);
 
 
-    // 3) Consultar a Memoria
-    marco = consultar_memoria_para_marco(numero_pagina);  // Suponiendo que pid no se necesita aquí
+    // ---------------------- Paso 3: Consultar a Memoria ----------------------
 
-    log_info(logger,"PID: <PID> - OBTENER MARCO - Página: <NUMERO_PAGINA> - Marco: <NUMERO_MARCO>");
+    int32_t id_tabla = obtener_tabla_primer_nivel(pid); // Esto depende de tu diseño
+    for (int i = 0; i < cantidad_niveles - 1; i++) {
+        id_tabla = obtener_tabla_nivel(pid, id_tabla, entradas[i]); // Memoria devuelve tabla del siguiente nivel
+    }
+
+    marco = obtener_marco(pid, id_tabla, entradas[cantidad_niveles - 1]); // Último nivel devuelve marco
+    log_info(logger, "PID: %d - Marco obtenido de memoria - Página: %d - Marco: %d", pid, numero_pagina, marco);
 
 
-    // 4) Actualizar la TLB
+    // ---------------------- Paso 4: Actualizar la TLB ----------------------
+
     agregar_a_TLB(pid, numero_pagina, marco);
 
 
-    // 5) Actualizar la CACHE (si está habilitada)
+    // ---------------------- Paso 5: Actualizar la Caché ----------------------
+
     if (cache_habilitada()) {
-        agregar_a_cache(pid, numero_pagina, marco);
+        agregar_en_cache(pid, numero_pagina, marco, socket_memoria);  // Internamente maneja reemplazo si hace falta
     }
 
-    // Dirección física
     return marco * tamanio_pagina + desplazamiento;
 }
+
 
 // ======= FUNCIONES AUXILIARES PARA MMU ======
 
@@ -95,6 +99,57 @@ int buscar_en_cache(uint32_t pid, uint32_t numero_pagina) {
 }
 
 
+void agregar_en_cache(int pid, int numero_pagina, int marco, int socket_memoria) {
+    // Buscar una entrada libre
+    for (int i = 0; i < cache_entradas; i++) {
+        if (cache[i].pid == -1) {
+            cache[i].pid = pid;
+            cache[i].numero_pagina = numero_pagina;
+            cache[i].marco = marco;
+            cache[i].uso = true;
+            cache[i].modificado = false; // Se asume que entra no modificada
+            return;
+        }
+    }
+
+    // Algoritmo Clock Mejorado (Clock-M)
+    while (true) {
+        if (!cache[puntero_clock].uso && !cache[puntero_clock].modificado) {
+            // Reemplazar sin escribir
+            break;
+        }
+
+        if (!cache[puntero_clock].uso && cache[puntero_clock].modificado) {
+            // Escribir en memoria antes de reemplazar
+            escribir_entrada_cache_si_modificada(puntero_clock, socket_memoria, logger);
+            break;
+        }
+
+        // Segunda oportunidad: solo limpiar el bit de uso
+        cache[puntero_clock].uso = false;
+        puntero_clock = (puntero_clock + 1) % cache_entradas;
+    }
+
+    // Reemplazo
+    cache[puntero_clock].pid = pid;
+    cache[puntero_clock].numero_pagina = numero_pagina;
+    cache[puntero_clock].marco = marco;
+    cache[puntero_clock].uso = true;
+    cache[puntero_clock].modificado = false; // Se marca como nueva (no modificada)
+
+    puntero_clock = (puntero_clock + 1) % cache_entradas;
+}
+
+void escribir_entrada_cache_si_modificada(int i, int socket_memoria, t_log* logger) {
+    if (cache[i].modificada) {
+        enviar_escritura_a_memoria(socket_memoria, cache[i].marco, 0, cache[i].contenido, tamanio_pagina);
+        log_info(logger, "PID: %d - Memory Update - Página: %d - Frame: %d", 
+            cache[i].pid, cache[i].numero_pagina, cache[i].marco);
+    }
+}
+
+
+
 // Implementa uso del algoritmo LRU
 int buscar_en_TLB(int pid, int numero_pagina) {
     for (int i = 0; i < tlb_entradas; i++) {
@@ -106,6 +161,39 @@ int buscar_en_TLB(int pid, int numero_pagina) {
     }
     return -1;
 }
+
+void agregar_en_TLB(int pid, int numero_pagina, int marco) {
+    // Verificamos si hay una entrada libre (pid == -1)
+    for (int i = 0; i < tlb_entradas; i++) {
+        if (tlb[i].pid == -1) {
+            tlb[i].pid = pid;
+            tlb[i].numero_pagina = numero_pagina;
+            tlb[i].marco = marco;
+            
+            // variable GLOBAL
+            tlb[i].timestamp = contador_lru++;
+            return;
+        }
+    }
+
+    // Si no hay lugar, aplicar reemplazo LRU
+    int indice_lru = 0;
+    int timestamp_min = tlb[0].timestamp;
+
+    for (int i = 1; i < tlb_entradas; i++) {
+        if (tlb[i].timestamp < timestamp_min) {
+            timestamp_min = tlb[i].timestamp;
+            indice_lru = i;
+        }
+    }
+
+    // Reemplazo LRU
+    tlb[indice_lru].pid = pid;
+    tlb[indice_lru].numero_pagina = numero_pagina;
+    tlb[indice_lru].marco = marco;
+    tlb[indice_lru].timestamp = contador_lru++;
+}
+
 
 
 

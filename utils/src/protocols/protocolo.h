@@ -15,6 +15,8 @@ enum header
     HEADER_eliminar_segmento,
     HEADER_error,
     HEADER_escritura_finalizada,
+    HEADER_escribir_cache,
+    HEADER_pcb,
 
     // tipos de instrucciones
     HEADER_instruccion_NOOP,
@@ -25,22 +27,6 @@ enum header
     HEADER_instruccion_INIT_PROC,
     HEADER_instruccion_DUMP_MEMORY,
     HEADER_instruccion_EXIT,
-
-    // HEADER_instruccion_movin,
-    // HEADER_instruccion_movout,
-    // HEADER_instruccion_io,
-    // HEADER_instruccion_fopen,
-    // HEADER_instruccion_fclose,
-    // HEADER_instruccion_fseek,
-    // HEADER_instruccion_fread,
-    // HEADER_instruccion_fwrite,
-    // HEADER_instruccion_ftruncate,
-    // HEADER_instruccion_wait,
-    // HEADER_instruccion_signal,
-    // HEADER_instruccion_create_segment,
-    // HEADER_instruccion_delete_segment,
-    // HEADER_instruccion_yield,
-    // HEADER_instruccion_exit,
     
     HEADER_tiempo_io,
     HEADER_dispositivo_io,

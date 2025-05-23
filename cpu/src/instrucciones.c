@@ -6,15 +6,28 @@ void ejecutar_noop(void){
 }
 
 
-void ejecutar_write(ArgsWRITE* args, t_log* logger){
-// (Dirección, Datos): Escribe los datos del parámetro datos en la dirección física obtenida
-// a partir de la dirección lógica que se encuentra en el parámetro Dirección, el campo
-// datos será siempre una cadena de caracteres sin espacios.
-        
-//acá tengo q simular la MMU para traducir direccion
+void ejecutar_write(ArgsWRITE* args, t_log* logger) {
 
+// (Dirección, Datos): Escribe los datos en la dirección física obtenida 
+// a partir de la dirección lógica que se encuentra en el parámetro Dirección
 
+    // Traducir la dirección lógica a física (simulación de MMU)
+    uint32_t direccion_fisica = mmu_traducir(pcb->pid, args->direccion, logger);
+
+    // Obtener marco y offset
+    uint32_t marco = direccion_fisica / tamanio_pagina;
+    uint32_t offset = direccion_fisica % tamanio_pagina;
+
+    // Tamaño de los datos a escribir
+    uint32_t size = strlen(args->datos); // O podrías recibir size directo si lo preferís
+
+    // Escribir en la caché
+    escribir_en_cache(pcb->pid, marco, offset, args->datos, size, logger);
+
+    log_info(logger, "PID: %d - Acción: ESCRIBIR - Dirección física: %u - Valor: %s", 
+        pcb->pid, direccion_fisica, args->datos);
 }
+
 
 
 
