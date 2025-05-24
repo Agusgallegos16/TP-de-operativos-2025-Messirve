@@ -1,5 +1,5 @@
-#ifndef INSTRUCCIONES_H
-#define INSTRUCCIONES_H
+#ifndef ARGUMENTOS_INS_H
+#define ARGUMENTOS_INS_H
 
 #include <serializacion/paquete.h>
 #include <serializacion/buffer.h>

@@ -1,0 +1,87 @@
+.
+├── cpu
+│   ├── cpu.config
+│   ├── cpu.log
+│   ├── Makefile
+│   ├── obj
+│   ├── settings.mk
+│   └── src
+│       ├── argumentosIns.c
+│       ├── argumentosIns.h
+│       ├── cicloInstruccion.c
+│       ├── cicloInstruccion.h
+│       ├── instrucciones.c
+│       ├── instrucciones.h
+│       ├── interrupciones.c
+│       ├── interrupciones.h
+│       ├── main.c
+│       ├── main.h
+│       ├── mmu.c
+│       ├── mmu.h
+│       ├── peticioneskernel.c
+│       └── peticioneskernel.h
+├── estructura.txt
+├── io
+│   ├── bin
+│   │   └── io
+│   ├── io.config
+│   ├── io.log
+│   ├── Makefile
+│   ├── obj
+│   ├── settings.mk
+│   └── src
+│       ├── main.c
+│       └── main.h
+├── kernel
+│   ├── bin
+│   │   └── kernel
+│   ├── kernel.config
+│   ├── kernel.log
+│   ├── Makefile
+│   ├── obj
+│   ├── settings.mk
+│   └── src
+│       ├── main.c
+│       └── main.h
+├── memoria
+│   ├── bin
+│   │   └── memoria
+│   ├── Makefile
+│   ├── memoria.config
+│   ├── memoria.log
+│   ├── obj
+│   ├── settings.mk
+│   └── src
+│       ├── main.c
+│       └── main.h
+├── README.md
+├── tp.code-workspace
+└── utils
+    ├── lib
+    │   └── libutils.a
+    ├── Makefile
+    ├── obj
+    │   ├── protocolos
+    │   ├── protocols
+    │   ├── serializacion
+    │   ├── sockets
+    │   └── utils
+    ├── settings.mk
+    └── src
+        ├── protocols
+        │   └── protocolo.h
+        ├── serializacion
+        │   ├── buffer.c
+        │   ├── buffer.h
+        │   ├── paquete.c
+        │   ├── paquete.h
+        │   ├── serializar.c
+        │   └── serializar.h
+        ├── sockets
+        │   ├── sockets.c
+        │   └── sockets.h
+        └── utils
+            ├── common-utils.c
+            └── common-utils.h
+
+28 directories, 56 files
