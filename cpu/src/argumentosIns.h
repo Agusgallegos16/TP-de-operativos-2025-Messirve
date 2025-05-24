@@ -7,6 +7,37 @@
 #include <serializacion/serializar.h>
 #include <cicloInstruccion.h>
 
+
+// ====== Estructuras para los argumentos de cada instruccion ======
+
+// NOOP, EXIT, DUMP_MEMORY no tienen args, usar NULL.
+
+typedef struct {
+    uint32_t direccion;
+    char* valor;
+} ArgsWRITE;
+
+typedef struct {
+    uint32_t direccion;
+    uint32_t size;
+} ArgsREAD;
+
+typedef struct {
+    uint32_t direccion;
+} ArgsGOTO;
+
+typedef struct {
+    char* dispositivo;
+    uint32_t tiempo;
+} ArgsIO;
+
+typedef struct {
+    char* nombre_proceso;
+    uint32_t tamanio;
+} ArgsINIT_PROC;
+
+
+
 /**
  * Deserializa una instrucción WRITE desde un buffer.
  * @param buffer Buffer recibido por socket con la información serializada.

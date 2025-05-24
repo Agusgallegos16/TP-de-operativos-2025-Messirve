@@ -8,17 +8,6 @@
 #include <serializacion/serializar.h>
 #include "interrupciones.h"
 
-typedef struct {
-    t_header nombre;
-    void* argumentos;
-} t_instruccion;
-
-atender_peticiones_kernel(int socket_kernel, int socket_interrupt, int socket_memoria, t_log* logger);
-
-// typedef struct {
-//     int header;
-//     int pid;
-//     int pc;
-// } t_instruccion;
+void atender_peticiones_kernel(int socket_kernel, int socket_interrupt, int socket_memoria, t_log* logger);
 
 #endif

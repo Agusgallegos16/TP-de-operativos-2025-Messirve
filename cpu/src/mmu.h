@@ -39,10 +39,10 @@ extern uint32_t tamanio_pagina;
 
 
 // Buscar un contenido (frame + desplazamiento) en la caché de páginas
-t_cache_entry* buscar_en_cache(uint32_t nro_pagina);
+int buscar_en_cache(uint32_t nro_pagina);
 
 // Buscar el marco de una página en la TLB
-t_tlb_entry* buscar_en_tlb(uint32_t nro_pagina);
+int buscar_en_tlb(uint32_t nro_pagina);
 
 // Consultar a Memoria por el marco (frame) de la página
 uint32_t consultar_tablas_de_paginas(uint32_t nro_pagina, uint32_t pid);

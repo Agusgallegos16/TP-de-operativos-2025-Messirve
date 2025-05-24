@@ -50,7 +50,7 @@ bool ejecutar_siguiente_instruccion(t_header* header, t_pcb* pcb, int socket_mem
             ArgsWRITE* args = deserializar_write(buffer->stream);
 
             log_info(logger," PID: <%u> - Ejecutando: WRITE - <%s>", pcb->pid, args);
-            ejecutar_write(args,logger);
+            ejecutar_write(args,logger,socket_memoria);
 
             free(args);
             buffer_destroy(*buffer);
@@ -68,7 +68,7 @@ bool ejecutar_siguiente_instruccion(t_header* header, t_pcb* pcb, int socket_mem
 
             log_info(logger," PID: <%u> - Ejecutando: READ - <%s>", pcb->pid, args);
 
-            ejecutar_write(args,logger);
+            ejecutar_read(args,logger,socket_memoria);
 
             free(args);
             buffer_destroy(*buffer);            

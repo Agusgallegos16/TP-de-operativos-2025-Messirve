@@ -6,7 +6,7 @@ void ejecutar_noop(void){
 }
 
 
-void ejecutar_write(ArgsWRITE* args, t_log* logger) {
+void ejecutar_write(ArgsWRITE* args, t_log* logger, int socket_memoria) {
 
 // (Dirección, Datos): Escribe los datos en la dirección física obtenida 
 // a partir de la dirección lógica que se encuentra en el parámetro Dirección
@@ -31,7 +31,7 @@ void ejecutar_write(ArgsWRITE* args, t_log* logger) {
 
 
 
-void ejecutar_read(ArgsREAD* args, t_log* logger){
+void ejecutar_read(ArgsREAD* args, t_log* logger, int socket_memoria){
 
 // (Dirección, Tamaño): Lee el valor de memoria correspondiente a la dirección física obtenida 
 // a partir de la dirección lógica que se encuentra en el parámetro Dirección, de un tamaño
