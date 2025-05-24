@@ -1,4 +1,5 @@
 
+
 #ifndef PROTOCOLO_H
 #define PROTOCOLO_H
 
@@ -27,6 +28,9 @@ enum header
     HEADER_instruccion_INIT_PROC,
     HEADER_instruccion_DUMP_MEMORY,
     HEADER_instruccion_EXIT,
+
+    // agrego para cpu (se usa en kernel, pero deberia indicar motivo de la interrupcion)
+    HEADER_interrupcion,
     
     HEADER_tiempo_io,
     HEADER_dispositivo_io,

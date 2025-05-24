@@ -80,6 +80,23 @@ uint32_t traducir_direccion(uint32_t direccion_logica, uint32_t pid, t_log* logg
 }
 
 
+void escribir_en_cache(int pid, uint32_t marco, uint32_t offset, char* datos, uint32_t size, t_log* logger) {
+    for (int i = 0; i < cache_entradas; i++) {
+        if (cache[i].pid == pid && cache[i].marco == marco) {
+            memcpy(cache[i].contenido + offset, datos, size);
+            cache[i].modificado = true;
+            cache[i].uso = true;
+            return;
+        }
+    }
+
+    // Fallo de caché: podrías traer la página primero, o loguear un warning
+    log_warning(logger, "PID: %d - Fallo de caché al escribir en marco %d", pid, marco);
+}
+
+
+
+
 // ======= FUNCIONES AUXILIARES PARA MMU ======
 
 // Implementa uso del algoritmo CLOCK
@@ -99,7 +116,7 @@ int buscar_en_cache(uint32_t pid, uint32_t numero_pagina) {
 }
 
 
-void agregar_en_cache(int pid, int numero_pagina, int marco, int socket_memoria) {
+void agregar_en_cache(int pid, int numero_pagina, int marco, int socket_memoria, t_log* logger) {
     // Buscar una entrada libre
     for (int i = 0; i < cache_entradas; i++) {
         if (cache[i].pid == -1) {

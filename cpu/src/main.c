@@ -97,7 +97,7 @@ int main(int argc, char* argv[]) {
 
     // // Página ingresada en Caché:
     // log_info(logger, "PID: <PID> - Cache Add - Pagina: <NUMERO_PAGINA>");
-
+    // LISTO
 
     // // Página Actualizada de Caché a Memoria:
     // log_info(logger,"PID: <PID> - Memory Update - Página: <NUMERO_PAGINA> - Frame: <FRAME_EN_MEMORIA_PRINCIPAL>");

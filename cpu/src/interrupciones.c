@@ -2,11 +2,12 @@
 
 bool chequear_interrupcion(int socket_interrupt, t_log* logger) {
     uint8_t header;
+    // no uso funciones de buffer para usar el flag msg_dontwait
     int resultado = recv(socket_interrupt, &header, sizeof(header), MSG_DONTWAIT);
 
     if (resultado < 0) {
         if (errno == EAGAIN || errno == EWOULDBLOCK) {
-            // No hay interrupción disponible todavía
+            // No hay interrupción
             return false;
         } else {
             log_error(logger, "Error al chequear interrupciones: %s", strerror(errno));
@@ -37,7 +38,7 @@ void desalojar_proceso(t_pcb* pcb, int socket_kernel, int socket_memoria,t_log* 
     // 2. Escribir en memoria las páginas modificadas de la cache y limpiarlas
     escribir_y_liberar_cache_de_proceso(pcb->pid, socket_memoria, logger);
 
-    // 3. Enviar PCB actualizada al Kernel
+    // 3. Enviar PCB actualizada al Kernel (tambien deberia contener motivo de la interrupcion)
     enviar_pcb(pcb, socket_kernel, logger);
 }
 
@@ -62,7 +63,7 @@ void escribir_y_liberar_cache_de_proceso(int pid, int socket_memoria, t_log* log
         
             // Armar dirección física
             uint32_t marco = cache[i].marco;
-            uint32_t desplazamiento = 0;
+            uint32_t desplazamiento = 0;    // tiene que ser 0?
             uint32_t pagina = cache[i].numero_pagina;
             void* info = cache[i].contenido;
 
@@ -91,6 +92,7 @@ void escribir_y_liberar_cache_de_proceso(int pid, int socket_memoria, t_log* log
     log_info(logger, "Se eliminaron las entradas de la caché del proceso %d", pid);
 }
 
+
 void enviar_escritura_a_memoria(int socket, uint32_t marco, uint32_t offset, void* contenido, uint32_t size) {
     // Arma un buffer con la dirección física y el contenido
     t_buffer* buffer = crear_buffer();
@@ -107,11 +109,7 @@ void enviar_escritura_a_memoria(int socket, uint32_t marco, uint32_t offset, voi
 
 void enviar_pcb(t_pcb* pcb, int socket_kernel, t_log* logger){
     
-    t_buffer* buffer = buffer_create();
-    uint32_t size_pcb;
+    t_buffer* buffer = serializar_pcb(pcb);
 
-    serializar_pcb(buffer, pcb, &size_pcb);
-
-    // Luego usás `size_pcb` para enviar correctamente:
-    paquete_crear_y_enviar(socket_kernel, HEADER_pcb, size_pcb, buffer->stream);
+    paquete_crear_y_enviar(socket_kernel, HEADER_pcb, buffer->stream);
 }

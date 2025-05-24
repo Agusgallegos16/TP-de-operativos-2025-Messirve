@@ -19,7 +19,7 @@ void ejecutar_write(ArgsWRITE* args, t_log* logger) {
     uint32_t offset = direccion_fisica % tamanio_pagina;
 
     // Tamaño de los datos a escribir
-    uint32_t size = strlen(args->datos); // O podrías recibir size directo si lo preferís
+    uint32_t size = strlen(args->datos);
 
     // Escribir en la caché
     escribir_en_cache(pcb->pid, marco, offset, args->datos, size, logger);
@@ -44,7 +44,7 @@ void ejecutar_read(ArgsREAD* args, t_log* logger){
     uint32_t direccion_fisica = mmu_traducir(pcb->pid, args->direccion, logger);
 
     // Pedir a Memoria el contenido en esa dirección física
-    void* datos = solicitar_lectura_memoria(direccion_fisica, args->size);
+    void* datos = solicitar_lectura_memoria(socket_memoria, direccion_fisica, args->size);
 
     // Imprimir en pantalla
     char* texto = malloc(args->size + 1);
@@ -108,10 +108,28 @@ ejecutar_exit(int socket_kernel){
 }
 
 
+
 // ====== FUNCIONES AUXILIARES =======
 
-void* solicitar_lectura_memoria(uint32_t direccion_fisica, uint32_t size){
 
+void* solicitar_lectura_memoria(int socket_memoria, uint32_t direccion_fisica, uint32_t size) {
+    // Crear el paquete para enviar a Memoria
+    t_buffer* buffer = buffer_create();
 
+    buffer_add(buffer, &direccion_fisica, sizeof(uint32_t));
+    buffer_add(buffer, &size, sizeof(uint32_t));
+    
+    paquete_crear_y_enviar(socket_memoria, HEADER_solicitud_memoria_lectura, buffer);
 
+    // Esperar la respuesta (payload con los datos)
+    uint8_t header = stream_recv_header(socket_memoria);
+    
+    t_buffer *buffer_respuesta = buffer_create();
+    stream_recv_buffer(socket_memoria, buffer);
+
+    char* datos = buffer_read_string(buffer_respuesta);
+
+    buffer_destroy(buffer);
+    buffer_destroy(buffer_respuesta);
+    return datos;
 }

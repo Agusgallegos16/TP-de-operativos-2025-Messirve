@@ -19,7 +19,7 @@ typedef struct {
 
 t_pcb* deserializar_pcb(t_buffer* buffer);
 
-void serializar_pcb(t_buffer *buffer, t_pcb *pcb, uint32_t *size);
+t_buffer* serializar_pcb(t_pcb *pcb);
 
 // t_pcb* serializar_pcb(t_buffer* buffer);
 
