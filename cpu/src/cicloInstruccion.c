@@ -1,0 +1,169 @@
+#include "cicloInstruccion.h"
+
+t_pcb* recibir_instruccion_kernel(int socket){
+
+    t_buffer* buffer = buffer_create();
+    stream_recv_buffer (socket, buffer);
+    t_pcb* pcb = deserializar_pcb(buffer);
+
+    buffer_destroy(buffer);
+
+    return pcb;
+}
+
+uint8_t buscar_proxima_instruccion(t_pcb* pcb, int socket_memoria){
+
+    // Envio PCB a Memoria
+    t_buffer *buffer_serializado = serializar_pcb(pcb);
+    paquete_crear_y_enviar(socket_memoria, HEADER_pcb_a_ejecutar, buffer_serializado);
+    buffer_destroy(buffer_serializado);
+
+    // Recibo el header indicando proxima instruccion
+    uint8_t header;
+    stream_recv_header(socket_memoria, header);
+
+
+    return header;
+}
+    
+
+
+bool ejecutar_siguiente_instruccion(uint8_t header, t_pcb* pcb, int socket_memoria, t_log* logger, int socket_kernel){
+    
+    t_buffer *buffer;
+    switch (header)
+    {        
+
+        case HEADER_instruccion_NOOP:
+
+            stream_recv_empty_buffer(socket_memoria);
+
+            log_info(logger," PID: %u - Ejecutando: NOOP", pcb->pid);
+            ejecutar_noop();
+
+            pcb->programCounter++;
+
+            break;
+
+
+        case HEADER_instruccion_WRITE:
+ 
+            buffer = buffer_create();
+            stream_recv_buffer(socket_memoria, buffer);
+            argsWRITE* argsw = deserializar_write(buffer->stream);
+
+            log_info(logger," PID: %u - Ejecutando: WRITE - Direccion: %u Valor: %s", pcb->pid, argsw->direccion, argsw->valor);
+            ejecutar_write(argsw,logger,socket_memoria,pcb);
+
+            free(argsw);
+            buffer_destroy(buffer);
+
+            pcb->programCounter++;
+
+            break;
+
+        
+        case HEADER_instruccion_READ:
+
+            buffer = buffer_create();
+            stream_recv_buffer(socket_memoria, buffer);
+            argsREAD* argsr = deserializar_read(buffer->stream);
+
+            log_info(logger," PID: %u - Ejecutando: READ - Direccion: %u Size: %u" , pcb->pid, argsr->direccion, argsr->size);
+
+            ejecutar_read(argsr,logger,socket_memoria,pcb);
+
+            free(argsr);
+            buffer_destroy(buffer);            
+
+            pcb->programCounter++;
+
+            break;
+        
+        
+        case HEADER_instruccion_GOTO:
+
+            buffer = buffer_create();
+            stream_recv_buffer(socket_memoria, buffer);
+            argsGOTO* argsg = deserializar_goto(buffer->stream);
+
+            log_info(logger," PID: %u - Ejecutando: GOTO - Direccion: %u", pcb->pid ,argsg->direccion);
+
+            ejecutar_goto(argsg,pcb);
+
+            free(argsg);
+            buffer_destroy(buffer);            
+
+            break;
+    
+
+        case HEADER_instruccion_IO:
+
+            buffer = buffer_create();
+            stream_recv_buffer(socket_memoria, buffer);
+            argsIO* argsi = deserializar_io(buffer->stream);
+
+            log_info(logger," PID: %u - Ejecutando: IO - Dispositivo: %s Tiempo: %u", pcb->pid, argsi->dispositivo, argsi->tiempo);
+
+            ejecutar_io(argsi,socket_kernel);
+
+            free(argsi);
+            buffer_destroy(buffer);   
+
+            pcb->programCounter++;
+
+            break;
+    
+    
+        case HEADER_instruccion_INIT_PROC:
+
+            buffer = buffer_create();
+            stream_recv_buffer(socket_memoria, buffer);
+            argsINIT_PROC* args = deserializar_init_proc(buffer->stream);
+
+            log_info(logger," PID: %u - Ejecutando: INIT PROC - Proceso: %s Tamanio: %u", pcb->pid, args->nombre_proceso, args->tamanio);
+
+            ejecutar_init_proc(args,socket_kernel);
+
+            free(args);
+            buffer_destroy(buffer);            
+
+            pcb->programCounter++;
+
+            break;
+    
+
+        case HEADER_instruccion_DUMP_MEMORY:
+
+            stream_recv_empty_buffer(socket_memoria);
+
+            log_info(logger," PID: %u - Ejecutando: DUMP MEMORY", pcb->pid);
+
+            ejecutar_dump_memory(socket_kernel);
+
+            pcb->programCounter++;
+
+            break;
+    
+
+        case HEADER_instruccion_EXIT:
+
+            stream_recv_empty_buffer(socket_memoria);
+
+            log_info(logger," PID: %u - Ejecutando: EXIT", pcb->pid);
+
+            ejecutar_exit(socket_kernel);
+
+            pcb->programCounter++;
+
+            break;
+    
+
+        default:
+            return NULL;
+
+    // logear un error de header incorrecto (no es una instruccion)
+    }
+    return false;
+    
+}

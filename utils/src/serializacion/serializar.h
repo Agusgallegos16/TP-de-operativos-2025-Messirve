@@ -1,0 +1,26 @@
+// Bibliotecas usada para enviar buffers y mensajes entre modulos
+#ifndef SERIALIZAR_H
+#define SERIALIZAR_H
+
+// Bibliotecas estandar
+#include <errno.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/socket.h>
+// Bibliotecas internas
+#include "buffer.h"
+#include <protocols/protocolo.h>
+
+typedef struct {
+    uint32_t pid;
+    uint32_t programCounter;
+} t_pcb;
+
+t_pcb* deserializar_pcb(t_buffer* buffer);
+
+t_buffer* serializar_pcb(t_pcb *pcb);
+
+// t_pcb* serializar_pcb(t_buffer* buffer);
+
+#endif
