@@ -3,6 +3,7 @@
 
 #include <stdlib.h>
 #include <stdio.h>
+#include <inttypes.h>
 #include <commons/log.h>
 #include <commons/string.h>
 #include <commons/config.h>
@@ -17,11 +18,13 @@
 #include <commons/txt.h>
 #include <commons/log.h>
 #include <string.h>
+#include <stdint.h>
 #include <unistd.h>
 #include <netdb.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
 #include <sys/types.h>
+#include <semaphore.h>
 #include <pthread.h>
 #include <sockets/sockets.h>
 
