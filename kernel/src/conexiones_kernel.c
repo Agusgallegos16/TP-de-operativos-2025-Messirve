@@ -1,7 +1,6 @@
 #include "conexiones_kernel.h"
-
-extern t_log* logger;
-extern t_config_kernel* config_kernel;
+t_log* logger = NULL;
+t_config_kernel* config_kernel = NULL;
 
 void conectar_a_memoria(t_config_kernel* config, t_log* logger){
 char* puerto_memoria = config->puerto_memoria;

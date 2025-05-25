@@ -2,6 +2,7 @@
 #define ESTRUCTURAS_H
 #include <utils/common-utils.h>
 
+
 typedef struct{
     char* ip_memoria;
     char* puerto_memoria;

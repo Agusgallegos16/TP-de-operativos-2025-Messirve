@@ -1,6 +1,7 @@
 #ifndef SYSCALLS_H
 #define SYSCALLS_H
 #include "planificador.h"
+#include "conexiones_kernel.h"
 #include <commons/log.h>
 
 //syscalls cpu
@@ -11,9 +12,9 @@
  * @param tamanio Tamaño en bytes que ocupará el proceso en memoria.
  */
 void manejar_init_proc(char* archivo_pseudocodigo, int tamanio); 
-
+/*
 void manejar_syscall_exit();
-
+*/
 //syscalls memoria
 /**
  * @brief Maneja la syscall DUMP_MEMORY recibida desde la CPU.

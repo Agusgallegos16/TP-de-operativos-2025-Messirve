@@ -131,7 +131,7 @@ void ejecutar_io(argsIO* args, int socket_kernel){
     t_buffer* buffer = buffer_create();
     
     buffer_add_string(buffer, args->dispositivo);
-    buffer_add(buffer,args->tiempo,sizeof(uint32_t));
+    buffer_add(buffer, args->tiempo, sizeof(uint32_t));
     paquete_crear_y_enviar(socket_kernel, HEADER_instruccion_IO, buffer); //ver si es el mismo que en kernel
     
 }

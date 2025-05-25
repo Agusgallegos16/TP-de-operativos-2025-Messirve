@@ -1,7 +1,5 @@
 #include "protocolo_kernel.h"
 
-extern t_log* logger;
-extern t_config_kernel* config;
 //con cpu  
 
 bool enviar_a_cpu(t_planificadores* planificador, t_pcb* pcb){
@@ -184,7 +182,7 @@ bool solicitar_espacio_a_memoria(t_planificadores* planificador, t_pcb* pcb) {
     buffer_add(buffer, &(pcb->tamanio), sizeof(uint32_t));
     
     //conectarse a memoria
-    int socket_memoria = conectar_a_servidor(config->puerto_memoria, config->ip_memoria, logger, "MEMORIA", "KERNEL");
+    int socket_memoria = conectar_a_servidor(config_kernel->puerto_memoria, config_kernel->ip_memoria, logger, "MEMORIA", "KERNEL");
     if(socket_memoria == -1) {
         log_error(logger, "Error conectando a Memoria para PID %d", pcb->pid);
         buffer_destroy(buffer);
@@ -222,7 +220,7 @@ void liberar_espacio_memoria(t_planificadores* planificador, uint32_t pid) {
     buffer_add(buffer, &pid, sizeof(uint32_t));
     
    //conectarse a memoria
-    int socket_memoria = conectar_a_servidor(config->puerto_memoria, config->ip_memoria, logger, "MEMORIA", "KERNEL");
+    int socket_memoria = conectar_a_servidor(config_kernel->puerto_memoria, config_kernel->ip_memoria, logger, "MEMORIA", "KERNEL");
     if(socket_memoria == -1) {
         log_error(logger, "Error conectando a Memoria para liberar PID %d", pid);
         buffer_destroy(buffer);

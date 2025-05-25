@@ -1,8 +1,5 @@
 #include "planificador.h"
 
-extern t_log* logger;
-extern t_config_kernel* config_kernel;
-
 //incicializo los planificadores largo y corto plazo
 t_planificadores* inicializar_planificadores(){
     t_planificadores* planificador = malloc(sizeof(t_planificadores));
@@ -47,14 +44,16 @@ void mover_a_ready(t_planificadores* planificador, t_pcb* pcb){ //funcion para a
     if(strcmp(algoritmo, "FIFO") == 0){ 
        queue_push(planificador->cola_ready, pcb); 
     }
-    //Algoritmo SJF/SRT
+}
+    //Algoritmo SJF/SRT 
+    /*
     else {
         insertar_ordenado_srt_o_sfj(planificador->cola_ready, pcb);
     }
     pthread_mutex_unlock(&planificador->mutex_ready);
     sem_post(&planificador->semaforo_ready);
 }
-
+*/
 void mover_a_bloqued(t_planificadores* planificador, t_pcb* pcb, char* nombre_dispositivo){
      if(pcb == NULL || nombre_dispositivo == NULL || planificador == NULL) {
         log_error(logger, "Intento de bloquear proceso inválido");
@@ -200,6 +199,20 @@ void verificar_desalojo(t_pcb* nuevo){
 */
 
 //planificador largo plazo
+
+void manejar_procesos_exit(t_planificadores* planificador) {
+    pthread_mutex_lock(&planificador->mutex_exit);
+    while(!queue_is_empty(planificador->cola_exit)) {
+        t_pcb* pcb = queue_pop(planificador->cola_exit);
+        // Libera memoria
+        liberar_espacio_memoria(planificador, pcb->pid);
+        // Libera recursos del PCB
+        log_info(logger, "Liberando recursos PID %d", pcb->pid);
+        destruir_pcb(pcb);
+    }
+    pthread_mutex_unlock(&planificador->mutex_exit);
+}
+
 void* hilo_planificador_largo_plazo(void* arg){
     t_planificadores* planificador = (t_planificadores*)arg;
     while (1){
@@ -229,6 +242,7 @@ void* hilo_planificador_largo_plazo(void* arg){
         }   
         manejar_procesos_exit(planificador);
     }
+    return NULL;
 }
 
 void mover_a_new(t_planificadores* planificador, t_pcb* pcb){
@@ -267,15 +281,5 @@ void mover_a_exit(t_planificadores* planificador, t_pcb* pcb){
     log_info(logger, "PID %d finalizado (EXIT)", pcb->pid);
 }
 
-void manejar_procesos_exit(t_planificadores* planificador) {
-    pthread_mutex_lock(&planificador->mutex_exit);
-    while(!queue_is_empty(planificador->cola_exit)) {
-        t_pcb* pcb = queue_pop(planificador->cola_exit);
-        // Libera memoria
-        liberar_espacio_memoria(planificador, pcb->pid);
-        // Libera recursos del PCB
-        log_info(logger, "Liberando recursos PID %d", pcb->pid);
-        destruir_pcb(pcb);
-    }
-    pthread_mutex_unlock(&planificador->mutex_exit);
-}
+
+

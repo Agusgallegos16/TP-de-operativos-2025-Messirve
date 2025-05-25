@@ -1,6 +1,4 @@
 #include "pcb.h"
-extern t_log* logger;
-extern t_config_kernel* config_kernel;
 
 t_pcb* crear_pcb(uint32_t pid, const char* nombre_archivo_pseudocodigo, size_t tamanio){
     t_temporal* temp = temporal_create();

@@ -1,17 +1,16 @@
-#include <syscalls.h>
-
-extern int proximo_pid;
-extern t_log* logger;
+#include "syscalls.h"
 
 //syscalls con cpu
 
 void manejar_init_proc(char* archivo_pseudocodigo, int tamanio){
     t_planificadores* planificador = incializar_planificadores();
-    t_pcb* pcb = crear_pcb(proximo_pid++, archivo_pseudocodigo, tamanio);
+    t_pcb* pcb = crear_pcb(pid++, archivo_pseudocodigo, tamanio);
     mover_a_new(planificador, pcb);
 }
 
+/*
 void manejar_syscall_exit(); //para implementar es necesario tenes todo el planificador de procesos
+*/
 
 //syscalls con memoria
 /*
