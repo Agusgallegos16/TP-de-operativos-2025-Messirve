@@ -6,7 +6,6 @@
 #include <serializacion/buffer.h>
 #include <utils/common-utils.h>
 #include <serializacion/serializar.h>
-#include "mmu.h"
 
 // ====== Estructuras para los argumentos de cada instruccion ======
 

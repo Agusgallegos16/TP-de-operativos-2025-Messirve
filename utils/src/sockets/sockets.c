@@ -203,4 +203,8 @@ int conectar_a_servidor(const char* puerto, const char* ip, t_log* logger, const
         return -1;
     }    
 
+//implementar Enviar nombre a CPU
+
+
+
 }

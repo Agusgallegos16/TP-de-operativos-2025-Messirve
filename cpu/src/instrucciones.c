@@ -62,57 +62,57 @@ void ejecutar_noop(void){
 
 void ejecutar_write(argsWRITE* args, t_log* logger, int socket_memoria, t_pcb* pcb) {
 
-// (Dirección, Datos): Escribe los datos en la dirección física obtenida 
-// a partir de la dirección lógica que se encuentra en el parámetro Dirección
+// // (Dirección, Datos): Escribe los datos en la dirección física obtenida 
+// // a partir de la dirección lógica que se encuentra en el parámetro Dirección
 
-    // Traducir la dirección lógica a física (simulación de MMU)
-    uint32_t direccion_fisica = traducir_direccion(args->direccion, pcb->pid, logger, socket_memoria);
+//     // Traducir la dirección lógica a física (simulación de MMU)
+//     uint32_t direccion_fisica = traducir_direccion(args->direccion, pcb->pid, logger, socket_memoria);
 
-    // Obtener marco y offset
-    uint32_t marco = direccion_fisica / tamanio_pagina;
-    uint32_t offset = direccion_fisica % tamanio_pagina;
+//     // Obtener marco y offset
+//     uint32_t marco = direccion_fisica / tamanio_pagina;
+//     uint32_t offset = direccion_fisica % tamanio_pagina;
 
-    // Tamaño de los datos a escribir
-    uint32_t size = strlen(args->valor);
+//     // Tamaño de los datos a escribir
+//     uint32_t size = strlen(args->valor);
 
-    // Escribir en la caché
-    escribir_en_cache(pcb->pid, marco, offset, args->valor, size, logger);
+//     // Escribir en la caché
+//     escribir_en_cache(pcb->pid, marco, offset, args->valor, size, logger);
 
-    log_info(logger, "PID: %d - Acción: ESCRIBIR - Dirección física: %u - Valor: %s", 
-        pcb->pid, direccion_fisica, args->valor);
-}
+//     log_info(logger, "PID: %d - Acción: ESCRIBIR - Dirección física: %u - Valor: %s", 
+//         pcb->pid, direccion_fisica, args->valor);
+ }
 
 
 
 
 void ejecutar_read(argsREAD* args, t_log* logger, int socket_memoria, t_pcb* pcb){
 
-// (Dirección, Tamaño): Lee el valor de memoria correspondiente a la dirección física obtenida 
-// a partir de la dirección lógica que se encuentra en el parámetro Dirección, de un tamaño
-// determinado por el parámetro Tamaño y lo imprime por pantalla y en el Log 
-// Obligatorio correspondiente.
+// // (Dirección, Tamaño): Lee el valor de memoria correspondiente a la dirección física obtenida 
+// // a partir de la dirección lógica que se encuentra en el parámetro Dirección, de un tamaño
+// // determinado por el parámetro Tamaño y lo imprime por pantalla y en el Log 
+// // Obligatorio correspondiente.
         
-//acá tengo q simular la MMU para traducir direccion
+// //acá tengo q simular la MMU para traducir direccion
 
-    // Traducir la dirección lógica a física (simulación de MMU)
-    uint32_t direccion_fisica = traducir_direccion(args->direccion, pcb->pid, logger, socket_memoria);
+//     // Traducir la dirección lógica a física (simulación de MMU)
+//     uint32_t direccion_fisica = traducir_direccion(args->direccion, pcb->pid, logger, socket_memoria);
 
-    // Pedir a Memoria el contenido en esa dirección física
-    char* datos = solicitar_lectura_memoria(socket_memoria, direccion_fisica, args->size);
+//     // Pedir a Memoria el contenido en esa dirección física
+//     char* datos = solicitar_lectura_memoria(socket_memoria, direccion_fisica, args->size);
 
-    // Imprimir en pantalla
-    char* texto = malloc(args->size + 1);
-    memcpy(texto, datos, args->size);
-    texto[args->size] = '\0';
-    printf("[READ] PID %d leyó de memoria: %s\n", pcb->pid, texto);
+//     // Imprimir en pantalla
+//     char* texto = malloc(args->size + 1);
+//     memcpy(texto, datos, args->size);
+//     texto[args->size] = '\0';
+//     printf("[READ] PID %d leyó de memoria: %s\n", pcb->pid, texto);
 
-    // Loggear
-    log_info(logger, "PID: %d - Acción: LEER - Direccion Fisica: %u - Valor: %s", pcb->pid,
-     direccion_fisica, texto);
+//     // Loggear
+//     log_info(logger, "PID: %d - Acción: LEER - Direccion Fisica: %u - Valor: %s", pcb->pid,
+//      direccion_fisica, texto);
 
-    // Limpiar
-    free(texto);
-    free(datos);
+//     // Limpiar
+//     free(texto);
+//     free(datos);
 
 
 }
