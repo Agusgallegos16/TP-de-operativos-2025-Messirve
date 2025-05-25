@@ -1,0 +1,35 @@
+#ifndef SYSCALLS_H
+#define SYSCALLS_H
+#include "planificador.h"
+#include <commons/log.h>
+
+//syscalls cpu
+/**
+ * @brief Maneja la syscall INIT_PROC: crea un PCB y lo encola en NEW.
+ * 
+ * @param path_archivo_pseudocodigo Nombre del archivo de pseudocódigo a ejecutar por el proceso.
+ * @param tamanio Tamaño en bytes que ocupará el proceso en memoria.
+ */
+void manejar_init_proc(char* archivo_pseudocodigo, int tamanio); 
+
+void manejar_syscall_exit();
+
+//syscalls memoria
+/**
+ * @brief Maneja la syscall DUMP_MEMORY recibida desde la CPU.
+ * @param pcb Proceso que solicitó el dump (no puede ser NULL).
+ * @param socket_memoria Socket conectado a Memoria.
+ */
+void manejar_dump_memory(t_pcb* pcb, int socket_memoria);
+
+ //syscalls IO
+void manejar_IO(t_planificadores* planificador, t_pcb* pcb, char* nombre_dispositivo, uint32_t tiempo_ms);
+
+t_io_manager* iniciar_io_manager(t_planificadores* planificador);
+
+void finalizar_io (t_io_manager* io_manager, int pid, char* nombre_dispositivo);
+
+t_dispositivo_io* buscar_dispositivo(t_io_manager* io_manager, char* nombre);
+
+
+#endif

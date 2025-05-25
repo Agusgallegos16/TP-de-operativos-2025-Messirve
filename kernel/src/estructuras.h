@@ -1,0 +1,90 @@
+#ifndef ESTRUCTURAS_H
+#define ESTRUCTURAS_H
+#include <utils/common-utils.h>
+
+typedef struct{
+    char* ip_memoria;
+    char* puerto_memoria;
+    char* puerto_escucha_dispatch;
+    char* puerto_escucha_interrupt;
+    char* puerto_escucha_io;
+    char* algoritmo_corto_plazo;
+    char* algoritmo_ingreso_a_ready;
+    uint32_t estimacion_inicial;
+    double alfa;
+    uint32_t tiempo_suspension;
+    char* log_level;
+} t_config_kernel;
+
+typedef enum {
+    NEW,
+    READY,
+    EXECUTE,
+    EXIT,
+    BLOCKED,
+    SUSP_BLOQUED,
+    SUSP_READY
+} t_estado;
+
+
+typedef struct pcb{
+    uint32_t pid;
+    uint32_t programCounter;
+    int tamanio;
+    char* archivo_pseudocodigo; // no se si es necesario
+    t_estado estado;
+    t_dictionary* metricas_estado;
+    t_dictionary* metricas_tiempo;
+    pthread_mutex_t mutex_pcb;
+    double burst_estimado;
+    double burst_restante;
+    uint64_t tiempo_inicio_estado; // timestamp al entrar al estado actual
+    //para manejar desalojo
+    int cpu_socket; // socket de la CPU donde ejecuta
+    uint32_t tiempo_inicio_ejecucion; //timestap cuando comienza a ejecutar
+    char* dispositivo_io;
+} t_pcb;
+
+typedef struct{
+    int socket_dispatch;
+    int socket_interrupt;
+    char* id;
+    bool disponible;
+    t_pcb* pcb_asignado;
+} t_cpu_conectada;
+
+//Estructura que guarda la info de los dispositivos IO conectados
+typedef struct{
+    char* nombre;
+    int socket;
+    bool disponible;
+    uint32_t pid_proceso_actual;
+    t_list* cola_bloqueados;
+    pthread_mutex_t mutex;
+} t_dispositivo_io;
+
+typedef struct{
+    //corto plazo
+    t_list* cpus_conectadas;
+    t_list* dispositivos;
+    t_list* procesos_en_ejecucion;
+    t_queue* cola_ready;
+    pthread_mutex_t mutex_ready;
+    pthread_mutex_t mutex_execute;
+    pthread_mutex_t mutex_cpu;
+    sem_t semaforo_ready;
+    //largo plazo
+    t_queue* cola_new;
+    t_queue* cola_exit;
+    pthread_mutex_t mutex_new;
+    pthread_mutex_t mutex_exit;
+    sem_t semaforo_new;
+} t_planificadores;
+
+typedef struct{
+    t_list* dispositivos;
+    pthread_mutex_t mutex;
+    t_planificadores* planificador;
+}t_io_manager;
+
+#endif

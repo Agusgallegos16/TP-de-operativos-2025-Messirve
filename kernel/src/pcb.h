@@ -1,0 +1,18 @@
+#ifndef PCB_H
+#define PCB_H
+#include "estructuras.h"
+
+t_pcb* crear_pcb(uint32_t pid, const char* nombre_archivo_pseudocodigo, size_t tamanio);
+t_pcb* destruir_pcb(t_pcb* pcb);
+
+/**
+ * @brief Convierte un t_estado a string.
+ */
+char* estado_a_string(t_estado estado);
+
+/**
+ * @brief Actualiza las métricas cuando un proceso cambia de estado.
+ */
+void actualizar_metricas_pcb(t_pcb* pcb, t_estado nuevo_estado);
+
+#endif
