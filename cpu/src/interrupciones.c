@@ -42,7 +42,9 @@ void desalojar_proceso(t_pcb* pcb, int socket_kernel, int socket_memoria,t_log* 
     enviar_pcb(pcb, socket_kernel, logger);
 }
 
+
 // ====== Funciones Auxiliares ======
+
 
 void limpiar_tlb_de_proceso(int pid,t_log* logger) {
     for (int i = 0; i < tlb_entradas; i++) {

@@ -6,7 +6,6 @@
 #include <utils/common-utils.h>
 #include <serializacion/serializar.h>
 #include <cicloInstruccion.h>
-#include <argumentosIns.h>
 #include <protocols/protocolo.h>
 #include "mmu.h"
 #include <serializacion/buffer.h>

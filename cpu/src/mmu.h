@@ -6,7 +6,6 @@
 #include <utils/common-utils.h>
 #include <serializacion/serializar.h>
 #include <cicloInstruccion.h>
-#include <argumentosIns.h>
 #include "interrupciones.h"
 
 // Declaración de structs para TLB y Cache
@@ -37,9 +36,10 @@ extern int puntero_clock;
 extern uint32_t tamanio_pagina;
 
 
+uint32_t traducir_direccion(uint32_t direccion_logica, uint32_t pid, t_log* logger, int socket_memoria);
 
 // Buscar un contenido (frame + desplazamiento) en la caché de páginas
-int buscar_en_cache(uint32_t nro_pagina);
+int buscar_en_cache(uint32_t pid, uint32_t numero_pagina);
 
 // Buscar el marco de una página en la TLB
 int buscar_en_tlb(uint32_t nro_pagina);

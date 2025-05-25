@@ -15,18 +15,28 @@ uint32_t tamanio_pagina = 64;
 
 
 
-uint32_t traducir_direccion(uint32_t direccion_logica, uint32_t pid, t_log* logger, t_config* config, int socket_memoria) {
-    uint32_t tamanio_pagina = config_get_int_value(config, "TAMANIO_PAGINA");
-    uint32_t entradas_por_tabla = config_get_int_value(config, "ENTRADAS_POR_TABLA");
-    uint32_t cantidad_niveles = config_get_int_value(config, "CANTIDAD_NIVELES");
+uint32_t traducir_direccion(uint32_t direccion_logica, uint32_t pid, t_log* logger, int socket_memoria) {
+    
+    // revisar tema de configuracion, hay que pasar config 
+    // uint32_t tamanio_pagina = config_get_int_value(config, "TAMANIO_PAGINA");
+    // uint32_t entradas_por_tabla = config_get_int_value(config, "ENTRADAS_POR_TABLA");
+    // uint32_t cantidad_niveles = config_get_int_value(config, "CANTIDAD_NIVELES");
 
-    uint32_t numero_pagina = direccion_logica / tamanio_pagina;
-    uint32_t desplazamiento = direccion_logica % tamanio_pagina;
+    // uint32_t numero_pagina = direccion_logica / tamanio_pagina;
+    // uint32_t desplazamiento = direccion_logica % tamanio_pagina;
+
+    uint32_t tamanio_pagina;
+    uint32_t entradas_por_tabla;
+    uint32_t cantidad_niveles;
+
+    uint32_t numero_pagina;
+    uint32_t desplazamiento;
+
 
     // Obtener entradas de cada nivel
     uint32_t entradas[cantidad_niveles];
     for (uint32_t x = 1; x <= cantidad_niveles; x++) {
-        uint32_t divisor = int_pow(entradas_por_tabla, cantidad_niveles - x);
+        int divisor = my_pow(entradas_por_tabla, cantidad_niveles - x);
         entradas[x - 1] = (numero_pagina / divisor) % entradas_por_tabla;
     }
 
@@ -34,10 +44,10 @@ uint32_t traducir_direccion(uint32_t direccion_logica, uint32_t pid, t_log* logg
     // ---------------------- Paso 1: Buscar en la caché ----------------------
 
     if (cache_habilitada()) {
-        void* contenido = buscar_en_cache(pid, numero_pagina);
-        if (contenido != NULL) {
+        // void* contenido = buscar_en_cache(pid, numero_pagina);
+        uint32_t marco = buscar_en_cache(pid, numero_pagina);
+        if (marco != -1) {
             log_info(logger, "PID: %d - Cache Hit - Página: %d", pid, numero_pagina);
-            uint32_t marco = obtener_marco_desde_contenido(contenido);
             return marco * tamanio_pagina + desplazamiento;
         }
         log_info(logger, "PID: %d - Cache Miss - Página: %d", pid, numero_pagina);
@@ -84,7 +94,7 @@ void escribir_en_cache(int pid, uint32_t marco, uint32_t offset, char* datos, ui
     for (int i = 0; i < cache_entradas; i++) {
         if (cache[i].pid == pid && cache[i].marco == marco) {
             memcpy(cache[i].contenido + offset, datos, size);
-            cache[i].modificado = true;
+            cache[i].modificada = true;
             cache[i].uso = true;
             return;
         }
@@ -124,19 +134,19 @@ void agregar_en_cache(int pid, int numero_pagina, int marco, int socket_memoria,
             cache[i].numero_pagina = numero_pagina;
             cache[i].marco = marco;
             cache[i].uso = true;
-            cache[i].modificado = false; // Se asume que entra no modificada
+            cache[i].modificada = false; // Se asume que entra no modificada
             return;
         }
     }
 
     // Algoritmo Clock Mejorado (Clock-M)
     while (true) {
-        if (!cache[puntero_clock].uso && !cache[puntero_clock].modificado) {
+        if (!cache[puntero_clock].uso && !cache[puntero_clock].modificada) {
             // Reemplazar sin escribir
             break;
         }
 
-        if (!cache[puntero_clock].uso && cache[puntero_clock].modificado) {
+        if (!cache[puntero_clock].uso && cache[puntero_clock].modificada) {
             // Escribir en memoria antes de reemplazar
             escribir_entrada_cache_si_modificada(puntero_clock, socket_memoria, logger);
             break;
@@ -152,7 +162,7 @@ void agregar_en_cache(int pid, int numero_pagina, int marco, int socket_memoria,
     cache[puntero_clock].numero_pagina = numero_pagina;
     cache[puntero_clock].marco = marco;
     cache[puntero_clock].uso = true;
-    cache[puntero_clock].modificado = false; // Se marca como nueva (no modificada)
+    cache[puntero_clock].modificada = false; // Se marca como nueva (no modificada)
 
     puntero_clock = (puntero_clock + 1) % cache_entradas;
 }
@@ -214,9 +224,9 @@ void agregar_en_TLB(int pid, int numero_pagina, int marco) {
 
 
 
-// Función auxiliar: potencia entera (sin usar math.h)
-uint32_t int_pow(uint32_t base, uint32_t exp) {
-    uint32_t result = 1;
+// Función auxiliar: potencia entera
+int my_pow(uint32_t base, uint32_t exp) {
+    int result = 1;
     for (uint32_t i = 0; i < exp; i++) {
         result *= base;
     }

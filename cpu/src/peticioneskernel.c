@@ -22,7 +22,7 @@ void atender_peticiones_kernel(int socket_kernel, int socket_interrupt, int sock
             if (chequear_interrupcion(socket_interrupt, logger)) {
 
                 // limpiar TLB y caché, devolver PCB a Kernel
-                desalojar_proceso(pcb, socket_kernel, logger);
+                desalojar_proceso(pcb, socket_kernel, socket_memoria, logger);
                 terminarEjecucion = true;
                 continue;
             }

@@ -106,8 +106,6 @@ void esperar_atender_cliente(int socket_servidor, t_log* logger, const char* nom
         }
         
         close(socket_cliente); // Cerrás el socket cuando terminás
-        return NULL;
-
 
         }
         

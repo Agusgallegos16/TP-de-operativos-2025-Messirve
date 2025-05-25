@@ -22,7 +22,7 @@ int main(int argc, char* argv[]) {
         exit(EXIT_FAILURE);
     }
     char* id_cpu = argv[1];
-
+    //tengo que mandar a cpu para que me identifique
 
 // ======= conexion CPU(cliente) - DISPATCH KERNEL(servidor) =========
 // conectarCpuADispatch();
