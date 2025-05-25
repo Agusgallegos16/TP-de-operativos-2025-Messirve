@@ -1,6 +1,7 @@
 #ifndef SYSCALLS_H
 #define SYSCALLS_H
 #include "conexiones_kernel.h"
+#include "planificador.h"
 #include <commons/log.h>
 
 //syscalls cpu

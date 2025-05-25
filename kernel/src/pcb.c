@@ -1,6 +1,6 @@
 #include "pcb.h"
 
-t_pcb* crear_pcb(uint32_t pid, const char* nombre_archivo_pseudocodigo, size_t tamanio){
+t_pcb* crear_pcb(uint32_t pid, const char* nombre_archivo_pseudocodigo, int tamanio){
     t_temporal* temp = temporal_create();
     t_pcb* pcb = malloc(sizeof(t_pcb));
     pcb->pid = pid;

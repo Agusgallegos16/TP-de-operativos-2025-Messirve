@@ -13,7 +13,7 @@ t_planificadores* inicializar_planificadores(){
     sem_init(&planificador->semaforo_ready, 0, 0);
 
     pthread_t hilo_corto_plazo;
-    pthread_create(&hilo_corto_plazo, NULL, hilo_planificador_corto_plazo, NULL);
+    pthread_create(&hilo_corto_plazo, NULL, hilo_planificador_corto_plazo, planificador);
     pthread_detach(hilo_corto_plazo);
 
     //Largo plazo
@@ -24,7 +24,7 @@ t_planificadores* inicializar_planificadores(){
     sem_init(&planificador->semaforo_new, 0, 0);
 
     pthread_t hilo_largo_plazo;
-    pthread_create(&hilo_largo_plazo, NULL, hilo_planificador_largo_plazo, NULL);
+    pthread_create(&hilo_largo_plazo, NULL, hilo_planificador_largo_plazo, planificador);
     pthread_detach(hilo_largo_plazo);
 
     return planificador;
@@ -98,6 +98,10 @@ void mover_a_bloqued(t_planificadores* planificador, t_pcb* pcb, char* nombre_di
 void* hilo_planificador_corto_plazo (void* arg){
     t_planificadores* planificador = (t_planificadores*)arg;
     while(1){
+        if(planificador==NULL){
+            log_error(logger, "Planificador es NULL");
+            break;
+        }
         sem_wait(&planificador->semaforo_ready); //espera que haya procesos en ready
         pthread_mutex_lock(&planificador->mutex_ready); 
         t_pcb* pcb = queue_pop(planificador->cola_ready); //extrae el siguiente proceso de la cola

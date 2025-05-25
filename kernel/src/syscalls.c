@@ -2,7 +2,7 @@
 
 //syscalls con cpu
 
-void manejar_init_proc(char* archivo_pseudocodigo, int tamanio; uint32_t pid){
+void manejar_init_proc(char* archivo_pseudocodigo, int tamanio, uint32_t pid){
     t_planificadores* planificador = inicializar_planificadores();
     t_pcb* pcb = crear_pcb(pid++, archivo_pseudocodigo, tamanio);
     mover_a_new(planificador, pcb);

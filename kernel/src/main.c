@@ -8,7 +8,7 @@ int main(int argc, char* argv[]){
 
     logger = iniciar_logger_kernel(config, "kernel.log", "kernel");
 
-    t_planificadores* planificador = incializar_planificadores();
+    t_planificadores* planificador = inicializar_planificadores();
     
     t_io_manager* io_manager = iniciar_io_manager(planificador);
 
