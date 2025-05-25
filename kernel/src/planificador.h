@@ -3,7 +3,7 @@
 #include "pcb.h"
 #include "protocolo_kernel.h"
 
-t_planificadores* incializar_planificadores();
+t_planificadores* inicializar_planificadores();
 
 //planificador de corto plazo
 void* hilo_planificador_corto_plazo (void* _);

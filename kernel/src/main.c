@@ -2,14 +2,16 @@
 
 int main(int argc, char* argv[]){
 
+    uint32_t proximo_pid = 0;
+
     t_config_kernel* config = cargar_configuracion("kernel.config");
 
     logger = iniciar_logger_kernel(config, "kernel.log", "kernel");
-/*
+
     t_planificadores* planificador = incializar_planificadores();
     
     t_io_manager* io_manager = iniciar_io_manager(planificador);
-*/
+
 // ======= conexion MEMORIA(servidor) - KERNEL(cliente) =========
 
     conectar_a_memoria(config, logger);

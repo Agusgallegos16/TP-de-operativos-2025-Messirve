@@ -1,6 +1,5 @@
 #ifndef SYSCALLS_H
 #define SYSCALLS_H
-#include "planificador.h"
 #include "conexiones_kernel.h"
 #include <commons/log.h>
 
@@ -11,7 +10,7 @@
  * @param path_archivo_pseudocodigo Nombre del archivo de pseudocódigo a ejecutar por el proceso.
  * @param tamanio Tamaño en bytes que ocupará el proceso en memoria.
  */
-void manejar_init_proc(char* archivo_pseudocodigo, int tamanio); 
+void manejar_init_proc(char* archivo_pseudocodigo, int tamanio, uint32_t pid); 
 /*
 void manejar_syscall_exit();
 */
