@@ -23,7 +23,7 @@ typedef enum {
     EXECUTE,
     EXIT,
     BLOCKED,
-    SUSP_BLOQUED,
+    SUSP_BLOCKED,
     SUSP_READY
 } t_estado;
 
@@ -74,6 +74,11 @@ typedef struct{
     pthread_mutex_t mutex_execute;
     pthread_mutex_t mutex_cpu;
     sem_t semaforo_ready;
+    //medio plazo
+    t_queue* cola_susp_ready;
+    t_queue* cola_susp_blocked;
+    pthread_mutex_t mutex_susp;
+    t_list* timers_suspension;
     //largo plazo
     t_queue* cola_new;
     t_queue* cola_exit;

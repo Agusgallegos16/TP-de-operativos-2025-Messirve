@@ -8,12 +8,12 @@ void manejar_init_proc(char* archivo_pseudocodigo, int tamanio, uint32_t pid){
     mover_a_new(planificador, pcb);
 }
 
-/*
+
 void manejar_syscall_exit(); //para implementar es necesario tenes todo el planificador de procesos
-*/
+
 
 //syscalls con memoria
-/*
+
 void manejar_dump_memory(t_pcb* pcb, int socket_memoria){
     t_planificadores* planificador;
     //verifica que el proceso este en EXECUTE
@@ -40,8 +40,8 @@ void manejar_dump_memory(t_pcb* pcb, int socket_memoria){
         log_error(logger, "## PID: %d - Fallo en el dump - Esatdo: EXIT", pcb->pid);
         mover_a_exit(planificador, pcb);//hay que implementar
     }
-};
-*/
+}
+
 
 //syscalls con IO
 
