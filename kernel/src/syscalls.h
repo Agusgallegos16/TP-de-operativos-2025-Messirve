@@ -12,9 +12,15 @@
  * @param tamanio Tamaño en bytes que ocupará el proceso en memoria.
  */
 void manejar_init_proc(char* archivo_pseudocodigo, int tamanio, uint32_t pid); 
-/*
-void manejar_syscall_exit();
-*/
+
+void manejar_syscall_exit(t_planificadores* planificador, t_io_manager* io_manager, t_pcb* pcb);
+
+void registrar_metricas_finales(t_pcb* pcb);
+
+void manejar_espacio_memoria(t_planificadores* planificador, t_pcb* pcb);
+
+void liberar_recursos_io(t_pcb* pcb, t_io_manager* io_manager);
+
 //syscalls memoria
 /**
  * @brief Maneja la syscall DUMP_MEMORY recibida desde la CPU.

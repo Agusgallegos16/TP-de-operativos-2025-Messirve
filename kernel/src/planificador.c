@@ -367,7 +367,7 @@ void mover_a_new(t_planificadores* planificador, t_pcb* pcb){
 
 void mover_a_exit(t_planificadores* planificador, t_pcb* pcb){
     if(pcb == NULL || planificador == NULL) return;
-    // Cambiar estado
+    
     int estado_anterior = pcb->estado;
 
     // Encolar para liberación

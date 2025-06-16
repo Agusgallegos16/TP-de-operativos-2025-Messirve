@@ -8,9 +8,89 @@ void manejar_init_proc(char* archivo_pseudocodigo, int tamanio, uint32_t pid){
     mover_a_new(planificador, pcb);
 }
 
+void manejar_syscall_exit(t_planificadores* planificador, t_io_manager* io_manager, t_pcb* pcb){
+    if(pcb == NULL || planificador == NULL || io_manager == NULL) {
+        log_error(logger, "Error crítico: Parámetros inválidos en EXIT");
+        return;
+    }
+    log_info(logger, "## (%d) - Iniciando Exit (Estado actual: %s)", pcb->pid, estado_a_string(pcb->estado));
+    liberar_recursos_io(pcb, io_manager);
+    manejar_espacio_memoria(planificador, pcb);
+    registrar_metricas_finales(pcb);
+    if(pcb->estado == EXECUTE && pcb->cpu_socket != -1){
+        liberar_cpu(planificador, pcb->cpu_socket);
+        log_info(logger, "##(%d) - CPU liberada", pcb->pid);
+    }
+    mover_a_exit(planificador, pcb);
+    log_info(logger, "## (%d) - EXIT completado", pcb->pid);
+} 
 
-void manejar_syscall_exit(); //para implementar es necesario tenes todo el planificador de procesos
+void registrar_metricas_finales(t_pcb* pcb){
+    uint32_t tiempo_new = dictionary_get_int(pcb->metricas_tiempo, "NEW");
+    uint32_t tiempo_ready = dictionary_get_int(pcb->metricas_tiempo, "READY");
+    uint32_t tiempo_exec = dictionary_get_int(pcb->metricas_tiempo, "EXECUTE");
+    uint32_t tiempo_susp_ready = dictionary_get_int(pcb->metricas_tiempo, "SUSP_READY");
+    uint32_t tiempo_susp_block = dictionary_get_int(pcb->metricas_tiempo, "SUSP_BLOCKED");
+    uint32_t tiempo_block = dictionary_get_int(pcb->metricas_tiempo, "BLOCKED");
+    uint32_t tiempo_exit = dictionary_get_int(pcb->metricas_tiempo, "EXIT");
 
+    log_info(logger, "## (%d) - Métricas finales:\n"
+        " NEW:          %d veces (%u ms)\n"
+        " READY:        %d veces (%u ms)\n"
+        " EXEC:         %d veces (%u ms)\n"
+        " BLOCKED:      %d veces (%u ms)\n"
+        " SUSP_READY:   %d veces (%u ms)\n"
+        " SUSP_BLOCKED: %d veces (%u ms)\n"
+        " EXIT:         %d veces (%u ms)\n"
+        " Burst estimado final: %.2f ms", 
+        pcb->pid, dictionary_get_int(pcb->metricas_estado, "NEW"), tiempo_new,
+        dictionary_get_int(pcb->metricas_estado, "READY"), tiempo_ready,
+        dictionary_get_int(pcb->metricas_estado, "EXEC"), tiempo_exec,
+        dictionary_get_int(pcb->metricas_estado, "BLOCKED"), tiempo_block,
+        dictionary_get_int(pcb->metricas_estado, "SUSP_READY"), tiempo_susp_ready,
+        dictionary_get_int(pcb->metricas_estado, "SUSP_BLOCKED"), tiempo_susp_block,
+        1, tiempo_exit,
+        pcb->burst_estimado)
+}
+
+void manejar_espacio_memoria(t_planificadores* planificador, t_pcb* pcb){
+    t_header header;
+    if(pcb->estado == SUSP_BLOCKED || pcb->estado == SUSP_READY){
+        header = HEADER_swap_free; // liberar espacio en swap
+    } else{
+        header = HEADER_finalizar_proceso; // liberar la memoria principal
+    }
+    t_buffer* buffer = buffer_create();
+    buffer_add(buffer, pcb->pid, sizeof(uint32_t));
+    paquete_crear_y_enviar(pcb->cpu_socket, header, buffer);
+    buffer_destroy(buffer);
+}
+
+void liberar_recursos_io(t_pcb* pcb, t_io_manager* io_manager){
+    if(pcb->dispositivo_io == NULL) return;
+    pthread_mutex_lock(&io_manager->mutex);
+    //Buscar en todos los dispositivos
+    for(int i = 0; i < list_size(io_manager->dispositivos); i++) {
+        t_dispositivo_io* disp = list_get(io_manager->dispositivos, i);
+        pthread_mutex_lock(&disp->mutex);
+        //Verificar si es el proceso actual del dispositivo
+        if(disp->pid_proceso_actual == pcb->pid) {
+            disp->pid_proceso_actual = -1;
+            disp->disponible = true;
+            log_info(logger, "## (%d) - Liberando IO activa en %s", pcb->pid, disp->nombre);
+        }
+        // Buscar en la cola de bloqueados
+        bool encontrado = list_remove_element(disp->cola_bloqueados, pcb);
+        pthread_mutex_unlock(&disp->mutex);
+        if(encontrado) {
+            log_info(logger, "## (%d) - Removido de cola de %s", pcb->pid, disp->nombre);
+        } 
+    }
+    //Liberar memoria del nombre del dispositivo
+    free(pcb->dispositivo_io);
+    pcb->dispositivo_io = NULL;
+    pthread_mutex_unlock(&io_manager->mutex);
+}
 
 //syscalls con memoria
 
@@ -24,10 +104,10 @@ void manejar_dump_memory(t_pcb* pcb, int socket_memoria){
     //envia la solicitud a memoria
     t_buffer* buffer = buffer_create();
     buffer_add(buffer, &(pcb->pid), sizeof(uint32_t));
-    paquete_crear_y_enviar(socket_memoria, HEADER_dump_memoria, buffer); //esto hoy que adaptarlo a nuestro codigo
+    paquete_crear_y_enviar(socket_memoria, HEADER_dump_memoria, buffer); 
     
     //bloquea el proceso
-    mover_a_bloqued(planificador, pcb, ); //todavia no implementada
+    mover_a_bloqued(planificador, pcb, ); 
     log_info(logger, "## PID: %d - BLOQUEADO (Esperando dump)", pcb->pid);
 
     //espera la respuesta de memoria, si no da error, pasa a ready sino a exit
@@ -38,7 +118,7 @@ void manejar_dump_memory(t_pcb* pcb, int socket_memoria){
         mover_a_ready(planificador, pcb);
     }else{
         log_error(logger, "## PID: %d - Fallo en el dump - Esatdo: EXIT", pcb->pid);
-        mover_a_exit(planificador, pcb);//hay que implementar
+        mover_a_exit(planificador, pcb);
     }
 }
 
@@ -76,6 +156,11 @@ t_io_manager* iniciar_io_manager(t_planificadores* planificador){
 }
 
 void finalizar_io (t_io_manager* io_manager, int pid, char* nombre_dispositivo){
+    if(io_manager == NULL || nombre_dispositivo == NULL) {
+        log_error(logger, "Error: Parámetros inválidos en finalizar_io");
+        return;
+    }
+
     pthread_mutex_lock(&io_manager->mutex);
      // Buscar dispositivo
     t_dispositivo_io* disp = buscar_dispositivo(io_manager, nombre_dispositivo);
@@ -84,29 +169,52 @@ void finalizar_io (t_io_manager* io_manager, int pid, char* nombre_dispositivo){
         log_error(logger, "Dispositivo %s no encontrado al finalizar IO", nombre_dispositivo);
         return;
     }
+
+    pthread_mutex_lock(&disp->mutex);
     // Busca PCB en la cola de bloqueados
     t_pcb* pcb = NULL;
-    for(int i = 0; i < list_size(disp->cola_bloqueados); i++) {
-        t_pcb* p = list_get(disp->cola_bloqueados, i);
-        if(p->pid == pid) {
-            pcb = p;
-            list_remove(disp->cola_bloqueados, i);
-            break;
+    bool proceso_en_ejecucion = (disp->pid_proceso_actual == pid);
+    if(proceso_en_ejecucion){
+        // si el proceso estaba ejecutando IO
+        pcb = obtener_pcb(io_manager->planificador, pid);
+        disp->pid_proceso_actual = -1;
+        disp->disponible = true;
+        log_info(logger, "## (%d) - Finalizó IO activa en %s", pid, nombre_dispositivo);
+    }else{
+        // si el proceso estaba en cola de espera
+        for(int i = 0; i < list_size(disp->cola_bloqueados); i++) {
+            t_pcb* p = list_get(disp->cola_bloqueados, i);
+            if(p->pid == pid) {
+                pcb = p;
+                list_remove(disp->cola_bloqueados, i);
+                log_info(logger, "## (%d) - Liberado de cola de %s", pid, nombre_dispositivo);
+                break;
+            }
         }
     }
-    if(pcb == NULL) {
+    if(pcb == NULL){
         pthread_mutex_unlock(&io_manager->mutex);
+        pthread_mutex_unlock(&disp->mutex);
         log_warning(logger, "PID %d no encontrado en dispositivo %s", pid, nombre_dispositivo);
         return;
     }
     //liberar dispositivo
     disp->disponible = true;
     pthread_mutex_unlock(&io_manager->mutex);
-
+    pthread_mutex_unlock(&disp->mutex);
+    //trancision de estado del proceso
+    if(pcb->estado == SUSP_BLOCKED){ //si esta suspendido -> SUSP_READY
+        actualizar_metricas_pcb(pcb, SUSP_READY);
+        pthread_mutex_lock(&io_manager->planificador->mutex_susp);
+        queue_push(io_manager->planificador->cola_susp_ready, pcb);
+        pthread_mutex_unlock(&io_manager->planificador->mutex_susp);
+    }else{
     mover_a_ready(io_manager->planificador, pcb);
+    }
 }
 
-t_dispositivo_io* buscar_dispositivo(t_io_manager* io_manager, char* nombre) {
+
+t_dispositivo_io* buscar_dispositivo(t_io_manager* io_manager, char* nombre){
     for(int i = 0; i < list_size(io_manager->dispositivos); i++) {
         t_dispositivo_io* disp = list_get(io_manager->dispositivos, i);
         if(strcmp(disp->nombre, nombre) == 0) {
@@ -114,4 +222,20 @@ t_dispositivo_io* buscar_dispositivo(t_io_manager* io_manager, char* nombre) {
         }
     }
     return NULL;
+}
+    
+t_pcb* obtener_pcb(t_planificadores* planificador, uint32_t pid){
+    // Buscar en ejecución
+    pthread_mutex_lock(&planificador->mutex_execute);
+    for(int i = 0; i < list_size(planificador->procesos_en_ejecucion); i++) {
+        t_pcb* p = list_get(planificador->procesos_en_ejecucion, i);
+        if(p->pid == pid) {
+            pthread_mutex_unlock(&planificador->mutex_execute);
+            return p;
+        }
+    }
+    pthread_mutex_unlock(&planificador->mutex_execute);
+    
+    // Buscar en otros estados si es necesario
+    return NULL; // No encontrado
 }

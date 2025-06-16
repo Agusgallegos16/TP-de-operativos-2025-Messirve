@@ -20,4 +20,5 @@ bool solicitar_espacio_a_memoria(t_planificadores* planificador, t_pcb* pcb);
 
 void liberar_espacio_memoria(t_planificadores* planificador, uint32_t pid);
 
+
 #endif
