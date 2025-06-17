@@ -60,7 +60,6 @@ void actualizar_metricas_pcb(t_pcb* pcb, t_estado nuevo_estado){
 
     //actualizar metricas de tiempo
     char clave_tiempo[50];
-    snprintf(clave_tiempo, sizeof(clave_tiempo), "TIEMPO_%s", estado_a_string(pcb->estado));
     uint64_t* tiempo_acumulado = dictionary_get(pcb->metricas_tiempo, clave_tiempo);
     if(tiempo_acumulado == NULL) {
         tiempo_acumulado = malloc(sizeof(uint64_t));
@@ -71,7 +70,6 @@ void actualizar_metricas_pcb(t_pcb* pcb, t_estado nuevo_estado){
 
     //actualizar metricas de estado
     char clave_contador[50];
-    snprintf(clave_contador, sizeof(clave_contador), "CONTADOR_%s", estado_a_string(nuevo_estado));
     uint32_t* contador = dictionary_get(pcb->metricas_estado, clave_contador);
     if(contador == NULL) {
         contador = malloc(sizeof(uint32_t));

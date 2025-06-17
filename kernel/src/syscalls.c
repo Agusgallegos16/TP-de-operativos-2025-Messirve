@@ -10,7 +10,7 @@ void manejar_init_proc(char* archivo_pseudocodigo, int tamanio, uint32_t pid){
 
 void manejar_syscall_exit(t_planificadores* planificador, t_io_manager* io_manager, t_pcb* pcb){
     if(pcb == NULL || planificador == NULL || io_manager == NULL) {
-        log_error(logger, "Error crítico: Parámetros inválidos en EXIT");
+        log_error(logger, "Parámetros inválidos en EXIT");
         return;
     }
     log_info(logger, "## (%d) - Iniciando Exit (Estado actual: %s)", pcb->pid, estado_a_string(pcb->estado));
@@ -34,23 +34,26 @@ void registrar_metricas_finales(t_pcb* pcb){
     uint32_t tiempo_block = dictionary_get_int(pcb->metricas_tiempo, "BLOCKED");
     uint32_t tiempo_exit = dictionary_get_int(pcb->metricas_tiempo, "EXIT");
 
-    log_info(logger, "## (%d) - Métricas finales:\n"
-        " NEW:          %d veces (%u ms)\n"
-        " READY:        %d veces (%u ms)\n"
-        " EXEC:         %d veces (%u ms)\n"
-        " BLOCKED:      %d veces (%u ms)\n"
-        " SUSP_READY:   %d veces (%u ms)\n"
-        " SUSP_BLOCKED: %d veces (%u ms)\n"
-        " EXIT:         %d veces (%u ms)\n"
-        " Burst estimado final: %.2f ms", 
+    log_info(logger, "## (%d) - Métricas de estado:\n"
+        " NEW:          %d (%u ms)\n"
+        " READY:        %d (%u ms)\n"
+        " EXEC:         %d (%u ms)\n"
+        " BLOCKED:      %d (%u ms)\n"
+        " SUSP_READY:   %d (%u ms)\n"
+        " SUSP_BLOCKED: %d (%u ms)\n"
+        " EXIT:         %d (%u ms)\n",
         pcb->pid, dictionary_get_int(pcb->metricas_estado, "NEW"), tiempo_new,
         dictionary_get_int(pcb->metricas_estado, "READY"), tiempo_ready,
         dictionary_get_int(pcb->metricas_estado, "EXEC"), tiempo_exec,
         dictionary_get_int(pcb->metricas_estado, "BLOCKED"), tiempo_block,
         dictionary_get_int(pcb->metricas_estado, "SUSP_READY"), tiempo_susp_ready,
         dictionary_get_int(pcb->metricas_estado, "SUSP_BLOCKED"), tiempo_susp_block,
-        1, tiempo_exit,
-        pcb->burst_estimado)
+        1, tiempo_exit)
+}
+
+int dictionary_get_int(t_dictionary* diccionario, char* clave){
+    void* valor = dictionary_get(diccionario, clave);
+    return valor ? (int)(intptr_t)valor : 0;
 }
 
 void manejar_espacio_memoria(t_planificadores* planificador, t_pcb* pcb){
@@ -62,12 +65,13 @@ void manejar_espacio_memoria(t_planificadores* planificador, t_pcb* pcb){
     }
     t_buffer* buffer = buffer_create();
     buffer_add(buffer, pcb->pid, sizeof(uint32_t));
-    paquete_crear_y_enviar(pcb->cpu_socket, header, buffer);
+    paquete_crear_y_enviar(pcb->soc, header, buffer); //me falta conseguir el socket de memoria
     buffer_destroy(buffer);
 }
 
 void liberar_recursos_io(t_pcb* pcb, t_io_manager* io_manager){
-    if(pcb->dispositivo_io == NULL) return;
+    if(pcb->dispositivo_io == NULL) 
+    return;
     pthread_mutex_lock(&io_manager->mutex);
     //Buscar en todos los dispositivos
     for(int i = 0; i < list_size(io_manager->dispositivos); i++) {
@@ -80,9 +84,9 @@ void liberar_recursos_io(t_pcb* pcb, t_io_manager* io_manager){
             log_info(logger, "## (%d) - Liberando IO activa en %s", pcb->pid, disp->nombre);
         }
         // Buscar en la cola de bloqueados
-        bool encontrado = list_remove_element(disp->cola_bloqueados, pcb);
+        int encontrado = list_remove_element(disp->cola_bloqueados, pcb);
         pthread_mutex_unlock(&disp->mutex);
-        if(encontrado) {
+        if(encontrado == 1) {
             log_info(logger, "## (%d) - Removido de cola de %s", pcb->pid, disp->nombre);
         } 
     }
