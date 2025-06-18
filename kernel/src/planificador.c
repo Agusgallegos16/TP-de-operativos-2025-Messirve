@@ -366,7 +366,9 @@ void mover_a_new(t_planificadores* planificador, t_pcb* pcb){
 }
 
 void mover_a_exit(t_planificadores* planificador, t_pcb* pcb){
-    if(pcb == NULL || planificador == NULL) return;
+    if(pcb == NULL || planificador == NULL){
+        log_error(logger, "## (%d) - Parametros invalidos en exit", pcb->pid);
+    }
     
     int estado_anterior = pcb->estado;
 
@@ -379,7 +381,9 @@ void mover_a_exit(t_planificadores* planificador, t_pcb* pcb){
     // Si estaba en EXEC, liberar CPU
     if(estado_anterior == EXECUTE && pcb->cpu_socket != -1) {
         liberar_cpu(planificador, pcb->cpu_socket);
+        log_info(logger, "##(%d) - CPU liberada", pcb->pid);
     }
+    destruir_pcb(pcb);
     log_info(logger, "PID %d finalizado (EXIT)", pcb->pid);
 }
 

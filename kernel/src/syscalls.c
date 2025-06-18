@@ -14,14 +14,16 @@ void manejar_syscall_exit(t_planificadores* planificador, t_io_manager* io_manag
         return;
     }
     log_info(logger, "## (%d) - Iniciando Exit (Estado actual: %s)", pcb->pid, estado_a_string(pcb->estado));
-    liberar_recursos_io(pcb, io_manager);
-    manejar_espacio_memoria(planificador, pcb);
-    registrar_metricas_finales(pcb);
-    if(pcb->estado == EXECUTE && pcb->cpu_socket != -1){
-        liberar_cpu(planificador, pcb->cpu_socket);
-        log_info(logger, "##(%d) - CPU liberada", pcb->pid);
+    bool memoria_liberada = manejar_espacio_memoria(planificador, pcb);
+    if(!memoria_liberada){
+        log_warning(logger, "## (%d) - Memoria no confirmo la liberacion", pcb->pid);
     }
+    if(pcb->dispositivo_io != NULL){
+        liberar_recursos_io(pcb, io_manager);
+    }
+    registrar_metricas_finales(pcb);
     mover_a_exit(planificador, pcb);
+    intentar_cargar_procesos_pendientes(planificador);
     log_info(logger, "## (%d) - EXIT completado", pcb->pid);
 } 
 
@@ -51,9 +53,11 @@ void registrar_metricas_finales(t_pcb* pcb){
         1, tiempo_exit)
 }
 
-int dictionary_get_int(t_dictionary* diccionario, char* clave){
+uint32_t dictionary_get_int(t_dictionary* diccionario, const char* clave){
+    if(!diccionario || !clave) return 0;
+    
     void* valor = dictionary_get(diccionario, clave);
-    return valor ? (int)(intptr_t)valor : 0;
+    return valor ? (uint32_t)(uintptr_t)valor : 0;
 }
 
 void manejar_espacio_memoria(t_planificadores* planificador, t_pcb* pcb){
@@ -65,7 +69,8 @@ void manejar_espacio_memoria(t_planificadores* planificador, t_pcb* pcb){
     }
     t_buffer* buffer = buffer_create();
     buffer_add(buffer, pcb->pid, sizeof(uint32_t));
-    paquete_crear_y_enviar(pcb->soc, header, buffer); //me falta conseguir el socket de memoria
+    conectar_a_memoria()
+    paquete_crear_y_enviar(planificador->sock, header, buffer); //me falta conseguir el socket de memoria
     buffer_destroy(buffer);
 }
 
@@ -94,6 +99,35 @@ void liberar_recursos_io(t_pcb* pcb, t_io_manager* io_manager){
     free(pcb->dispositivo_io);
     pcb->dispositivo_io = NULL;
     pthread_mutex_unlock(&io_manager->mutex);
+}
+
+void intentar_cargar_procesos_pendientes(t_planificadores* planificador){
+    //verificar Susp_ready
+    pthread_mutex_lock(&planificador->mutex_susp);
+    while(!queue_is_empty(planificador->cola_susp_ready)){
+        t_pcb* pcb_susp = queue_peek(planificador->cola_susp_ready);
+    
+    if(solicitar_espacio_a_memoria(planificador, pcb_susp)){
+        pcb_susp = queue_pop(planificador->cola_susp_ready);
+        mover_a_ready(planificador, pcb_susp);
+        log_info(logger,"##(%d) - Cargado desde SUSP_READY", pcb_susp->pid);
+    }else{
+        log_warning(logger, "## No hay memoria para más SUSP_READY");
+        break;
+        }
+    }
+    pthread_mutex_unlock(&planificador->mutex_susp);
+    //Si no verifica en new
+    pthread_mutex_lock(&planificador->mutex_new);
+    if(queue_is_empty(planificador->cola_susp_ready) && !queue_is_empty(planificador->cola_new)){
+        t_pcb* pcb_new = queue_peek(planificador->cola_new);
+        if(solicitar_espacio_a_memoria(planificador, pcb_new)){
+            pcb_new = queue_pop(planificador->cola_new);
+            mover_a_ready(planificador, pcb_new);
+            log_info(logger, "##(%d) - Cargado desde NEW", pcb_new->pid);
+        }
+    }
+    pthread_mutex_unlock(&planificador->mutex_new);
 }
 
 //syscalls con memoria

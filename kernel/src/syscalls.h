@@ -17,9 +17,13 @@ void manejar_syscall_exit(t_planificadores* planificador, t_io_manager* io_manag
 
 void registrar_metricas_finales(t_pcb* pcb);
 
+uint32_t dictionary_get_int(t_dictionary* diccionario, const char* clave);
+
 void manejar_espacio_memoria(t_planificadores* planificador, t_pcb* pcb);
 
 void liberar_recursos_io(t_pcb* pcb, t_io_manager* io_manager);
+
+void intentar_cargar_procesos_pendientes(t_planificadores* planificador);
 
 //syscalls memoria
 /**
