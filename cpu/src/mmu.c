@@ -1,264 +1,152 @@
 #include "mmu.h"
 
-// contador GLOBAL para lru
-int contador_lru = 0;
+bool escribir_en_cache(int direccion_logica, const char* dato, int pid, t_log* logger, int cr3) {
+    int tam_solicitado = strlen(dato);  // Tamaño del dato a escribir
+    int tam_pagina = cpu_config->tam_pagina;
+    int nro_pagina = direccion_logica / tam_pagina;
+    int desplazamiento = direccion_logica % tam_pagina;
+
+    // 1. Verificar límites de la página
+    if (desplazamiento + tam_solicitado > tam_pagina) {
+        log_error(logger, 
+            "PID: %d - Error: Escritura fuera de límites (Página %d, Desplazamiento %d, Tamaño %d > %d)", 
+            pid, nro_pagina, desplazamiento, tam_solicitado, tam_pagina
+        );
+        return false;
+    }
+
+    // 2. Buscar en caché
+    void* pagina_cache = buscar_en_cache(cache, pid, nro_pagina, desplazamiento, tam_solicitado);
+    if (pagina_cache != NULL) {
+        // Cache Hit: Escribir directamente en caché
+
+        memcpy(pagina_cache + desplazamiento, dato, tam_solicitado);
+        return true;
+    }
+
+    // 3. Cache Miss: Buscar en TLB
+    int direccion_fisica = buscar_en_tlb(tlb, pid, nro_pagina, logger);
+    if (direccion_fisica == -1) {
+        // 4. TLB Miss: Traducir dirección usando CR3
+        direccion_fisica = traducir_direccion(direccion_logica, cr3, pid, logger);
+        
+        // Actualizar TLB
+        tlb_actualizar_entrada(tlb, pid, nro_pagina, direccion_fisica, logger);
+    }
+
+    // 5. Traer página completa desde MP a caché 
+    void* pagina_mp = buscar_en_memoria(direccion_fisica, tam_pagina, logger);
+    if (pagina_mp == NULL) {
+        log_error(logger, "PID: %d - Error al leer memoria física %d", pid, direccion_fisica);
+        return false;
+    }
+
+    // 6. Actualizar caché con la página completa
+    cache_traer_contenido(cache, pid, nro_pagina, pagina_mp, tam_pagina, logger);
+
+    // 7. Escribir el dato en la posición correcta de la caché
+    void* destino_cache = buscar_en_cache(cache, pid, nro_pagina, desplazamiento, tam_solicitado);
+    if (destino_cache == NULL) {
+        log_error(logger, "PID: %d - Error al escribir en caché (Página %d)", pid, nro_pagina);
+        return false;
+    }
+    memcpy(destino_cache + desplazamiento, dato, tam_solicitado);
+
+    return true;
+}
 
 
-// hay que sacarlo de config
-entrada_tlb* tlb = NULL;
-int tlb_entradas = 4; // O el valor que corresponda según tu config
+char* obtener_dato(int direccion_logica, int tam_solicitado, int pid, t_log* logger, int cr3) {
 
-entrada_cache* cache = NULL;
-int cache_entradas = 2;
-int puntero_clock = 0;
-uint32_t tamanio_pagina = 64;
+    int tam_pagina = cpu_config->tam_pagina;
+    int nro_pagina = direccion_logica / tam_pagina;
+    int desplazamiento = direccion_logica % tam_pagina;
 
+    // 2. Verificar límites de la página
+    if (desplazamiento + tam_solicitado > tam_pagina) {
+        log_error(logger, 
+            "PID: %d - Error: Lectura fuera de límites (Página %d, Desplazamiento %d, Tamaño %d > %d)", 
+            pid, nro_pagina, desplazamiento, tam_solicitado, tam_pagina
+        );
+        return NULL;
+    }
 
+    // 3. Buscar en caché
+    void* pagina_cache = buscar_en_cache(cache, pid, nro_pagina, desplazamiento, tam_solicitado);
+    if (pagina_cache == NULL) {
+        
+        // 4. Cache Miss: Buscar en TLB
+        int direccion_fisica = buscar_en_tlb(tlb, pid, nro_pagina, logger);
 
-uint32_t traducir_direccion(uint32_t direccion_logica, uint32_t pid, t_log* logger, int socket_memoria) {
+        if (direccion_fisica == -1) {
+            // 5. TLB Miss: Traducir dirección usando CR3
+            direccion_fisica = traducir_direccion(direccion_logica, cr3, pid, logger);
+        
+            // Actualizar TLB
+            tlb_actualizar_entrada(tlb, pid, nro_pagina, direccion_fisica, logger);
+        }
+
+        // 6. Buscar en memoria principal (dirección física + desplazamiento)
+        void* pagina_mp = buscar_en_memoria(direccion_fisica + desplazamiento, tam_solicitado, logger);
     
-    // revisar tema de configuracion, hay que pasar config 
-    // uint32_t tamanio_pagina = config_get_int_value(config, "TAMANIO_PAGINA");
-    // uint32_t entradas_por_tabla = config_get_int_value(config, "ENTRADAS_POR_TABLA");
-    // uint32_t cantidad_niveles = config_get_int_value(config, "CANTIDAD_NIVELES");
-
-    // uint32_t numero_pagina = direccion_logica / tamanio_pagina;
-    // uint32_t desplazamiento = direccion_logica % tamanio_pagina;
-
-    uint32_t tamanio_pagina;
-    uint32_t entradas_por_tabla;
-    uint32_t cantidad_niveles;
-
-    uint32_t numero_pagina;
-    uint32_t desplazamiento;
-
-
-    // Obtener entradas de cada nivel
-    uint32_t entradas[cantidad_niveles];
-    for (uint32_t x = 1; x <= cantidad_niveles; x++) {
-        int divisor = my_pow(entradas_por_tabla, cantidad_niveles - x);
-        entradas[x - 1] = (numero_pagina / divisor) % entradas_por_tabla;
-    }
-
-
-    // ---------------------- Paso 1: Buscar en la caché ----------------------
-
-    if (cache_habilitada()) {
-        // void* contenido = buscar_en_cache(pid, numero_pagina);
-        uint32_t marco = buscar_en_cache(pid, numero_pagina);
-        if (marco != -1) {
-            log_info(logger, "PID: %d - Cache Hit - Página: %d", pid, numero_pagina);
-            return marco * tamanio_pagina + desplazamiento;
+        if (pagina_mp == NULL) {
+            log_error(logger, "PID: %d - Error al leer memoria física %d", pid, direccion_fisica);
+            return NULL;
         }
-        log_info(logger, "PID: %d - Cache Miss - Página: %d", pid, numero_pagina);
+    
+        else{
+            // 7. Actualizar caché con la página completa
+            cache_traer_contenido(cache, pid, nro_pagina, pagina_mp, tam_pagina, logger);
+
+            // 8. Retornar copia de los datos solicitados
+            char* resultado_final = malloc(tam_solicitado + 1);
+            memcpy(resultado_final, pagina_mp, tam_solicitado);
+            resultado_final[tam_solicitado] = '\0';
+            return resultado_final;
+        }        
     }
-
-
-    // ---------------------- Paso 2: Buscar en la TLB ----------------------
-
-    int32_t marco = buscar_en_TLB(pid, numero_pagina);
-    if (marco != -1) {
-        log_info(logger, "PID: %d - TLB HIT - Página: %d", pid, numero_pagina);
-        return marco * tamanio_pagina + desplazamiento;
-    }
-    log_info(logger, "PID: %d - TLB MISS - Página: %d", pid, numero_pagina);
-
-
-    // ---------------------- Paso 3: Consultar a Memoria ----------------------
-
-    int32_t id_tabla = obtener_tabla_primer_nivel(pid); // Esto depende de tu diseño
-    for (int i = 0; i < cantidad_niveles - 1; i++) {
-        id_tabla = obtener_tabla_nivel(pid, id_tabla, entradas[i]); // Memoria devuelve tabla del siguiente nivel
-    }
-
-    marco = obtener_marco(pid, id_tabla, entradas[cantidad_niveles - 1]); // Último nivel devuelve marco
-    log_info(logger, "PID: %d - Marco obtenido de memoria - Página: %d - Marco: %d", pid, numero_pagina, marco);
-
-
-    // ---------------------- Paso 4: Actualizar la TLB ----------------------
-
-    agregar_a_TLB(pid, numero_pagina, marco);
-
-
-    // ---------------------- Paso 5: Actualizar la Caché ----------------------
-
-    if (cache_habilitada()) {
-        agregar_en_cache(pid, numero_pagina, marco, socket_memoria);  // Internamente maneja reemplazo si hace falta
-    }
-
-    return marco * tamanio_pagina + desplazamiento;
+    // 4. Retornar copia de los datos solicitados
+    char* resultado_final = malloc(tam_solicitado + 1);
+    memcpy(resultado_final, resultado_final, tam_solicitado);
+    resultado_final[tam_solicitado] = '\0';
+    return resultado_final;
 }
 
 
-void escribir_en_cache(int pid, uint32_t marco, uint32_t offset, char* datos, uint32_t size, t_log* logger) {
-    for (int i = 0; i < cache_entradas; i++) {
-        if (cache[i].pid == pid && cache[i].marco == marco) {
-            memcpy(cache[i].contenido + offset, datos, size);
-            cache[i].modificada = true;
-            cache[i].uso = true;
-            return;
-        }
+void* buscar_en_cache(t_cache* cache, int pid, int nro_pagina, size_t desplazamiento, size_t tam_solicitado, int tam_pagina) {
+    
+    // Caso 1: Caché deshabilitada o parámetros inválidos
+    if (cache == NULL || tam_solicitado == 0 || desplazamiento >= tam_pagina) {
+        return NULL;
     }
 
-    // Fallo de caché: podrías traer la página primero, o loguear un warning
-    log_warning(logger, "PID: %d - Fallo de caché al escribir en marco %d", pid, marco);
-}
-
-
-
-
-// ======= FUNCIONES AUXILIARES PARA MMU ======
-
-// Implementa uso del algoritmo CLOCK
-int buscar_en_cache(uint32_t pid, uint32_t numero_pagina) {
-    if (!cache_habilitada()) {
-        return -1; // Caché deshabilitada, no se busca
-    }
-
-    for (int i = 0; i < cache_entradas; i++) {
-        if (cache[i].pid == pid && cache[i].numero_pagina == numero_pagina) {
-            cache[i].uso = true; // Para CLOCK, marcamos uso
-            return cache[i].marco;
-        }
-    }
-
-    return -1; // No se encontró en la caché
-}
-
-
-void agregar_en_cache(int pid, int numero_pagina, int marco, int socket_memoria, t_log* logger) {
-    // Buscar una entrada libre
-    for (int i = 0; i < cache_entradas; i++) {
-        if (cache[i].pid == -1) {
-            cache[i].pid = pid;
-            cache[i].numero_pagina = numero_pagina;
-            cache[i].marco = marco;
-            cache[i].uso = true;
-            cache[i].modificada = false; // Se asume que entra no modificada
-            return;
-        }
-    }
-
-    // Algoritmo Clock Mejorado (Clock-M)
-    while (true) {
-        if (!cache[puntero_clock].uso && !cache[puntero_clock].modificada) {
-            // Reemplazar sin escribir
-            break;
-        }
-
-        if (!cache[puntero_clock].uso && cache[puntero_clock].modificada) {
-            // Escribir en memoria antes de reemplazar
-            escribir_entrada_cache_si_modificada(puntero_clock, socket_memoria, logger);
-            break;
-        }
-
-        // Segunda oportunidad: solo limpiar el bit de uso
-        cache[puntero_clock].uso = false;
-        puntero_clock = (puntero_clock + 1) % cache_entradas;
-    }
-
-    // Reemplazo
-    cache[puntero_clock].pid = pid;
-    cache[puntero_clock].numero_pagina = numero_pagina;
-    cache[puntero_clock].marco = marco;
-    cache[puntero_clock].uso = true;
-    cache[puntero_clock].modificada = false; // Se marca como nueva (no modificada)
-
-    puntero_clock = (puntero_clock + 1) % cache_entradas;
-}
-
-void escribir_entrada_cache_si_modificada(int i, int socket_memoria, t_log* logger) {
-    if (cache[i].modificada) {
-        enviar_escritura_a_memoria(socket_memoria, cache[i].marco, 0, cache[i].contenido, tamanio_pagina);
-        log_info(logger, "PID: %d - Memory Update - Página: %d - Frame: %d", 
-            cache[i].pid, cache[i].numero_pagina, cache[i].marco);
-    }
-}
-
-
-
-// Implementa uso del algoritmo LRU
-int buscar_en_TLB(int pid, int numero_pagina) {
-    for (int i = 0; i < tlb_entradas; i++) {
-        if (tlb[i].pid == pid && tlb[i].numero_pagina == numero_pagina) {
-            // Acceso exitoso, actualizar timestamp
-            tlb[i].timestamp = contador_lru++;
-            return tlb[i].marco;
-        }
-    }
-    return -1;
-}
-
-void agregar_en_TLB(int pid, int numero_pagina, int marco) {
-    // Verificamos si hay una entrada libre (pid == -1)
-    for (int i = 0; i < tlb_entradas; i++) {
-        if (tlb[i].pid == -1) {
-            tlb[i].pid = pid;
-            tlb[i].numero_pagina = numero_pagina;
-            tlb[i].marco = marco;
+    // Caso 2: Buscar en caché
+    t_entrada_cache* actual = cache->cabeza;
+    while (actual != NULL) {
+        if (actual->pid == pid && actual->nro_pagina == nro_pagina) {
             
-            // variable GLOBAL
-            tlb[i].timestamp = contador_lru++;
-            return;
+            // Verificar que los datos estén dentro de la página
+            if (desplazamiento + tam_solicitado <= actual->tam_pagina) {
+                
+                actual->bit_uso = 1;
+                log_info("PID: %d - Cache Hit - Pagina: %d\n", pid, nro_pagina);
+                return (char*)actual->contenido + desplazamiento;
+
+            } else {
+                log_info("PID: %d - Cache Miss - Pagina: %d\n", pid, nro_pagina);
+                return NULL;
+            }
         }
+        actual = actual->siguiente;
     }
 
-    // Si no hay lugar, aplicar reemplazo LRU
-    int indice_lru = 0;
-    int timestamp_min = tlb[0].timestamp;
-
-    for (int i = 1; i < tlb_entradas; i++) {
-        if (tlb[i].timestamp < timestamp_min) {
-            timestamp_min = tlb[i].timestamp;
-            indice_lru = i;
-        }
-    }
-
-    // Reemplazo LRU
-    tlb[indice_lru].pid = pid;
-    tlb[indice_lru].numero_pagina = numero_pagina;
-    tlb[indice_lru].marco = marco;
-    tlb[indice_lru].timestamp = contador_lru++;
+    // Cache Miss: Página no encontrada
+    log_info("PID: %d - Cache Miss - Página: %d\n", pid, nro_pagina);
+    return NULL;
 }
 
-
-
-
-// Función auxiliar: potencia entera
-int my_pow(uint32_t base, uint32_t exp) {
-    int result = 1;
-    for (uint32_t i = 0; i < exp; i++) {
-        result *= base;
-    }
-    return result;
-}
-
-
-void inicializar_tlb() {
-    tlb = malloc(sizeof(entrada_tlb) * tlb_entradas);
-    for (int i = 0; i < tlb_entradas; i++) {
-        tlb[i].pid = -1;
-        tlb[i].numero_pagina = -1;
-        tlb[i].marco = -1;
-        tlb[i].timestamp = 0;
-    }
-}
-
-void liberar_tlb() {
-    free(tlb);
-}
-
-void inicializar_cache() {
-    cache = malloc(sizeof(entrada_cache) * cache_entradas);
-    for (int i = 0; i < cache_entradas; i++) {
-        cache[i].pid = -1;
-        cache[i].numero_pagina = -1;
-        cache[i].marco = -1;
-        cache[i].uso = false;
-    }
-    puntero_clock = 0;
-}
-
-void liberar_cache() {
-    free(cache);
+int buscar_en_tlb (tlb_t* tlb, int pid, int nro_pagina, t_log* logger){
+    t_entrada_tlb* entrada = tlb_obtener_entrada (tlb, pid,  nro_pagina, logger);
+    int direccion = entrada->marco;
+    return direccion;
 }

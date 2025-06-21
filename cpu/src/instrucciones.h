@@ -7,6 +7,9 @@
 #include <utils/common-utils.h>
 #include <serializacion/serializar.h>
 #include "mmu.h"
+#include "cache.h"
+#include "tlb.h"
+#include "main.h"
 
 // ====== Estructuras para los argumentos de cada instruccion ======
 

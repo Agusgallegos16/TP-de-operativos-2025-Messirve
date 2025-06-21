@@ -8,6 +8,7 @@ int main(int argc, char* argv[]) {
     t_config* config = iniciar_config("memoria.config");
 
     logger = iniciar_logger(config, "memoria.log", "memoria");
+    
 
 // ======= conexion MEMORIA(servidor) - KERNEL(cliente) - CPU(cliente) =========
     

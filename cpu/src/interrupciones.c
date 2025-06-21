@@ -59,18 +59,21 @@ void limpiar_tlb_de_proceso(int pid,t_log* logger) {
 }
 
 void escribir_y_liberar_cache_de_proceso(int pid, int socket_memoria, t_log* logger) {
+    int cache_entradas = cpu_config->entrada_cache;
+    int tam_pagina = cpu_config->tam_pagina;
+    
     for (int i = 0; i < cache_entradas; i++) {
 
         if (cache[i].pid == pid && cache[i].modificada) {
         
             // Armar dirección física
             uint32_t marco = cache[i].marco;
-            uint32_t desplazamiento = 0;    // tiene que ser 0?
+            uint32_t desplazamiento = direccion_logica % tam_pagina;
             uint32_t pagina = cache[i].numero_pagina;
             void* info = cache[i].contenido;
 
             // Enviar contenido actualizado a Memoria
-            enviar_escritura_a_memoria(socket_memoria, marco, desplazamiento, info, tamanio_pagina);
+            enviar_escritura_a_memoria(socket_memoria, marco, desplazamiento, info, tam_pagina);
 
             log_info(logger, "PID: %d - Memory Update - Página: %d - Frame: %d", pid, pagina, marco);
         }
