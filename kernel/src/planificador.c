@@ -16,6 +16,16 @@ t_planificadores* inicializar_planificadores(){
     pthread_create(&hilo_corto_plazo, NULL, hilo_planificador_corto_plazo, planificador);
     pthread_detach(hilo_corto_plazo);
 
+    // Medio plazo
+    planificador->cola_susp_ready = queue_create();
+    planificador->cola_susp_blocked = queue_create();
+    pthread_mutex_init(&planificador->mutex_susp, NULL);
+    planificador->timers_suspension = list_create();
+
+    pthread_t hilo_mediano_plazo;
+    pthread_create(&hilo_mediano_plazo, NULL, hilo_planificador_mediano_plazo, planificador);
+    pthread_detach(hilo_mediano_plazo);
+
     //Largo plazo
     planificador->cola_new = queue_create();
     planificador->cola_exit = queue_create();
@@ -37,6 +47,10 @@ void mover_a_ready(t_planificadores* planificador, t_pcb* pcb){ //funcion para a
         log_error(logger, "Error al enviar PID a READY");
         return;
     }
+    if (pcb->burst_estimado == 0) {
+        pcb->burst_estimado = config_kernel->estimacion_inicial;
+        pcb->burst_restante = 0;
+    }
     char* algoritmo = config_kernel->algoritmo_corto_plazo;
     actualizar_metricas_pcb(pcb, READY);
     pthread_mutex_lock(&planificador->mutex_ready);
@@ -44,16 +58,17 @@ void mover_a_ready(t_planificadores* planificador, t_pcb* pcb){ //funcion para a
     if(strcmp(algoritmo, "FIFO") == 0){ 
        queue_push(planificador->cola_ready, pcb); 
     }
-}
     //Algoritmo SJF/SRT 
-    /*
-    else {
-        insertar_ordenado_srt_o_sfj(planificador->cola_ready, pcb);
+    else if(strcmp(algoritmo, "SJF") == 0 || strcmp(algoritmo, "SRT") == 0){
+        insertar_ordenado_srt_o_sfj(planificador, pcb);
+    }
+    else{
+        log_error(logger, "algoritmo de planificacion no reconocido: %s", algoritmo);
     }
     pthread_mutex_unlock(&planificador->mutex_ready);
     sem_post(&planificador->semaforo_ready);
 }
-*/
+
 void mover_a_bloqued(t_planificadores* planificador, t_pcb* pcb, char* nombre_dispositivo){
      if(pcb == NULL || nombre_dispositivo == NULL || planificador == NULL) {
         log_error(logger, "Intento de bloquear proceso inválido");
@@ -75,8 +90,8 @@ void mover_a_bloqued(t_planificadores* planificador, t_pcb* pcb, char* nombre_di
         return;
     }
     // Cambia de estado y registra
-    actualizar_metricas_pcb(pcb, BLOCKED);
     int estado_anterior = pcb->estado;
+    actualizar_metricas_pcb(pcb, BLOCKED);
     pcb->dispositivo_io = strdup(nombre_dispositivo);
     list_add(dispositivo->cola_bloqueados, pcb);
     pthread_mutex_unlock(&dispositivo->mutex);
@@ -92,7 +107,6 @@ void mover_a_bloqued(t_planificadores* planificador, t_pcb* pcb, char* nombre_di
             liberar_cpu(planificador, pcb->cpu_socket);
             pcb->cpu_socket = -1;
         }
-    log_info(logger, "## PID: %d - Cambio de estado: %s -> BLOCKED (%s)", pcb->pid, estado_a_string(estado_anterior), nombre_dispositivo);
 }
 
 void* hilo_planificador_corto_plazo (void* arg){
@@ -110,7 +124,7 @@ void* hilo_planificador_corto_plazo (void* arg){
         bool enviado = false;
         for(int intento = 0; intento < 2 && !enviado; intento++){ //intenta 2 veces enviarlo, esperando un poco entre intentos
             enviado = enviar_a_cpu(planificador, pcb);
-            if(!enviado) usleep(10000); 
+            if(!enviado) usleep(1000); 
         }
         if(enviado){
             pthread_mutex_lock(&planificador->mutex_execute);
@@ -120,53 +134,50 @@ void* hilo_planificador_corto_plazo (void* arg){
 
         } else{ // si no pudo enviar, lo reencola
             pthread_mutex_lock(&planificador->mutex_ready);
-            queue_push(planificador->cola_ready, pcb);
+            mover_a_ready(planificador, pcb);
             pthread_mutex_unlock(&planificador->mutex_ready);
-            sem_post(&planificador->semaforo_ready);
             log_warning(logger, "No hay CPUs disponibles. Reencolando PID %d", pcb->pid);
         }
     }
   return NULL;
 }
 
-/*
-void insertar_ordenado_srt_o_sfj(t_queue* cola, t_pcb* pcb) {
-    // Si la cola esta vacia
-    if (queue_is_empty(cola)) {
-        queue_push(cola, pcb);
-        pthread_mutex_unlock(&mutex_ready);
-        return;
-    }
+//Algoritmo srt y sjf
+
+void insertar_ordenado_srt_o_sfj(t_planificadores* planificador, t_pcb* pcb) {
+    pthread_mutex_lock(&planificador->mutex_ready);
+
     // Lista temporal para ordenar
     t_list* lista_temp = list_create();
     // Saca todos los elementos de la cola y los agrega a la lista
-     while(!queue_is_empty(cola)) {
-        t_pcb* pcb_cola = queue_pop(cola);
+     while(!queue_is_empty(planificador->cola_ready)) {
+        t_pcb* pcb_cola = queue_pop(planificador->cola_ready);
         if(pcb_cola != NULL) {
             list_add(lista_temp, pcb_cola);
         }
     // Insertar el nuevo PCB en la posición correcta en orden ascendente segun burst_estimado
-    bool _insertado = false;
+    bool insertado = false;
     for (int i = 0; i < list_size(lista_temp); i++) {
         t_pcb* otro_pcb = list_get(lista_temp, i);
         if (pcb->burst_estimado < otro_pcb->burst_estimado) {
             list_add_in_index(lista_temp, i, pcb);
-            _insertado = true;
+            insertado = true;
             break;
         }
     }
-    if (!_insertado) {
+    if (!insertado) {
             list_add(lista_temp, pcb);
          // Volver a llenar la cola
      for (int i = 0; i < list_size(lista_temp); i++) {
-        queue_push (cola_ready, list_get(lista_temp, i));
+        queue_push (planificador->cola_ready, list_get(lista_temp, i));
      }
     list_destroy(lista_temp); 
-    if (config_kernel->algoritmo == SRT){
-        verificar_desalojo(pcb);
+    if (strcmp(config_kernel->algoritmo_corto_plazo, "SRT") == 0){
+        verificar_desalojo(planificador, pcb);
             }
         }
     }
+    pthread_mutex_unlock(&planificador->mutex_ready);
 }
 
 void actualizar_burst_estimado(t_pcb* pcb, uint32_t tiempo_real, bool fue_desalojado){
@@ -183,24 +194,108 @@ void actualizar_burst_estimado(t_pcb* pcb, uint32_t tiempo_real, bool fue_desalo
    pcb->pid, pcb->burst_estimado, pcb->burst_restante);
 }
 
-void verificar_desalojo(t_pcb* nuevo){
-    pthread_mutex_lock(&mutex_execute);
-    for(int i = 0; i < list_size(procesos_en_ejecucion); i++){
-        t_pcb* en_exec = list_get(procesos_en_ejecucion, i);
+void verificar_desalojo(t_planificadores* planificador, t_pcb* nuevo){
+    pthread_mutex_lock(&planificador->mutex_execute);
+    for(int i = 0; i < list_size(planificador->procesos_en_ejecucion); i++){
+        t_pcb* en_exec = list_get(planificador->procesos_en_ejecucion, i);
         if(en_exec != NULL && nuevo->burst_estimado < en_exec->burst_restante){
             log_info(logger, "## PID %d - Desalojado por algoritmo SRT", en_exec->pid);
             if(en_exec->cpu_socket != -1) {
-                enviar_interrupcion(en_exec->cpu_socket);
+                enviar_interrupcion(planificador, en_exec);
             }
-            mover_a_ready(en_exec);
-            list_remove(procesos_en_ejecucion, i);
+            mover_a_ready(planificador, en_exec);
+            list_remove(planificador->procesos_en_ejecucion, i);
             i--;
         }
     }
-    pthread_mutex_unlock(&mutex_execute);
+    pthread_mutex_unlock(&planificador->mutex_execute);
 }
 
-*/
+//planificador medio plazo
+void* hilo_planificador_mediano_plazo(void* arg){
+    t_io_manager* io_manager = (t_io_manager*)arg;
+    t_planificadores* planificador = io_manager->planificador;
+    while(1){
+        verificar_procesos_blocked(io_manager, planificador); 
+       
+        cargar_procesos_susp_ready(planificador);
+        
+        sleep(1);
+    }
+    return NULL;
+}
+
+void verificar_procesos_blocked(t_io_manager* io_manager, t_planificadores* planificador){
+    //verificar procesos blocked para suspender
+        pthread_mutex_lock(&io_manager->mutex);
+        for(int i=0; i < list_size(io_manager->dispositivos); i){
+            t_dispositivo_io* disp = list_get(io_manager->dispositivos, i);
+            pthread_mutex_lock(&disp->mutex);
+
+            for(int j=0; j<list_size(disp->cola_bloqueados); j++){
+                t_pcb* pcb = list_get(disp->cola_bloqueados, j);
+                uint64_t tiempo_blocked = temporal_gettime(temporal_create() - pcb->tiempo_inicio_estado);
+                
+                if(tiempo_blocked > config_kernel->tiempo_suspension){
+                    suspender_proceso(planificador, pcb, disp);
+                    j--;
+                }
+            }
+            pthread_mutex_unlock(&disp->mutex);
+        }
+        pthread_mutex_unlock(&io_manager->mutex);
+}
+
+void suspender_proceso(t_planificadores* planificador, t_pcb* pcb, t_dispositivo_io* disp){
+    actualizar_metricas_pcb(pcb, SUSP_BLOCKED);
+    //mover a cola susp
+    pthread_mutex_lock(&planificador->mutex_susp);
+    queue_push(planificador->cola_susp_blocked, pcb);
+    pthread_mutex_unlock(&planificador->mutex_susp);
+    list_remove_element(disp->cola_bloqueados, pcb);
+    //Swap out
+    t_buffer* buffer = buffer_create();
+    buffer_add(buffer, &pcb->pid, sizeof(uint32_t));
+    int socket_memoria = conectar_a_servidor(config_kernel->puerto_memoria, config_kernel->ip_memoria, logger, "MEMORIA", "KERNEL");
+    if(socket_memoria == -1) {
+        log_error(logger, "Error conectando a Memoria para PID %d", pcb->pid);
+        buffer_destroy(buffer);
+        return false;
+        }
+    paquete_crear_y_enviar(socket_memoria, HEADER_swap_out, buffer);
+    buffer_destroy(buffer);
+    log_info(logger, "## PID: (%d) - Suspendido (BLOCKED->SUSP_BLOCKED)", pcb->pid);
+}
+
+void cargar_procesos_susp_ready(t_planificadores* planificador){
+    pthread_mutex_lock(&planificador->mutex_susp);
+    
+    while(!queue_is_empty(&planificador->mutex_susp)){
+        t_pcb* pcb=queue_peek(planificador->cola_susp_ready);
+        
+        if(solicitar_espacio_a_memoria(planificador, pcb)){
+            pcb = queue_pop(planificador->cola_susp_ready);
+            //Swap-in
+            t_buffer* buffer = buffer_create();
+            buffer_add(buffer, &pcb->pid, sizeof(uint32_t));
+            int socket_memoria = conectar_a_servidor(config_kernel->puerto_memoria, config_kernel->ip_memoria, logger, "MEMORIA", "KERNEL");
+            if(socket_memoria == -1) {
+                log_error(logger, "Error conectando a Memoria para PID %d", pcb->pid);
+                buffer_destroy(buffer);
+                return false;
+                }                    
+            paquete_crear_y_enviar(socket_memoria, HEADER_swap_in, buffer);
+            buffer_destroy(buffer);
+            //mover a ready
+            actualizar_metricas_pcb(pcb, READY);
+            mover_a_ready(planificador, pcb);
+            log_info(logger, "## PID: (%d) - Desuspendido", pcb->pid);
+            } else{
+                break; //no hay suficiente memoria
+            }
+        }
+        pthread_mutex_unlock(&planificador->mutex_susp);    
+}
 
 //planificador largo plazo
 
@@ -225,6 +320,9 @@ void* hilo_planificador_largo_plazo(void* arg){
         if(queue_is_empty(planificador->cola_new)) {
             pthread_mutex_unlock(&planificador->mutex_new);
             continue;
+        }
+        if(strcmp(config_kernel->algoritmo_ingreso_a_ready, "PMCP") == 0){
+            ordenar_cola_new_PMCP(planificador);
         }
         t_pcb* pcb = queue_peek(planificador->cola_new); //solo mira el primero de la cola
         pthread_mutex_unlock(&planificador->mutex_new);
@@ -268,8 +366,10 @@ void mover_a_new(t_planificadores* planificador, t_pcb* pcb){
 }
 
 void mover_a_exit(t_planificadores* planificador, t_pcb* pcb){
-    if(pcb == NULL || planificador == NULL) return;
-    // Cambiar estado
+    if(pcb == NULL || planificador == NULL){
+        log_error(logger, "## (%d) - Parametros invalidos en exit", pcb->pid);
+    }
+    
     int estado_anterior = pcb->estado;
 
     // Encolar para liberación
@@ -281,9 +381,37 @@ void mover_a_exit(t_planificadores* planificador, t_pcb* pcb){
     // Si estaba en EXEC, liberar CPU
     if(estado_anterior == EXECUTE && pcb->cpu_socket != -1) {
         liberar_cpu(planificador, pcb->cpu_socket);
+        log_info(logger, "##(%d) - CPU liberada", pcb->pid);
     }
+    destruir_pcb(pcb);
     log_info(logger, "PID %d finalizado (EXIT)", pcb->pid);
 }
 
+// algoritmo PMCP
+int comparar_proceso_por_tamanio(void* a, void* b){
+    t_pcb* pcb1 = (t_pcb*)a;
+    t_pcb* pcb2 = (t_pcb*)b;
+    if(pcb1->tamanio < pcb2->tamanio) return -1;
+    if(pcb1->tamanio > pcb2->tamanio) return 1;
+    return 0; 
+}
+
+void ordenar_cola_new_PMCP(t_planificadores* planificador){
+    pthread_mutex_lock(&planificador->mutex_new);
+    t_list* temp = list_create();
+    while(!queue_is_empty(planificador->cola_new)){
+        t_pcb* pcb = queue_pop(planificador->cola_new);
+        if(pcb != NULL){
+            list_add(temp, pcb);
+        }
+    }
+    list_sort(temp, comparar_proceso_por_tamanio);
+    for(int i = 0; i < list_size(temp); i++){
+        t_pcb* pcb = list_get(temp, i);
+        queue_push(planificador->cola_new, pcb);
+    }
+    list_destroy(temp);
+    pthread_mutex_unlock(&planificador->mutex_new);
+}
 
 

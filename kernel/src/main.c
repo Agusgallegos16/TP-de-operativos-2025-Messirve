@@ -6,7 +6,7 @@ int main(int argc, char* argv[]){
 
     t_config_kernel* config = cargar_configuracion("kernel.config");
 
-    logger = iniciar_logger_kernel(config, "kernel.log", "kernel");
+    t_log* logger = iniciar_logger_kernel(config, "kernel.log", "kernel");
 
     t_planificadores* planificador = inicializar_planificadores();
     

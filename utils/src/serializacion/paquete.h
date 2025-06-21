@@ -69,7 +69,13 @@ enum header
     HEADER_solicitud_memoria_lectura,
     HEADER_memoria_confirmacion_lectura,
     HEADER_solicitud_memoria_escritura,
-    HEADER_memoria_confirmacion_escritura
+    HEADER_memoria_confirmacion_escritura,
+    HEADER_swap_out,
+    HEADER_swap_in,
+    HEADER_swap_free,
+    HEADER_finalizar_proceso,
+    HEADER_dump_memoria,
+    HEADER_dump_exitoso
 };
 typedef enum header t_header;
 

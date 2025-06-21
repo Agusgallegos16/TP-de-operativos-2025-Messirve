@@ -4,6 +4,8 @@
         "hello.h": "c",
         "common-utils.h": "c",
         "utils_io.h": "c",
-        "log.h": "c"
+        "log.h": "c",
+        "planificador.h": "c",
+        "pthread.h": "c"
     }
 }
