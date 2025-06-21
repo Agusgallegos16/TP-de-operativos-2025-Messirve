@@ -154,7 +154,6 @@ void manejar_dump_memory(t_pcb* pcb, int socket_memoria){
     uint8_t resultado;
     t_buffer* buffer2 = buffer_create();
     paquete_recibir(socket_memoria, &resultado, *buffer2);
-    
     if (resultado == HEADER_dump_exitoso){
         log_info(logger, "## PID: %d - Dump completado con exito.", pcb->pid);
         mover_a_ready(planificador, pcb);
@@ -162,6 +161,7 @@ void manejar_dump_memory(t_pcb* pcb, int socket_memoria){
         log_error(logger, "## PID: %d - Fallo en el dump", pcb->pid);
         manejar_syscall_exit(planificador, io_manager, pcb);
     }
+    buffer_destroy(buffer2);
 }
 
 
