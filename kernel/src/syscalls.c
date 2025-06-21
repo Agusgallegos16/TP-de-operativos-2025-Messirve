@@ -69,7 +69,8 @@ void manejar_espacio_memoria(t_planificadores* planificador, t_pcb* pcb){
     }
     t_buffer* buffer = buffer_create();
     buffer_add(buffer, pcb->pid, sizeof(uint32_t));
-    paquete_crear_y_enviar(, header, buffer); //me falta conseguir el socket de memoria
+    int socket_memoria = conectar_a_memoria(config_kernel, logger);
+    paquete_crear_y_enviar(socket_memoria, header, buffer); 
     buffer_destroy(buffer);
 }
 

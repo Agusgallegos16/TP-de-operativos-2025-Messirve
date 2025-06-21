@@ -2,10 +2,11 @@
 t_log* logger = NULL;
 t_config_kernel* config_kernel = NULL;
 
-void conectar_a_memoria(t_config_kernel* config, t_log* logger){
+int conectar_a_memoria(t_config_kernel* config, t_log* logger){
 char* puerto_memoria = config->puerto_memoria;
     char* ip_memoria = config->ip_memoria;
-    conectar_a_servidor(puerto_memoria, ip_memoria, logger, "Memoria", "Kernel");
+    int socket = conectar_a_servidor(puerto_memoria, ip_memoria, logger, "Memoria", "Kernel");
+    return socket;
     }
 
 void conectar_a_dispatch_cpu(t_config_kernel* config, t_log* logger){
