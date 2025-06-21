@@ -62,60 +62,45 @@ void ejecutar_noop(void){
 
 void ejecutar_write(argsWRITE* args, t_log* logger, int socket_memoria, t_pcb* pcb) {
 
-// // (Dirección, Datos): Escribe los datos en la dirección física obtenida 
-// // a partir de la dirección lógica que se encuentra en el parámetro Dirección
+// (Dirección, Datos): Escribe los datos en la dirección física obtenida 
+// a partir de la dirección lógica que se encuentra en el parámetro Dirección
+    int direccion_fisica;
 
-//     // Traducir la dirección lógica a física (simulación de MMU)
-//     uint32_t direccion_fisica = traducir_direccion(args->direccion, pcb->pid, logger, socket_memoria);
+    // acceder a cache, buscar la pagina, si la encuentro ESCRIBO. si no la encuentro 
+    // voy a tlb. si encuentro el marco, voy a mp y traigo la pagina a cache. ESCRIBO.
+    // si no la encuentro hago la traduccion. voy a mp y traigo la pagina a cache. 
+    // ESCRIBO. y cuando se desaloje al proceso, la cache va a actualizar a mp
+    escribir_en_cache(pcb->pid, args->direccion, args->valor, logger);
 
-//     // Obtener marco y offset
-//     uint32_t marco = direccion_fisica / tamanio_pagina;
-//     uint32_t offset = direccion_fisica % tamanio_pagina;
-
-//     // Tamaño de los datos a escribir
-//     uint32_t size = strlen(args->valor);
-
-//     // Escribir en la caché
-//     escribir_en_cache(pcb->pid, marco, offset, args->valor, size, logger);
-
-//     log_info(logger, "PID: %d - Acción: ESCRIBIR - Dirección física: %u - Valor: %s", 
-//         pcb->pid, direccion_fisica, args->valor);
- }
+    log_info(logger, "PID: %d - Acción: ESCRIBIR - Dirección física: %u - Valor: %s", 
+        pcb->pid, direccion_fisica, args->valor);
+}
 
 
 
 
 void ejecutar_read(argsREAD* args, t_log* logger, int socket_memoria, t_pcb* pcb){
 
-// // (Dirección, Tamaño): Lee el valor de memoria correspondiente a la dirección física obtenida 
-// // a partir de la dirección lógica que se encuentra en el parámetro Dirección, de un tamaño
-// // determinado por el parámetro Tamaño y lo imprime por pantalla y en el Log 
-// // Obligatorio correspondiente.
-        
-// //acá tengo q simular la MMU para traducir direccion
+// (Dirección, Tamaño): Lee el valor de memoria correspondiente a la dirección física obtenida 
+// a partir de la dirección lógica que se encuentra en el parámetro Dirección, de un tamaño
+// determinado por el parámetro Tamaño y lo imprime por pantalla y en el Log correspondiente.
 
-//     // Traducir la dirección lógica a física (simulación de MMU)
-//     uint32_t direccion_fisica = traducir_direccion(args->direccion, pcb->pid, logger, socket_memoria);
+    // tengo q calcular la direccion fisica? y si hubo cache hit?
+    int direccion_fisica;
 
-//     // Pedir a Memoria el contenido en esa dirección física
-//     char* datos = solicitar_lectura_memoria(socket_memoria, direccion_fisica, args->size);
+    char* dato = obtener_dato (args->direccion, args->size, args->pid, logger, pcb->cr3);
 
-//     // Imprimir en pantalla
-//     char* texto = malloc(args->size + 1);
-//     memcpy(texto, datos, args->size);
-//     texto[args->size] = '\0';
-//     printf("[READ] PID %d leyó de memoria: %s\n", pcb->pid, texto);
+    // Imprimir en pantalla
+    printf("[READ] PID %d leyó de memoria: %s\n", pcb->pid, dato);
 
-//     // Loggear
-//     log_info(logger, "PID: %d - Acción: LEER - Direccion Fisica: %u - Valor: %s", pcb->pid,
-//      direccion_fisica, texto);
+    // Loggear
+    log_info(logger, "PID: %d - Acción: LEER - Direccion Fisica: %u - Valor: %s", pcb->pid,
+     direccion_fisica, dato);
 
-//     // Limpiar
-//     free(texto);
-//     free(datos);
-
-
+    // Limpiar
+    free(dato);
 }
+
 
 void ejecutar_goto(argsGOTO* args, t_pcb* pcb){
 
@@ -131,7 +116,7 @@ void ejecutar_io(argsIO* args, int socket_kernel){
     t_buffer* buffer = buffer_create();
     
     buffer_add_string(buffer, args->dispositivo);
-    buffer_add(buffer, args->tiempo, sizeof(uint32_t));
+    buffer_add(buffer,args->tiempo,sizeof(uint32_t));
     paquete_crear_y_enviar(socket_kernel, HEADER_instruccion_IO, buffer); //ver si es el mismo que en kernel
     
 }
@@ -175,8 +160,7 @@ char* solicitar_lectura_memoria(int socket_memoria, uint32_t direccion_fisica, u
     paquete_crear_y_enviar(socket_memoria, HEADER_solicitud_memoria_lectura, buffer);
 
     // Esperar la respuesta (payload con los datos)
-    uint8_t header;
-    stream_recv_header(socket_memoria, header);
+    uint8_t header = stream_recv_header(socket_memoria);
 
     t_buffer *buffer_respuesta = buffer_create();
     stream_recv_buffer(socket_memoria, buffer_respuesta);
@@ -188,3 +172,4 @@ char* solicitar_lectura_memoria(int socket_memoria, uint32_t direccion_fisica, u
 
     return datos;
 }
+

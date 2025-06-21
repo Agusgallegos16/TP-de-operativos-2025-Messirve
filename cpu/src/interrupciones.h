@@ -7,6 +7,7 @@
 #include <serializacion/serializar.h>
 #include <cicloInstruccion.h>
 #include <protocols/protocolo.h>
+#include "mmu.h"
 #include <serializacion/buffer.h>
 #include <serializacion/paquete.h>
 
