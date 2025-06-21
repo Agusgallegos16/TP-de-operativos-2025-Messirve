@@ -90,8 +90,8 @@ void mover_a_bloqued(t_planificadores* planificador, t_pcb* pcb, char* nombre_di
         return;
     }
     // Cambia de estado y registra
-    actualizar_metricas_pcb(pcb, BLOCKED);
     int estado_anterior = pcb->estado;
+    actualizar_metricas_pcb(pcb, BLOCKED);
     pcb->dispositivo_io = strdup(nombre_dispositivo);
     list_add(dispositivo->cola_bloqueados, pcb);
     pthread_mutex_unlock(&dispositivo->mutex);
@@ -225,11 +225,11 @@ void* hilo_planificador_mediano_plazo(void* arg){
     return NULL;
 }
 
-void verificar_procesos_blocked(t_io_manager* io_manager, t_planificadores planificador){
+void verificar_procesos_blocked(t_io_manager* io_manager, t_planificadores* planificador){
     //verificar procesos blocked para suspender
         pthread_mutex_lock(&io_manager->mutex);
         for(int i=0; i < list_size(io_manager->dispositivos); i){
-            t_dispositivo_io* disp = list_get(io_manager->dispositivos, i)
+            t_dispositivo_io* disp = list_get(io_manager->dispositivos, i);
             pthread_mutex_lock(&disp->mutex);
 
             for(int j=0; j<list_size(disp->cola_bloqueados); j++){
@@ -268,9 +268,9 @@ void suspender_proceso(t_planificadores* planificador, t_pcb* pcb, t_dispositivo
 }
 
 void cargar_procesos_susp_ready(t_planificadores* planificador){
-    pthread_mutex_lock(planificador->mutex_susp);
+    pthread_mutex_lock(&planificador->mutex_susp);
     
-    while(!queue_is_empty(planificador->mutex_susp)){
+    while(!queue_is_empty(&planificador->mutex_susp)){
         t_pcb* pcb=queue_peek(planificador->cola_susp_ready);
         
         if(solicitar_espacio_a_memoria(planificador, pcb)){
@@ -289,7 +289,7 @@ void cargar_procesos_susp_ready(t_planificadores* planificador){
             //mover a ready
             actualizar_metricas_pcb(pcb, READY);
             mover_a_ready(planificador, pcb);
-            log_info(logger, "## PID: (%d) - Desuspendido", pcb->pid)
+            log_info(logger, "## PID: (%d) - Desuspendido", pcb->pid);
             } else{
                 break; //no hay suficiente memoria
             }

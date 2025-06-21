@@ -50,7 +50,7 @@ void registrar_metricas_finales(t_pcb* pcb){
         dictionary_get_int(pcb->metricas_estado, "BLOCKED"), tiempo_block,
         dictionary_get_int(pcb->metricas_estado, "SUSP_READY"), tiempo_susp_ready,
         dictionary_get_int(pcb->metricas_estado, "SUSP_BLOCKED"), tiempo_susp_block,
-        1, tiempo_exit)
+        1, tiempo_exit);
 }
 
 uint32_t dictionary_get_int(t_dictionary* diccionario, const char* clave){
@@ -69,8 +69,7 @@ void manejar_espacio_memoria(t_planificadores* planificador, t_pcb* pcb){
     }
     t_buffer* buffer = buffer_create();
     buffer_add(buffer, pcb->pid, sizeof(uint32_t));
-    conectar_a_memoria()
-    paquete_crear_y_enviar(planificador->sock, header, buffer); //me falta conseguir el socket de memoria
+    paquete_crear_y_enviar(, header, buffer); //me falta conseguir el socket de memoria
     buffer_destroy(buffer);
 }
 
@@ -134,29 +133,34 @@ void intentar_cargar_procesos_pendientes(t_planificadores* planificador){
 
 void manejar_dump_memory(t_pcb* pcb, int socket_memoria){
     t_planificadores* planificador;
+    t_io_manager* io_manager;
     //verifica que el proceso este en EXECUTE
     if(pcb->estado != EXECUTE){
         log_error(logger, "## PID: %d - Error: DUMP_MEMORY solo se salla desde EXEC", pcb->pid);
         return;
     }
+    log_info(logger, "## (%d) - Solicitó syscall: DUMP_MEMORY", pcb->pid);
     //envia la solicitud a memoria
     t_buffer* buffer = buffer_create();
     buffer_add(buffer, &(pcb->pid), sizeof(uint32_t));
     paquete_crear_y_enviar(socket_memoria, HEADER_dump_memoria, buffer); 
+    buffer_destroy(buffer);
     
     //bloquea el proceso
-    mover_a_bloqued(planificador, pcb, ); 
+    mover_a_bloqued(planificador, pcb, dump);
     log_info(logger, "## PID: %d - BLOQUEADO (Esperando dump)", pcb->pid);
 
     //espera la respuesta de memoria, si no da error, pasa a ready sino a exit
     uint8_t resultado;
-    recv(socket_memoria, &resultado, sizeof(uint8_t), 0);
-    if (resultado == 0){
-        log_info(logger, "## PID: %d - Dump completado con exito. Estado: READY", pcb->pid);
+    t_buffer* buffer2 = buffer_create();
+    paquete_recibir(socket_memoria, &resultado, *buffer2);
+    
+    if (resultado == HEADER_dump_exitoso){
+        log_info(logger, "## PID: %d - Dump completado con exito.", pcb->pid);
         mover_a_ready(planificador, pcb);
     }else{
-        log_error(logger, "## PID: %d - Fallo en el dump - Esatdo: EXIT", pcb->pid);
-        mover_a_exit(planificador, pcb);
+        log_error(logger, "## PID: %d - Fallo en el dump", pcb->pid);
+        manejar_syscall_exit(planificador, io_manager, pcb);
     }
 }
 

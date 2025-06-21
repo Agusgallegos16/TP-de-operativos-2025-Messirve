@@ -22,7 +22,6 @@ int main(int argc, char* argv[]) {
     int socket_kernel = conectarse_con_kernel(logger, config, nombre_dispositivo);
     if (socket_kernel == -1){
         liberar_recursos(socket_kernel);
-        printf("hola");
         return EXIT_FAILURE;
     }
     // ======= Atender pedidos del Kernel ========
