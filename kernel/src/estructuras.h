@@ -85,6 +85,7 @@ typedef struct{
     pthread_mutex_t mutex_new;
     pthread_mutex_t mutex_exit;
     sem_t semaforo_new;
+    sem_t sem_largo_plazo;
 } t_planificadores;
 
 typedef struct{
@@ -92,5 +93,22 @@ typedef struct{
     pthread_mutex_t mutex;
     t_planificadores* planificador;
 }t_io_manager;
+
+//para syscalls
+typedef struct {
+    char* path;
+    int tamanio;
+} t_syscall_init_proc;
+
+typedef struct {
+    char* nombre_dispositivo;
+    uint32_t tiempo_bloqueo;
+} t_syscall_io;
+
+typedef struct {
+    t_planificadores* planificadores;
+    t_io_manager* io_manager;
+    t_pcb* pcb;
+} t_contexto_syscall;
 
 #endif

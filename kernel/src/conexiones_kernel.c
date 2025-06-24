@@ -71,3 +71,5 @@ t_log *iniciar_logger_kernel(t_config_kernel* config, char* nomArchivo, char* no
 
     return nuevo_logger;
 }
+
+

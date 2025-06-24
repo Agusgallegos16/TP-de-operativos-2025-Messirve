@@ -29,4 +29,7 @@ void mover_a_exit(t_planificadores* planificador, t_pcb* pcb);
   // algoritmo PMCP
 bool comparar_proceso_por_tamanio(void* a, void* b);
 void ordenar_cola_new_PMCP(t_planificadores* planificador);
+
+void* esperar_enter_largo_plazo(void* arg);
+
 #endif

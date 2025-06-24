@@ -2,14 +2,12 @@
 
 int main(int argc, char* argv[]){
 
-    uint32_t proximo_pid = 0;
-
     t_config_kernel* config = cargar_configuracion("kernel.config");
 
     t_log* logger = iniciar_logger_kernel(config, "kernel.log", "kernel");
 
     t_planificadores* planificador = inicializar_planificadores();
-    
+
     t_io_manager* io_manager = iniciar_io_manager(planificador);
 
 // ======= conexion MEMORIA(servidor) - KERNEL(cliente) =========
@@ -27,6 +25,14 @@ int main(int argc, char* argv[]){
 // ======= conexion KERNEL(servidor) - IO(cliente) =========
 
     conectar_a_IO(config, logger);
+
+// =====================================================================
+
+    iniciar_hilo_atender_cpu(planificador, io_manager);
+    
+    while(1){
+        sleep(5);
+    }
 
  	log_destroy(logger);
 

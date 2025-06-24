@@ -33,10 +33,15 @@ t_planificadores* inicializar_planificadores(){
     pthread_mutex_init(&planificador->mutex_new, NULL);
     pthread_mutex_init(&planificador->mutex_exit, NULL);
     sem_init(&planificador->semaforo_new, 0, 0);
+    sem_init(&planificador->sem_largo_plazo, 0, 0);
 
     pthread_t hilo_largo_plazo;
     pthread_create(&hilo_largo_plazo, NULL, hilo_planificador_largo_plazo, planificador);
     pthread_detach(hilo_largo_plazo);
+    
+    pthread_t hilo_enter;
+    pthread_create(&hilo_enter, NULL, esperar_enter_largo_plazo, NULL);
+    pthread_detach(hilo_enter);
 
     return planificador;
 }
@@ -302,6 +307,8 @@ void cargar_procesos_susp_ready(t_planificadores* planificador){
 
 void* hilo_planificador_largo_plazo(void* arg){
     t_planificadores* planificador = (t_planificadores*)arg;
+    log_info(logger, "Planificador de largo plazo esperando ENTER...");
+    sem_wait(&planificador->sem_largo_plazo);
     while (1){
         sem_wait(&planificador->semaforo_new); 
         pthread_mutex_lock(&planificador->mutex_new);
@@ -399,4 +406,9 @@ void ordenar_cola_new_PMCP(t_planificadores* planificador){
     pthread_mutex_unlock(&planificador->mutex_new);
 }
 
-
+void* esperar_enter_largo_plazo(void* arg){
+    t_planificadores* planificador = (t_planificadores*)arg;
+    getchar();
+    sem_post(&planificador->sem_largo_plazo)
+    return NULL;
+}
