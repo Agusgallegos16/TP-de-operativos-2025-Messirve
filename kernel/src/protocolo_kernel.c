@@ -209,36 +209,3 @@ bool solicitar_espacio_a_memoria(t_planificadores* planificador, t_pcb* pcb) {
     return aceptado;
 }
 
-void liberar_espacio_memoria(t_planificadores* planificador, uint32_t pid) {
-    // Validación
-    if(planificador == NULL) {
-        log_error(logger, "Error: Planificador inválido al liberar memoria");
-        return;
-    }
-    // Crea mensaje de liberación
-    t_buffer* buffer = buffer_create();
-    buffer_add(buffer, &pid, sizeof(uint32_t));
-    
-   //conectarse a memoria
-    int socket_memoria = conectar_a_servidor(config_kernel->puerto_memoria, config_kernel->ip_memoria, logger, "MEMORIA", "KERNEL");
-    if(socket_memoria == -1) {
-        log_error(logger, "Error conectando a Memoria para liberar PID %d", pid);
-        buffer_destroy(buffer);
-        return;
-    }
-    // Enviar solicitud
-    paquete_crear_y_enviar(socket_memoria, HEADER_liberar_espacio, buffer);
-    close(socket_memoria);
-    buffer_destroy(buffer);
-    
-    // Recibir confirmación 
-    uint8_t confirmacion;
-    t_buffer* buffer2 = NULL;
-    if(paquete_recibir(socket_memoria, &confirmacion, &buffer2) == -1) {
-        log_warning(logger, "Error recibiendo confirmación de Memoria para PID %d", pid);
-    } else {
-        log_info(logger, "Memoria liberada para PID %d", pid);
-    }
-    buffer_destroy(buffer2);
-    close(socket_memoria);
-}

@@ -18,7 +18,4 @@ t_buffer* serializar_datos_cpu(uint32_t pid, uint32_t pc);
 
 bool solicitar_espacio_a_memoria(t_planificadores* planificador, t_pcb* pcb);
 
-void liberar_espacio_memoria(t_planificadores* planificador, uint32_t pid);
-
-
 #endif

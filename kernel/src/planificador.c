@@ -3,6 +3,7 @@
 //incicializo los planificadores largo y corto plazo
 t_planificadores* inicializar_planificadores(){
     t_planificadores* planificador = malloc(sizeof(t_planificadores));
+    t_io_manager* io_manager = malloc(sizeof(t_io_manager));
     //Corto plazo
     planificador->cola_ready = queue_create();
     planificador->cpus_conectadas = list_create();
@@ -23,7 +24,7 @@ t_planificadores* inicializar_planificadores(){
     planificador->timers_suspension = list_create();
 
     pthread_t hilo_mediano_plazo;
-    pthread_create(&hilo_mediano_plazo, NULL, hilo_planificador_mediano_plazo, planificador);
+    pthread_create(&hilo_mediano_plazo, NULL, hilo_planificador_mediano_plazo, io_manager);
     pthread_detach(hilo_mediano_plazo);
 
     //Largo plazo
@@ -228,7 +229,7 @@ void* hilo_planificador_mediano_plazo(void* arg){
 void verificar_procesos_blocked(t_io_manager* io_manager, t_planificadores* planificador){
     //verificar procesos blocked para suspender
         pthread_mutex_lock(&io_manager->mutex);
-        for(int i=0; i < list_size(io_manager->dispositivos); i){
+        for(int i=0; i < list_size(io_manager->dispositivos); i++){
             t_dispositivo_io* disp = list_get(io_manager->dispositivos, i);
             pthread_mutex_lock(&disp->mutex);
 
@@ -260,7 +261,7 @@ void suspender_proceso(t_planificadores* planificador, t_pcb* pcb, t_dispositivo
     if(socket_memoria == -1) {
         log_error(logger, "Error conectando a Memoria para PID %d", pcb->pid);
         buffer_destroy(buffer);
-        return false;
+        return;
         }
     paquete_crear_y_enviar(socket_memoria, HEADER_swap_out, buffer);
     buffer_destroy(buffer);
@@ -270,7 +271,7 @@ void suspender_proceso(t_planificadores* planificador, t_pcb* pcb, t_dispositivo
 void cargar_procesos_susp_ready(t_planificadores* planificador){
     pthread_mutex_lock(&planificador->mutex_susp);
     
-    while(!queue_is_empty(&planificador->mutex_susp)){
+    while(!queue_is_empty(planificador->cola_susp_ready)){
         t_pcb* pcb=queue_peek(planificador->cola_susp_ready);
         
         if(solicitar_espacio_a_memoria(planificador, pcb)){
@@ -282,7 +283,7 @@ void cargar_procesos_susp_ready(t_planificadores* planificador){
             if(socket_memoria == -1) {
                 log_error(logger, "Error conectando a Memoria para PID %d", pcb->pid);
                 buffer_destroy(buffer);
-                return false;
+                return;
                 }                    
             paquete_crear_y_enviar(socket_memoria, HEADER_swap_in, buffer);
             buffer_destroy(buffer);
@@ -298,19 +299,6 @@ void cargar_procesos_susp_ready(t_planificadores* planificador){
 }
 
 //planificador largo plazo
-
-void manejar_procesos_exit(t_planificadores* planificador) {
-    pthread_mutex_lock(&planificador->mutex_exit);
-    while(!queue_is_empty(planificador->cola_exit)) {
-        t_pcb* pcb = queue_pop(planificador->cola_exit);
-        // Libera memoria
-        liberar_espacio_memoria(planificador, pcb->pid);
-        // Libera recursos del PCB
-        log_info(logger, "Liberando recursos PID %d", pcb->pid);
-        destruir_pcb(pcb);
-    }
-    pthread_mutex_unlock(&planificador->mutex_exit);
-}
 
 void* hilo_planificador_largo_plazo(void* arg){
     t_planificadores* planificador = (t_planificadores*)arg;
@@ -342,7 +330,6 @@ void* hilo_planificador_largo_plazo(void* arg){
             sleep(1);
             sem_post(&planificador->semaforo_new);
         }   
-        manejar_procesos_exit(planificador);
     }
     return NULL;
 }
@@ -388,12 +375,10 @@ void mover_a_exit(t_planificadores* planificador, t_pcb* pcb){
 }
 
 // algoritmo PMCP
-int comparar_proceso_por_tamanio(void* a, void* b){
+bool comparar_proceso_por_tamanio(void* a, void* b){
     t_pcb* pcb1 = (t_pcb*)a;
     t_pcb* pcb2 = (t_pcb*)b;
-    if(pcb1->tamanio < pcb2->tamanio) return -1;
-    if(pcb1->tamanio > pcb2->tamanio) return 1;
-    return 0; 
+    return pcb1->tamanio < pcb2->tamanio;
 }
 
 void ordenar_cola_new_PMCP(t_planificadores* planificador){

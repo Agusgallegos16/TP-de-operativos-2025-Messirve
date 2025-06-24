@@ -4,7 +4,7 @@
 extern t_log* logger;
 extern t_config_kernel* config_kernel;
 
-void conectar_a_memoria(t_config_kernel* config, t_log* logger);
+int conectar_a_memoria(t_config_kernel* config, t_log* logger);
 void conectar_a_dispatch_cpu(t_config_kernel* config, t_log* logger);
 void conectar_a_interrupt_cpu(t_config_kernel* config, t_log* logger);
 void conectar_a_IO(t_config_kernel* config, t_log* logger);

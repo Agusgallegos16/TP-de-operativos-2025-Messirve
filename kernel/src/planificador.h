@@ -15,13 +15,18 @@ void insertar_ordenado_srt_o_sfj(t_planificadores* planificador, t_pcb* pcb);
 void actualizar_burst_estimado(t_pcb* pcb, uint32_t tiempo_real, bool fue_desalojado);
 void verificar_desalojo(t_planificadores* planificador, t_pcb* nuevo);
 
+//planificador de medio plazo
+void* hilo_planificador_mediano_plazo(void* arg);
+void verificar_procesos_blocked(t_io_manager* io_manager, t_planificadores* planificador);
+void suspender_proceso(t_planificadores* planificador, t_pcb* pcb, t_dispositivo_io* disp);
+void cargar_procesos_susp_ready(t_planificadores* planificador);
+
 //planificador de largo plazo
 void* hilo_planificador_largo_plazo(void* _);
 void mover_a_new(t_planificadores* planificador, t_pcb* pcb);
 void mover_a_exit(t_planificadores* planificador, t_pcb* pcb);
-void manejar_procesos_exit(t_planificadores* planificador);
 
   // algoritmo PMCP
-int comparar_proceso_por_tamanio(void* a, void* b);
+bool comparar_proceso_por_tamanio(void* a, void* b);
 void ordenar_cola_new_PMCP(t_planificadores* planificador);
 #endif

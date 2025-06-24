@@ -68,14 +68,14 @@ bool manejar_espacio_memoria(t_planificadores* planificador, t_pcb* pcb){
     }
     //envia peticion a memoria
     t_buffer* buffer = buffer_create();
-    buffer_add(buffer, pcb->pid, sizeof(uint32_t));
+    buffer_add(buffer, &(pcb->pid), sizeof(uint32_t));
     int socket_memoria = conectar_a_memoria(config_kernel, logger);
     paquete_crear_y_enviar(socket_memoria, header, buffer); 
     buffer_destroy(buffer);
     t_buffer* buffer2 = buffer_create();
     //espera la respuesta de memoria
-    t_header respuesta;
-    paquete_recibir(socket_memoria, &respuesta, *buffer2);
+    uint8_t respuesta;
+    paquete_recibir(socket_memoria, &respuesta, &buffer2);
     if(respuesta == HEADER_exito){
         return true;
     }else{
@@ -162,7 +162,7 @@ void manejar_dump_memory(t_planificadores* planificador, t_io_manager* io_manage
     //espera la respuesta de memoria, si no da error, pasa a ready sino a exit
     uint8_t resultado;
     t_buffer* buffer2 = buffer_create();
-    paquete_recibir(socket_memoria, &resultado, *buffer2);
+    paquete_recibir(socket_memoria, &resultado, &buffer2);
     if (resultado == HEADER_dump_exitoso){
         log_info(logger, "## PID: %d - Dump completado con exito.", pcb->pid);
         mover_a_ready(planificador, pcb);
