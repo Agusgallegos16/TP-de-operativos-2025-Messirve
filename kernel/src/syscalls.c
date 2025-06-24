@@ -55,23 +55,33 @@ void registrar_metricas_finales(t_pcb* pcb){
 
 uint32_t dictionary_get_int(t_dictionary* diccionario, const char* clave){
     if(!diccionario || !clave) return 0;
-    
     void* valor = dictionary_get(diccionario, clave);
     return valor ? (uint32_t)(uintptr_t)valor : 0;
 }
 
-void manejar_espacio_memoria(t_planificadores* planificador, t_pcb* pcb){
+bool manejar_espacio_memoria(t_planificadores* planificador, t_pcb* pcb){
     t_header header;
     if(pcb->estado == SUSP_BLOCKED || pcb->estado == SUSP_READY){
         header = HEADER_swap_free; // liberar espacio en swap
     } else{
         header = HEADER_finalizar_proceso; // liberar la memoria principal
     }
+    //envia peticion a memoria
     t_buffer* buffer = buffer_create();
     buffer_add(buffer, pcb->pid, sizeof(uint32_t));
     int socket_memoria = conectar_a_memoria(config_kernel, logger);
     paquete_crear_y_enviar(socket_memoria, header, buffer); 
     buffer_destroy(buffer);
+    t_buffer* buffer2 = buffer_create();
+    //espera la respuesta de memoria
+    t_header respuesta;
+    paquete_recibir(socket_memoria, &respuesta, *buffer2);
+    if(respuesta == HEADER_exito){
+        return true;
+    }else{
+        return false;
+    }
+    buffer_destroy(buffer2);
 }
 
 void liberar_recursos_io(t_pcb* pcb, t_io_manager* io_manager){
@@ -132,9 +142,7 @@ void intentar_cargar_procesos_pendientes(t_planificadores* planificador){
 
 //syscalls con memoria
 
-void manejar_dump_memory(t_pcb* pcb, int socket_memoria){
-    t_planificadores* planificador;
-    t_io_manager* io_manager;
+void manejar_dump_memory(t_planificadores* planificador, t_io_manager* io_manager, t_pcb* pcb, int socket_memoria){
     //verifica que el proceso este en EXECUTE
     if(pcb->estado != EXECUTE){
         log_error(logger, "## PID: %d - Error: DUMP_MEMORY solo se salla desde EXEC", pcb->pid);
@@ -148,7 +156,7 @@ void manejar_dump_memory(t_pcb* pcb, int socket_memoria){
     buffer_destroy(buffer);
     
     //bloquea el proceso
-    mover_a_bloqued(planificador, pcb, dump);
+    bloquear_proceso(pcb, planificador);
     log_info(logger, "## PID: %d - BLOQUEADO (Esperando dump)", pcb->pid);
 
     //espera la respuesta de memoria, si no da error, pasa a ready sino a exit
@@ -165,6 +173,24 @@ void manejar_dump_memory(t_pcb* pcb, int socket_memoria){
     buffer_destroy(buffer2);
 }
 
+void bloquear_proceso(t_pcb* pcb, t_planificadores* planificador){
+    if(pcb == NULL || planificador == NULL) {
+        log_error(logger, "Intento de bloquear proceso inválido");
+        return;
+    }
+    int estado_anterior = pcb->estado;
+    actualizar_metricas_pcb(pcb, BLOCKED);
+    if (estado_anterior == EXECUTE) {
+        pthread_mutex_lock(&planificador->mutex_execute);
+        list_remove_element(planificador->procesos_en_ejecucion, pcb);
+        pthread_mutex_unlock(&planificador->mutex_execute);
+    }
+    // Liberar CPU
+        if(pcb->cpu_socket != -1) {
+            liberar_cpu(planificador, pcb->cpu_socket);
+            pcb->cpu_socket = -1;
+        }
+}
 
 //syscalls con IO
 
@@ -203,7 +229,6 @@ void finalizar_io (t_io_manager* io_manager, int pid, char* nombre_dispositivo){
         log_error(logger, "Error: Parámetros inválidos en finalizar_io");
         return;
     }
-
     pthread_mutex_lock(&io_manager->mutex);
      // Buscar dispositivo
     t_dispositivo_io* disp = buscar_dispositivo(io_manager, nombre_dispositivo);
@@ -212,7 +237,6 @@ void finalizar_io (t_io_manager* io_manager, int pid, char* nombre_dispositivo){
         log_error(logger, "Dispositivo %s no encontrado al finalizar IO", nombre_dispositivo);
         return;
     }
-
     pthread_mutex_lock(&disp->mutex);
     // Busca PCB en la cola de bloqueados
     t_pcb* pcb = NULL;
@@ -252,7 +276,7 @@ void finalizar_io (t_io_manager* io_manager, int pid, char* nombre_dispositivo){
         queue_push(io_manager->planificador->cola_susp_ready, pcb);
         pthread_mutex_unlock(&io_manager->planificador->mutex_susp);
     }else{
-    mover_a_ready(io_manager->planificador, pcb);
+        mover_a_ready(io_manager->planificador, pcb);
     }
 }
 

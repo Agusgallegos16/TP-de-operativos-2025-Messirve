@@ -75,7 +75,8 @@ enum header
     HEADER_swap_free,
     HEADER_finalizar_proceso,
     HEADER_dump_memoria,
-    HEADER_dump_exitoso
+    HEADER_dump_exitoso,
+    HEADER_exito
 };
 typedef enum header t_header;
 

@@ -31,7 +31,9 @@ void intentar_cargar_procesos_pendientes(t_planificadores* planificador);
  * @param pcb Proceso que solicitó el dump (no puede ser NULL).
  * @param socket_memoria Socket conectado a Memoria.
  */
-void manejar_dump_memory(t_pcb* pcb, int socket_memoria);
+void manejar_dump_memory(t_planificadores* planificador, t_pcb* pcb, int socket_memoria);
+
+void bloquear_proceso(t_pcb* pcb, t_planificadores* planificador);
 
  //syscalls IO
 void manejar_IO(t_planificadores* planificador, t_pcb* pcb, char* nombre_dispositivo, uint32_t tiempo_ms);
