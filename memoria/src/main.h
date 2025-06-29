@@ -1,7 +1,6 @@
 #ifndef MAIN_MEMORIA_H
 #define MAIN_MEMORIA_H
-
-#include <utils/common-utils.h>
+#include "memoria_utils.h"
 
 //extern: avisa que la variable se encuentra en otro .c
 extern t_log* logger ;

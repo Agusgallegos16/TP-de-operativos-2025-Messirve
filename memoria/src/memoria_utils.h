@@ -14,6 +14,7 @@ typedef struct {
     char* path_swapfile;
     char* dump_path;
     char* log_level;
+    char* path_instrucciones;
 } t_memoria_config;
 
 extern void* memoria_principal;
