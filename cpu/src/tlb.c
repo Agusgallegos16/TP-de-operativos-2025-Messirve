@@ -4,46 +4,42 @@
 // ---- Inicialización/Destrucción ----
 
 void tlb_inicializar(t_tlb* tlb, int capacidad) {
-    tlb->entradas = (t_entrada_tlb*)malloc(sizeof(t_entrada_tlb) * capacidad);
+    tlb->entradas = list_create();
     tlb->capacidad = capacidad;
     tlb->cantidad = 0;
-    tlb->ultimo_acceso = temporal_create(); // Para FIFO
-    
-    for (int i = 0; i < capacidad; i++) {
-        tlb->entradas[i].ultimo_acceso = temporal_create();
-        temporal_stop(tlb->entradas[i].ultimo_acceso); // Inicialmente detenido
-        tlb->entradas[i].ultimo_acceso = 0; // Inicializar para FIFO
-    }
 }
 
 void tlb_destruir(t_tlb* tlb) {
-    for (int i = 0; i < tlb->capacidad; i++) {
-        if (tlb->entradas[i].ultimo_acceso != NULL) {
-            temporal_destroy(tlb->entradas[i].ultimo_acceso);
-        }
-    }
-    free(tlb->entradas);
-    if (tlb->temporal_global != NULL) {
-        temporal_destroy(tlb->temporal_global);
-    }
+    //usar queue destoy... de la commons
+    //liberar punteros de entradas
+    list_destroy_and_destroy_elements(tlb->entradas,void(*element_destroyer)(void*));
+    free(tlb);
+
 }
 
 
 // ---- Operaciones ----
 
 t_entrada_tlb* tlb_obtener_entrada(t_tlb* tlb, int pid, int nro_pagina, t_log* logger) {
-    for (int i = 0; i < tlb->cantidad; i++) {
-        if (tlb->entradas[i].pid == pid && tlb->entradas[i].nro_pagina == nro_pagina) {
-            // Actualizar último acceso para LRU
-            temporal_stop(tlb->entradas[i].ultimo_acceso);
-            temporal_resume(tlb->entradas[i].ultimo_acceso);
+    t_list_iterator* iterator = list_iterator_create(tlb->entradas);
+
+    while(list_iterator_has_next(tlb->entradas)){
+        t_entrada_tlb* entrada = list_iterator_next(iterator);
+    
+        if (entrada->pid == pid && entrada.nro_pagina == nro_pagina) {
+            tlb_actualizar_uso(tlb, nro_pagina);
+
             log_info ("PID: %d - TLB HIT - Pagina: %d\n", pid, nro_pagina);
-            return &tlb->entradas[i];
+            return entrada; // TLB Hit
         }
     }
+    list_iterator_destroy(iterator);
+
     log_info ("PID: %d - TLB MISS - Pagina: %d\n", pid, nro_pagina);
     return NULL; // TLB miss
+
 }
+
 
 void tlb_actualizar_entrada(t_tlb* tlb, int pid, int nro_pagina, int marco, bool es_nueva) {
     // entrada_tlb_t* entrada = tlb_obtener_entrada(tlb, pid, nro_pagina);
@@ -78,32 +74,50 @@ void tlb_actualizar_entrada(t_tlb* tlb, int pid, int nro_pagina, int marco, bool
 // ---- Algoritmos de reemplazo ----
 
 t_entrada_tlb* tlb_seleccionar_victima_fifo(t_tlb* tlb) {
-    t_entrada_tlb* victima = &tlb->entradas[0];
-    // uint64_t tiempo_mas_antiguo = victima->timestamp_insercion;
-    
-    // for (int i = 1; i < tlb->cantidad; i++) {
-    //     if (tlb->entradas[i].timestamp_insercion < tiempo_mas_antiguo) {
-    //         victima = &tlb->entradas[i];
-    //         tiempo_mas_antiguo = victima->timestamp_insercion;
-    //     }
-    // }
-    // temporal_stop(victima->ultimo_acceso); // Detener cronómetro de la víctima
-    return victima;
+    t_list_iterator* iterator = list_iterator_create(tlb->entradas);
+
+    while(list_iterator_has_next(tlb->entradas)){
+        t_entrada_tlb* victima = list_iterator_next(iterator);
+        list_iterator_destroy(iterator);    
+        return victima;
+    }
+
+    return NULL;
 }
 
 t_entrada_tlb* tlb_seleccionar_victima_lru(t_tlb* tlb) {
-    t_entrada_tlb* victima = &tlb->entradas[0];
-    int64_t tiempo_mas_antiguo = temporal_gettime(victima->ultimo_acceso);
-    
-    for (int i = 1; i < tlb->cantidad; i++) {
-        int64_t tiempo_actual = temporal_gettime(tlb->entradas[i].ultimo_acceso);
+    t_entrada_tlb* victima = NULL;
+    int64_t tiempo_mas_antiguo = victima->ultimo_acceso;
+
+    t_list_iterator* iterator = list_iterator_create(tlb->entradas);
+
+    while(list_iterator_has_next(tlb->entradas)){
+        t_entrada_tlb* entrada = list_iterator_next(iterator);
+
+        int64_t tiempo_actual = entrada->ultimo_acceso;
+
         if (tiempo_actual < tiempo_mas_antiguo) {
-            victima = &tlb->entradas[i];
+            victima = entrada;
             tiempo_mas_antiguo = tiempo_actual;
         }
     }
-    temporal_stop(victima->ultimo_acceso);
+    list_iterator_destroy(iterator);    
     return victima;
+}
+
+// Para cuando encuentro la trauduccion en la tlb, o cuando tengo que agregar una entrada
+void tlb_actualizar_uso(t_tlb* tlb, int nro_pagina){
+    t_list_iterator* iterator = list_iterator_create(tlb->entradas);
+
+    while(list_iterator_has_next(tlb->entradas)){
+        t_entrada_tlb* entrada = list_iterator_next(iterator);
+    
+        if (entrada.nro_pagina == nro_pagina) {
+            tlb_actualizar_uso(tlb, nro_pagina);
+            entrada->ultimo_acceso = get_timestamp_ms();
+        }
+    }
+    list_iterator_destroy(iterator);
 }
 
 
@@ -118,4 +132,11 @@ void tlb_eliminar_entradas_por_pid(t_tlb* tlb, int pid) {
             i--; // Revisar la nueva entrada en esta posición
         }
     }
+}
+
+
+uint64_t get_timestamp_ms() {
+    struct timeval tv;
+    gettimeofday(&tv, NULL);
+    return (uint64_t)(tv.tv_sec) * 1000 + (tv.tv_usec / 1000);
 }
