@@ -12,13 +12,12 @@ typedef struct entrada_cache {
     int nro_pagina;
     uint8_t bit_uso;
     uint8_t bit_modificado;
-    void* contenido;          // Ahora almacena el contenido de la página
-    size_t tam_pagina;        // Nuevo campo: tamaño de la página
-    struct t_entrada_cache* siguiente;
+    void* contenido;          
+    size_t tam_pagina;
 } t_entrada_cache;
 
 typedef struct {
-    t_entrada_cache* cabeza;
+    t_list* entradas;
     int capacidad;
     int cantidad;
 } t_cache;

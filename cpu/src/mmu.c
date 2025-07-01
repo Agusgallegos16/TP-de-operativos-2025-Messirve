@@ -145,8 +145,15 @@ void* buscar_en_cache(t_cache* cache, int pid, int nro_pagina, size_t desplazami
     return NULL;
 }
 
-int buscar_en_tlb (tlb_t* tlb, int pid, int nro_pagina, t_log* logger){
-    t_entrada_tlb* entrada = tlb_obtener_entrada (tlb, pid,  nro_pagina, logger);
-    int direccion = entrada->marco;
+int obtener_dato (tlb_t* tlb, int pid, int nro_pagina, t_log* logger){
+    int marco = tlb_obtener_entrada (tlb, pid,  nro_pagina, logger);
+    
+    if(marco < 0){
+        // traducir direccion
+
+    }
+    
+    //hago el pedido a memoria
+
     return direccion;
 }

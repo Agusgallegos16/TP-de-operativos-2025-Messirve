@@ -2,25 +2,63 @@
 
 t_config_cpu* config_cpu = NULL;
 
+// ----- Inicializacion / Destruccion -----
 
 void cache_inicializar(t_cache* cache, int capacidad) {
-    cache->cabeza = NULL;
+    cache->entradas = list_create();
     cache->capacidad = capacidad;
     cache->cantidad = 0;
 }
 
 void cache_destruir(t_cache* cache) {
-    if (cache->cabeza == NULL) return;
-    
-    t_entrada_cache* actual = cache->cabeza;
-    do {
-        t_entrada_cache* siguiente = actual->siguiente;
-        free(actual->contenido); // Liberar el contenido de la página
-        free(actual);
-        actual = siguiente;
-    } while (actual != cache->cabeza);
+    if (cache == NULL) return;
+    list_destroy_and_destroy_elements(cache->entradas, (void(*)(void*))entrada_cache_destruir);
+    free(cache);
 }
 
+void entrada_cache_destruir(t_entrada_cache* entrada) {
+    if (entrada == NULL) return;
+
+    // Liberar el contenido de la página si existe
+    if (entrada->contenido != NULL) {
+        free(entrada->contenido);
+    }
+    free(entrada);
+}
+
+
+// ----- Operaciones Basicas -----
+
+void cache_actualizar_uso(t_cache* cache, int nro_pagina) {
+    t_list_iterator* iter = list_iterator_create(cache->entradas);
+    
+    while(list_iterator_has_next(iter)) {
+        t_entrada_cache* entrada = list_iterator_next(iter);
+        
+        if (entrada->nro_pagina == nro_pagina) {
+            entrada->bit_uso = 1;
+            break;
+        }
+    }
+    list_iterator_destroy(iter);
+}
+
+void cache_actualizar_modificado(t_cache* cache, int nro_pagina) {
+    t_list_iterator* iter = list_iterator_create(cache->entradas);
+    
+    while(list_iterator_has_next(iter)) {
+        t_entrada_cache* entrada = list_iterator_next(iter);
+        
+        if (entrada->nro_pagina == nro_pagina) {
+            entrada->bit_modificado = 1;
+            break;
+        }
+    }
+    list_iterator_destroy(iter);
+}
+
+
+//SEGUIR REVISANDO
 t_entrada_cache* cache_obtener_entrada(t_cache* cache, int pid, int nro_pagina) {
     if (cache->cabeza == NULL) return NULL; // Caché vacía
 
