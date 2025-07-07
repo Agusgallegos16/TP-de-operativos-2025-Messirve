@@ -29,5 +29,6 @@ void cargar_configuracion(t_config* config);
 void reservar_memoria_principal();
 void liberar_memoria_principal();
 t_proceso_memoria* crear_proceso (uint32_t pid, int tamanio);
+void destruir_proceso(t_proceso_memoria* proceso);
 
 #endif

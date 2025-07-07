@@ -10,6 +10,7 @@ bool hay_frames_suficientes(uint32_t paginas_necesarias);
 void liberar_frame(int i);
 int obtener_frame_libre();
 t_tabla* crear_tabla (uint32_t nivel);
+void destruir_tabla(t_tabla* tabla, uint32_t nivel);
 
 
 #endif

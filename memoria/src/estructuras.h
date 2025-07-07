@@ -22,6 +22,7 @@ typedef struct {
     uint32_t lecturas;
     uint32_t escrituras;
 } t_metricas_memoria;
+
 typedef struct {
     uint32_t pid;
     uint32_t tamanio;

@@ -12,7 +12,7 @@ void inicializar_frames() {
         exit(EXIT_FAILURE);
     }
     
-    log_info(logger, "Se crearon %d frames de %d bytes cada uno\n", cantidad_frames, config_memoria.tam_pagina);
+    log_info(logger, "## Memoria Principal dividida en %d frames de %d bytes cada uno", cantidad_frames, config_memoria.tam_pagina);
 }
 
 bool hay_frames_suficientes(uint32_t paginas_necesarias){
@@ -56,4 +56,34 @@ t_tabla* crear_tabla(uint32_t nivel){
     }
 
     return tabla;
+}
+
+// destruye (libera memoria) la tabla del nivel indicado y todos sus niveles asociados
+void destruir_tabla(t_tabla* tabla, uint32_t nivel){ 
+
+    if (nivel == config_memoria.cantidad_niveles){
+        for (int i = 0; i<config_memoria.entradas_por_tabla; i++){
+
+            if(tabla->entradas[i].validez == true){
+                liberar_frame(tabla->entradas[i].frame);                   // Falta liberar SWAP?
+            }
+            
+        }
+
+        free(tabla->entradas);
+    }
+
+    if (nivel < config_memoria.cantidad_niveles){
+
+        for (int i=0; i < config_memoria.entradas_por_tabla; i++){
+
+            if (tabla->subtablas[i] != NULL){
+                destruir_tabla(tabla->subtablas[i], nivel + 1);
+            }
+        }
+
+        free(tabla->subtablas);
+    }
+
+    free(tabla);
 }

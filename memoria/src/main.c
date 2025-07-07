@@ -21,10 +21,10 @@ int main(int argc, char* argv[]) {
     int servidor_memoria = iniciar_servidor(config_memoria.puerto_escucha);
 
     if (servidor_memoria == -1) {
-        log_error(logger, "Memoria no pudo iniciar el servidor. Abortando...");
+        log_error(logger, "## Memoria no pudo iniciar el servidor. Abortando...");
     }
     else{
-        log_info(logger, "Memoria esperando conexion...");
+        log_info(logger, "## Memoria esperando conexion...");
     }
     
     esperar_atender_cliente_hilos(servidor_memoria, logger, "Memoria");
@@ -36,7 +36,9 @@ int main(int argc, char* argv[]) {
     close(servidor_memoria);
 
     config_destroy(config);
-    liberar_memoria_principal();
+    //destruir procesos faltantes?
+    free(bitmap_frames);
+    liberar_memoria_principal(); 
     log_destroy(logger);
     
     return 0;
