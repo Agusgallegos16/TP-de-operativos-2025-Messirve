@@ -19,7 +19,7 @@ typedef struct {
     uint32_t pid;
     uint32_t tamanio;
     uint32_t paginas_necesarias;
-    t_list* tablas_nivel_1;
+    t_tabla* tabla_nivel_1;
     t_metricas_memoria* metricas;
 } t_proceso_memoria;
 
