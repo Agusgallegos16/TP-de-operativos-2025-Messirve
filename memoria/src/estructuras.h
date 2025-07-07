@@ -1,6 +1,6 @@
 #ifndef ESTRUCTURAS_H
 #define ESTRUCTURAS_H
-#include "memoria_utils.h"
+
 
 typedef struct {
     uint32_t frame;
@@ -11,19 +11,8 @@ typedef struct {
 // entradas y array de punteros a tablas de paginas, por cada entrada, si es valido y NO es el ultimo nivel, se puede poner subtablas[frame] y lleva a esa tabla
 typedef struct t_tabla{
     t_entrada* entradas;        
-    struct t_tabla** tabla; 
+    struct t_tabla** subtablas; 
 } t_tabla;
-
-
-typedef struct {
-    uint32_t pid;
-    uint32_t tamanio;
-    uint32_t paginas_necesarias;
-    t_tabla* tabla_nivel_1;
-    t_metricas_memoria* metricas;
-} t_proceso_memoria;
-
-
 
 typedef struct {
     uint32_t accesos_tablas;
@@ -33,7 +22,13 @@ typedef struct {
     uint32_t lecturas;
     uint32_t escrituras;
 } t_metricas_memoria;
-
+typedef struct {
+    uint32_t pid;
+    uint32_t tamanio;
+    uint32_t paginas_necesarias;
+    t_tabla* tabla_nivel_1;
+    t_metricas_memoria* metricas;
+} t_proceso_memoria;
 
 
 #endif

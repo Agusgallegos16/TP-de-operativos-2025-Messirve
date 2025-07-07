@@ -2,8 +2,10 @@
 #define MEMORIA_UTILS_H
 
 #include <commons/config.h>
+#include <utils/common-utils.h>
 #include <math.h>
 #include <stdlib.h>
+#include "main.h"
 #include "estructuras.h"
 
 typedef struct {
@@ -26,9 +28,6 @@ extern t_memoria_config config_memoria;
 void cargar_configuracion(t_config* config);
 void reservar_memoria_principal();
 void liberar_memoria_principal();
-void inicializar_frames();
-void liberar_frame(int i);
-int obtener_frame_libre();
-t_tabla* crear_tabla(uint32_t nivel);
+t_proceso_memoria* crear_proceso (uint32_t pid, int tamanio);
 
 #endif

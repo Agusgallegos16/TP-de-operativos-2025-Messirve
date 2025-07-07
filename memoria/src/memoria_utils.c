@@ -1,5 +1,5 @@
 #include "memoria_utils.h"
-#include <utils/common-utils.h>
+
 
 
 t_memoria_config config_memoria;
@@ -39,58 +39,46 @@ void liberar_memoria_principal() {
     }
 }
 
+t_proceso_memoria* crear_proceso (uint32_t pid, int tamanio){ //sincronizar desde esta funcion hasta guardar en memoria el proceso porque usa hay_frames_suficientes y luego lo carga en memoria
 
-//divide toda la memoria principal en frames de tam_pagina cada uno.
-void inicializar_frames() {
-    cantidad_frames = config_memoria.tam_memoria / config_memoria.tam_pagina;
-    bitmap_frames = calloc(cantidad_frames, sizeof(bool));  // uso calloc para que se inicialice todo en 0, si bitmap_frames[numero_frame]==false ese frame esta libre
-    
-    if (!bitmap_frames) {
-        perror("No se pudo reservar bitmap de frames");
-        exit(EXIT_FAILURE);
+    t_proceso_memoria* proceso = malloc(sizeof(t_proceso_memoria));
+    proceso->pid = pid;
+    proceso->tamanio = tamanio;
+    proceso->paginas_necesarias = (uint32_t) ceil((double)tamanio / config_memoria.tam_pagina);
+    proceso->metricas = calloc(1, sizeof(t_metricas_memoria));
+
+    t_tabla* tabla_raiz = crear_tabla(1);
+    proceso->tabla_nivel_1 = tabla_raiz;
+
+    if (!hay_frames_suficientes(proceso->paginas_necesarias)) {
+            // MEMORIA INSUFICIENTE, RECHAZO LA PETICION
+            log_error(logger, "PID: %d - Error: No hay suficiente espacio en memoria", pid); // kernel debe gestionar?
+            return NULL;
     }
-    
-    printf("Se crearon %d frames de %d bytes cada uno\n", cantidad_frames, config_memoria.tam_pagina);
-}
 
+    for (int i = 0; i < proceso->paginas_necesarias; i++) {
+        
+        int frame_libre = obtener_frame_libre();
+        // Buscar entrada correspondiente en jerarquía
+        t_tabla* actual = tabla_raiz;
+        int pagina = i;
 
-void liberar_frame(int i) {
-    if (i >= 0 && i < cantidad_frames) {
-        bitmap_frames[i] = false; // lo marca como libre para que pueda ser sobreescrito
-    }
-}
-
-// devuelve el primer frame libre que encuentra
-int obtener_frame_libre() {
-    for (int i = 0; i < cantidad_frames; i++) {
-        if (!bitmap_frames[i]) {
-            bitmap_frames[i] = true;
-            return i;
+        for (int nivel = 1; nivel < config_memoria.cantidad_niveles; nivel++) {
+            int idx = (pagina / (int)pow(config_memoria.entradas_por_tabla, config_memoria.cantidad_niveles - nivel)) % config_memoria.entradas_por_tabla;
+            actual = actual->subtablas[idx];
         }
-    }
-    return -1; // No hay marcos disponibles
-}
 
-// devuelve un puntero una tabla (t_tabla) que, si no es la ultima, a su vez tiene una  puntero a punteros t_tabla
-t_tabla* crear_tabla (uint32_t nivel){
-    t_tabla* tabla = malloc(sizeof(t_tabla));
-
-    if (nivel < config_memoria.cantidad_niveles) {
-        tabla->entradas = NULL; // no se usa si es primera tabla o intermedia
-        tabla->subtablas = calloc(config_memoria.entradas_por_tabla, sizeof(tabla_t*));
-
-        for (int i = 0; i < config_memoria.entradas_por_tabla; i++) {
-            tabla->subtablas[i] = crear_tabla(nivel + 1);
-        }
-    } else {
-        tabla->subtablas = NULL; // no se usa si es la ultima tabla
-        tabla->entradas = calloc(config_memoria.entradas_por_tabla, sizeof(entrada_t));
+        // Último nivel
+        int entrada_final = pagina % config_memoria.entradas_por_tabla;
+        actual->entradas[entrada_final].frame = frame_libre;
+        actual->entradas[entrada_final].validez = true;
+        frames_libres--;
     }
 
-    return tabla;
+    log_info(logger, "PID: %d - Proceso Creado - Tamaño: %d", pid, tamanio);
+
+    return proceso;
 }
-
-
 
 
 

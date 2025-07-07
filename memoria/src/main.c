@@ -1,7 +1,9 @@
 #include "main.h"
 
-
-t_log* logger;
+t_log* logger = NULL;
+uint32_t cantidad_frames;
+uint32_t frames_libres;
+bool* bitmap_frames = NULL;
 
 int main(int argc, char* argv[]) {
 
@@ -27,6 +29,7 @@ int main(int argc, char* argv[]) {
     
     esperar_atender_cliente_hilos(servidor_memoria, logger, "Memoria");
     //falta manejo de paquetes segun header en atender_cliente (dentro de esperar_atender_cliente_hilos)
+    //falta sincronizacion
 
 
     //cerrar servidor
