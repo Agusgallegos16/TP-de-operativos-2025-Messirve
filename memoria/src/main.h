@@ -5,7 +5,8 @@
 //extern: avisa que la variable se encuentra en otro .c
 extern t_log* logger ;
 
-t_bitarray* bitmap_marcos; // 1 = ocupado, 0 = libre
+uint32_t cantidad_frames;
+bool* bitmap_frames = NULL; // 1 = ocupado, 0 = libre
 
 
 #endif

@@ -11,6 +11,7 @@ int main(int argc, char* argv[]) {
     logger = iniciar_logger(config, "memoria.log", "memoria");
 
     reservar_memoria_principal();
+    inicializar_frames();
 
 
 // ======= conexion MEMORIA(servidor) - KERNEL(cliente) - CPU(cliente) =========
