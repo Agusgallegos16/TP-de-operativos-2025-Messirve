@@ -26,16 +26,16 @@ void* atender_conexion_cpu(void* arg){
             case HEADER_instruccion_INIT_PROC: {
                 t_syscall_init_proc datos;
                 buffer_read(buffer, &datos, sizeof(t_syscall_init_proc));
-                manejar_init_proc(datos->path, datos->tamanio, pcb->pid);
+                manejar_init_proc(datos.path, datos.tamanio, pcb->pid);
                 break;
             }
             case HEADER_instruccion_EXIT: {
-                manejar_syscall_exit(planificador, io_manager, pcb)
+                manejar_syscall_exit(planificador, io_manager, pcb);
             }
             case HEADER_instruccion_IO: {
                 t_syscall_io datos;
                 buffer_read(buffer, &datos, sizeof(t_syscall_io));
-                manejar_IO(planificador, pcb, datos->nombre_dispositivo, datos->tiempo_bloqueo);
+                manejar_IO(planificador, pcb, datos.nombre_dispositivo, datos.tiempo_bloqueo);
                 break;
             }
             default:

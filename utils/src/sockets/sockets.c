@@ -39,7 +39,6 @@ void* atender_cliente(void* args_void) {
     t_handshake handshake_recibido;
     recv(socket_cliente, &handshake_recibido, sizeof(t_handshake), MSG_WAITALL);
 
-    //hay q agregar algo para saber quien se conecto
     char* cliente_nombre;
 
     if (handshake_recibido == HANDSHAKE_kernel)
@@ -55,8 +54,7 @@ void* atender_cliente(void* args_void) {
     else
         cliente_nombre = "Desconocido";
     
-
-    log_info(logger, "Se conectó el cliente: %s", cliente_nombre);
+    log_info(logger, "## %s Conectado - FD del socket: %d", cliente_nombre, socket_cliente);
 
     t_handshake respuesta = HANDSHAKE_OK_CONTINUE;
     send(socket_cliente, &respuesta, sizeof(t_handshake), 0);
