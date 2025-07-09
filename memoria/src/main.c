@@ -1,19 +1,19 @@
 #include "main.h"
 
-t_log* logger = NULL;
-uint32_t cantidad_frames;
-uint32_t frames_libres;
-bool* bitmap_frames = NULL;
+t_log* logger_memoria = NULL;
+pthread_mutex_t mutex_memoria;
 
 int main(int argc, char* argv[]) {
 
     t_config* config = iniciar_config("memoria.config");
     cargar_configuracion(config);
 
-    logger = iniciar_logger(config, "memoria.log", "memoria");
+    logger_memoria = iniciar_logger(config, "memoria.log", "memoria");
 
     reservar_memoria_principal();
     inicializar_frames();
+    inicializar_sincronizacion();
+
 
 
 // ======= conexion MEMORIA(servidor) - KERNEL(cliente) - CPU(cliente) =========
@@ -21,13 +21,13 @@ int main(int argc, char* argv[]) {
     int servidor_memoria = iniciar_servidor(config_memoria.puerto_escucha);
 
     if (servidor_memoria == -1) {
-        log_error(logger, "## Memoria no pudo iniciar el servidor. Abortando...");
+        log_error(logger_memoria, "## Memoria no pudo iniciar el servidor. Abortando...");
     }
     else{
-        log_info(logger, "## Memoria esperando conexion...");
+        log_info(logger_memoria, "## Memoria esperando conexion...");
     }
     
-    esperar_atender_cliente_hilos(servidor_memoria, logger, "Memoria");
+    esperar_atender_cliente_hilos(servidor_memoria, logger_memoria, "Memoria");
     //falta manejo de paquetes segun header en atender_cliente (dentro de esperar_atender_cliente_hilos)
     //falta sincronizacion
 
@@ -37,9 +37,9 @@ int main(int argc, char* argv[]) {
 
     config_destroy(config);
     //destruir procesos faltantes?
-    free(bitmap_frames);
-    liberar_memoria_principal(); 
-    log_destroy(logger);
+    liberar_memoria_principal_y_bitmap_frames(); //libera el malloc de memoria y el bitmap_frames
+    destruir_sincronizacion();
+    log_destroy(logger_memoria);
     
     return 0;
 }

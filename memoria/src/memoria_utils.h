@@ -27,8 +27,11 @@ extern t_memoria_config config_memoria;
 
 void cargar_configuracion(t_config* config);
 void reservar_memoria_principal();
-void liberar_memoria_principal();
-t_proceso_memoria* crear_proceso (uint32_t pid, int tamanio);
-void destruir_proceso(t_proceso_memoria* proceso);
+void liberar_memoria_principal_y_bitmap_frames();
+void inicializar_sincronizacion(void);
+void destruir_sincronizacion(void);
+uint8_t leer_memoria(t_proceso_memoria* proceso, uint32_t marco, uint32_t offset);
+void escribir_memoria(t_proceso_memoria* proceso, uint32_t direccion_logica, uint8_t valor);
+unsigned long long potencia(unsigned base, unsigned exp);
 
 #endif

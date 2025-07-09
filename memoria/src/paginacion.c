@@ -1,18 +1,26 @@
 #include "paginacion.h"
 
+uint32_t cantidad_frames;
+uint32_t frames_libres;
+t_bitarray* bitmap_frames = NULL;
+char* bitmap_memoria;
+
 
 //divide toda la memoria principal en frames de tam_pagina cada uno.
 void inicializar_frames() {
     cantidad_frames = config_memoria.tam_memoria / config_memoria.tam_pagina;
-    bitmap_frames = calloc(cantidad_frames, sizeof(bool));  // uso calloc para que se inicialice todo en 0, FALTA FREE
     frames_libres = cantidad_frames;
+    size_t bytes_necesarios = (cantidad_frames + 7) / 8;
     
-    if (!bitmap_frames) {
-        perror("No se pudo reservar bitmap de frames");
+    bitmap_memoria = calloc(bytes_necesarios, sizeof(char));
+    if (!bitmap_memoria) {
+        log_error(logger_memoria, "## ERROR: No se pudo reservar memoria para el bitmap");
         exit(EXIT_FAILURE);
     }
     
-    log_info(logger, "## Memoria Principal dividida en %d frames de %d bytes cada uno", cantidad_frames, config_memoria.tam_pagina);
+    bitmap_frames = bitarray_create_with_mode(bitmap_memoria, bytes_necesarios, LSB_FIRST);
+
+    log_info(logger_memoria, "## Memoria Principal dividida en %d frames de %d bytes cada uno", cantidad_frames, config_memoria.tam_pagina);
 }
 
 bool hay_frames_suficientes(uint32_t paginas_necesarias){
@@ -21,69 +29,205 @@ bool hay_frames_suficientes(uint32_t paginas_necesarias){
 }
 
 
-void liberar_frame(int i) {
-    if (i >= 0 && i < cantidad_frames) {
-        bitmap_frames[i] = false; // lo marca como libre para que pueda ser sobreescrito
+void liberar_frame(int frame) {
+    if (frame >= 0 && frame < cantidad_frames) {
+        bitarray_clean_bit(bitmap_frames, frame); // lo marca como libre para que pueda ser sobreescrito, no libera su espacio en memoria
         frames_libres++;
     }
 }
 
-// devuelve el primer frame libre que encuentra
-int obtener_frame_libre() {
+// devuelve el primer frame libre que encuentra, NO DISMINUYE FRAMES LIBRES
+static int obtener_frame_libre() {
     for (int i = 0; i < cantidad_frames; i++) {
-        if (!bitmap_frames[i]) {
-            bitmap_frames[i] = true;
+        if (bitarray_test_bit(bitmap_frames, i) ==  false) { 
+            
             return i;
         }
     }
     return -1; // No hay marcos disponibles
 }
 
-// devuelve un puntero una tabla (t_tabla) que, si no es la ultima, a su vez tiene una  puntero a punteros t_tabla
-t_tabla* crear_tabla(uint32_t nivel){
-    t_tabla* tabla = malloc(sizeof(t_tabla));   // FALTA FREE
+t_tabla* crear_tabla_vacia(){
 
-    if (nivel < config_memoria.cantidad_niveles) {
-        tabla->entradas = NULL; // no se usa si es primera tabla o intermedia
-        tabla->subtablas = calloc(config_memoria.entradas_por_tabla, sizeof(t_tabla*)); // FALTA FREE
-
-        for (int i = 0; i < config_memoria.entradas_por_tabla; i++) {
-            tabla->subtablas[i] = crear_tabla(nivel + 1);
-        }
-    } else {
-        tabla->subtablas = NULL; // no se usa si es la ultima tabla
-        tabla->entradas = calloc(config_memoria.entradas_por_tabla, sizeof(t_entrada)); // FALTA FREE
-    }
-
+    t_tabla* tabla = calloc(1, sizeof(t_tabla)); //entradas y subtablas = NULL
     return tabla;
+
 }
 
-// destruye (libera memoria) la tabla del nivel indicado y todos sus niveles asociados
-void destruir_tabla(t_tabla* tabla, uint32_t nivel){ 
+// devuelve la tabla en la que se encuentra la pagina indicada, de no existir, la crea. Al crear la tabla necesaria, crea todos los punteros a las demas subtablas pero apuntan a NULL, ademas, crea los punteros a entradas en la ultima tabla
+t_tabla* descubrir_tabla(t_tabla* raiz, uint32_t pagina){
 
-    if (nivel == config_memoria.cantidad_niveles){
-        for (int i = 0; i<config_memoria.entradas_por_tabla; i++){
+    t_tabla* actual = raiz;
+    for(int nivel=1; nivel< config_memoria.cantidad_niveles; nivel++){
 
-            if(tabla->entradas[i].validez == true){
-                liberar_frame(tabla->entradas[i].frame);                   // Falta liberar SWAP?
-            }
-            
+        int idx = (pagina / potencia(config_memoria.entradas_por_tabla, config_memoria.cantidad_niveles - nivel)) % config_memoria.entradas_por_tabla;
+
+        if(actual->subtablas == NULL){
+            actual->subtablas = calloc(config_memoria.entradas_por_tabla, sizeof(t_tabla*));
         }
 
-        free(tabla->entradas);
+        if(actual->subtablas[idx] == NULL){
+
+            actual->subtablas[idx] = crear_tabla_vacia();
+            actual = actual->subtablas[idx];
+            
+
+        }
+        else{
+            actual = actual->subtablas[idx];
+        }
+
+    }
+
+    if(actual->entradas == NULL){
+
+        actual->entradas = calloc(config_memoria.entradas_por_tabla, sizeof(t_entrada));
+    }
+
+    return actual;
+}
+
+// asigna el frame indicado a la pagina indicada, dando tambien la tabla en la que se encuentra, tambien reserva memoria para las entradas en caso de que sean NULL
+static void asignar_frame_a_pagina(t_tabla* tabla, uint32_t pagina, uint32_t frame){ // SI SE USA HAY QUE USAR MUTEX
+
+    uint32_t entrada = pagina % config_memoria.entradas_por_tabla;
+    tabla->entradas[entrada].frame = frame;
+    tabla->entradas[entrada].validez = true;
+
+    bitarray_set_bit(bitmap_frames, frame);     // marca el frame como ocupado y resta a frames libres
+    frames_libres--;                            // no condicion de carrera si solo se usa en crear_proceso
+}
+
+
+// destruye (libera memoria) la tabla del nivel indicado y todos sus niveles asociados asi como los datos en los frames asignados a sus paginas
+void destruir_tabla(t_tabla* tabla, uint32_t nivel){ 
+
+    if (tabla == NULL) return;
+
+    if (nivel == config_memoria.cantidad_niveles){
+        if (tabla->entradas != NULL){
+
+            for (int i = 0; i<config_memoria.entradas_por_tabla; i++){
+
+                if(tabla->entradas[i].validez == true){     // entradas[i].validez nunca va a ser null porque la inicializo siempre con calloc (0 (false)) 
+
+                    liberar_frame(tabla->entradas[i].frame);   
+
+                }             
+
+            }
+
+            free(tabla->entradas);
+        }
+        
     }
 
     if (nivel < config_memoria.cantidad_niveles){
+        
+        if(tabla->subtablas != NULL){
+            for (int i=0; i < config_memoria.entradas_por_tabla; i++){
 
-        for (int i=0; i < config_memoria.entradas_por_tabla; i++){
-
-            if (tabla->subtablas[i] != NULL){
-                destruir_tabla(tabla->subtablas[i], nivel + 1);
+                if (tabla->subtablas[i] != NULL){
+                    destruir_tabla(tabla->subtablas[i], nivel + 1);
+                }
+            
             }
+
+            free(tabla->subtablas);
         }
 
-        free(tabla->subtablas);
+        
     }
 
     free(tabla);
 }
+
+// crea un t_proceso_memoria* donde segun el tamanio indicado, se le asigna un frame de memoria a cada pagina del proceso, el bitmap del frame cambia a 0, no sube datos a memoria, solo asigna frames a las paginas
+static t_proceso_memoria* crear_proceso (uint32_t pid, int tamanio){ //NO USAR ESTA FUNCION, USAR crear_proceso_mutex, por eso le puse static
+
+    int paginas_necesarias = (uint32_t) ceil((double)tamanio / config_memoria.tam_pagina);
+    unsigned long long cantidad_maxima_de_paginas = potencia(config_memoria.entradas_por_tabla, config_memoria.cantidad_niveles);
+
+    if (paginas_necesarias > cantidad_maxima_de_paginas){
+        // Paginas del proceso exceden la cantidad maxima de paginas, rechazo la peticion
+        log_error(logger_memoria, "PID: %d - Error: Creación de proceso rechazada, el proceso requiere %d páginas, pero el máximo permitido según el esquema de paginación es de %llu páginas por proceso", 
+        pid, paginas_necesarias, cantidad_maxima_de_paginas); // kernel debe gestionar?
+
+        return NULL;
+    }
+
+    if (!hay_frames_suficientes(paginas_necesarias)){ 
+        // Memoria insuficiente, rechazo la peticion
+        log_error(logger_memoria, "PID: %d - Error: Creación de proceso rechazada, no hay suficiente espacio en memoria para la creación de este proceso", pid); // kernel debe gestionar?
+        return NULL;
+    }
+
+    t_proceso_memoria* proceso = malloc(sizeof(t_proceso_memoria));
+    proceso->pid = pid;
+    proceso->tamanio = tamanio;
+    proceso->paginas_necesarias = paginas_necesarias;
+    proceso->metricas = calloc(1, sizeof(t_metricas_memoria));      // inicializa todas las metricas en 0
+
+    t_tabla* raiz = crear_tabla_vacia();
+    proceso->tabla_raiz = raiz;
+
+    for (int i = 0; i < proceso->paginas_necesarias; i++) {
+        
+        int frame_libre = obtener_frame_libre(); 
+        
+        
+        int pagina = i;
+
+        t_tabla* tabla = descubrir_tabla(raiz, pagina);
+        asignar_frame_a_pagina(tabla, pagina, frame_libre);
+    }
+
+    
+    log_info(logger_memoria, "## PID: %d - Proceso Creado - Tamaño: %d", pid, tamanio);
+
+    return proceso;
+}
+
+// crear_proceso pero seguro de que no haya condicion de carrera
+t_proceso_memoria* crear_proceso_mutex(uint32_t pid, int tamanio){
+
+    pthread_mutex_lock(&mutex_memoria);
+    t_proceso_memoria* proceso = crear_proceso(pid, tamanio);
+    pthread_mutex_unlock(&mutex_memoria);
+    return proceso;
+}
+
+
+// libera toda la memoria asignada a un proceso, incluyendo su tabla de paginas y sus frames fisicos en memoria
+void destruir_proceso(t_proceso_memoria* proceso){
+
+    if(!proceso) return;
+
+    destruir_tabla(proceso->tabla_raiz, 1);
+    uint32_t pid = proceso->pid;
+    uint32_t accesos_tablas = proceso->metricas->accesos_tablas;
+    uint32_t instrucciones_solicitadas = proceso->metricas->instrucciones_solicitadas;
+    uint32_t bajadas_a_swap = proceso->metricas->bajadas_a_swap;
+    uint32_t subidas_a_memoria = proceso->metricas->subidas_a_memoria;
+    uint32_t lecturas = proceso->metricas->lecturas;
+    uint32_t escrituras = proceso->metricas->escrituras;
+    free(proceso->metricas);
+    free(proceso);
+
+    // Falta liberar SWAP (marcar sus entradas como libres solamente)
+
+    log_info(logger_memoria, 
+    "## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.: %d; Esc.Mem.: %d",
+    pid, accesos_tablas, instrucciones_solicitadas, bajadas_a_swap, subidas_a_memoria, lecturas, escrituras 
+    );
+    
+}
+
+void liberar_bitmap_frames(){
+    bitarray_destroy(bitmap_frames);
+    free(bitmap_memoria);
+}
+
+// void restar_frames_libres(uint32_t cantidad){
+//     frames_libres = frames_libres - cantidad;
+// }
