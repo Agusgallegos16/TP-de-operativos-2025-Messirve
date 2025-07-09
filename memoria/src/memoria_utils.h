@@ -30,8 +30,8 @@ void reservar_memoria_principal();
 void liberar_memoria_principal_y_bitmap_frames();
 void inicializar_sincronizacion(void);
 void destruir_sincronizacion(void);
-uint8_t leer_memoria(t_proceso_memoria* proceso, uint32_t marco, uint32_t offset);
-void escribir_memoria(t_proceso_memoria* proceso, uint32_t direccion_logica, uint8_t valor);
+uint8_t* leer_memoria(uint32_t direccion_fisica, int cantidad_bytes);
+void escribir_memoria(uint32_t direccion_fisica, void* datos, int cantidad_bytes);
 unsigned long long potencia(unsigned base, unsigned exp);
 
 #endif

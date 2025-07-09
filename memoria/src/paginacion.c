@@ -54,7 +54,7 @@ t_tabla* crear_tabla_vacia(){
 
 }
 
-// devuelve la tabla en la que se encuentra la pagina indicada, de no existir, la crea. Al crear la tabla necesaria, crea todos los punteros a las demas subtablas pero apuntan a NULL, ademas, crea los punteros a entradas en la ultima tabla
+// devuelve la tabla en la que se encuentra la pagina indicada viajando de tabla en tabla desde la raiz, de no existir las crea. Al crear la tabla necesaria, crea todos los punteros a las demas subtablas pero apuntan a NULL, ademas, crea los punteros a entradas en la ultima tabla
 t_tabla* descubrir_tabla(t_tabla* raiz, uint32_t pagina){
 
     t_tabla* actual = raiz;

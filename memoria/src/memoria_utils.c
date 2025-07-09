@@ -54,16 +54,25 @@ void destruir_sincronizacion(void)
     pthread_mutex_destroy(&mutex_memoria);
 }
 
-uint8_t leer_memoria(t_proceso_memoria* proceso, uint32_t marco, uint32_t offset){
+uint8_t* leer_memoria(uint32_t direccion_fisica, int cantidad_bytes) { // Falta hacer free a lo que retorna, devuelve uint8_t* osea que se puede recorrer byte por byte por aritmetica de punteros
+    if (direccion_fisica + cantidad_bytes > config_memoria.tam_memoria) {
+        log_error(logger_memoria, "## ERROR: acceso fuera de los límites de memoria");
+        return NULL;
+    }
 
-
-    return 0;
+    void* buffer = malloc(cantidad_bytes);      
+    memcpy(buffer, memoria_principal + direccion_fisica, cantidad_bytes);
+    return buffer;
 }
 
-void escribir_memoria(t_proceso_memoria* proceso, uint32_t direccion_logica, uint8_t valor){
+void escribir_memoria(uint32_t direccion_fisica, void* datos, int cantidad_bytes) {
+    if (direccion_fisica + cantidad_bytes > config_memoria.tam_memoria) {
+        log_error(logger_memoria, "## ERROR: Acceso solicitado fuera de los límites de memoria, se rechaza la solicitud de escritura");
+        return;
+    }
 
-
-
+    memcpy(memoria_principal + direccion_fisica, datos, cantidad_bytes);
+    log_info(logger_memoria, "## Se escribieron %d bytes en memoria en la direccion %d", cantidad_bytes, direccion_fisica);
 }
 
 
