@@ -17,13 +17,13 @@ void inicializar_frames() {
     
     bitmap_memoria = calloc(bytes_necesarios, sizeof(char));
     if (!bitmap_memoria) {
-        log_error(logger_memoria, "## ERROR: No se pudo reservar memoria para el bitmap de memoria");
+        log_error(logger_memoria, "## No se pudo reservar memoria para el bitmap de memoria");
         exit(EXIT_FAILURE);
     }
     
     bitmap_frames = bitarray_create_with_mode(bitmap_memoria, bytes_necesarios, LSB_FIRST);
     if (!bitmap_frames) {
-        log_error(logger_memoria, "## ERROR: No se pudo crear el bitmap de memoria");
+        log_error(logger_memoria, "## No se pudo crear el bitmap de memoria");
         exit(EXIT_FAILURE);
     }
 
@@ -211,6 +211,31 @@ t_proceso_memoria* crear_proceso_mutex(uint32_t pid, int tamanio){
     return proceso;
 }
 
+// devuelve el frame asignado a esa pagina, -1 si no tiene frame asignado
+int devolver_frame_de_pagina(t_proceso_memoria proceso, uint32_t pagina){
+
+    t_tabla* tabla = descubrir_tabla(proceso.tabla_raiz, pagina);
+    if (tabla->entradas[pagina % config_memoria.entradas_por_tabla].validez){
+
+        return (int)(tabla->entradas[pagina % config_memoria.entradas_por_tabla].frame);
+
+    }else{
+        return -1;
+    }
+}
+
+int devolver_frame_de_pagina_y_sacar_validez(t_proceso_memoria proceso, uint32_t pagina){
+
+    t_tabla* tabla = descubrir_tabla(proceso.tabla_raiz, pagina);
+    if (tabla->entradas[pagina % config_memoria.entradas_por_tabla].validez){
+        tabla->entradas[pagina % config_memoria.entradas_por_tabla].validez = false;
+        return (int)(tabla->entradas[pagina % config_memoria.entradas_por_tabla].frame);
+
+    }else{
+        return -1;
+    }
+
+}
 
 // libera toda la memoria asignada a un proceso, incluyendo su tabla de paginas y sus frames fisicos en memoria
 void destruir_proceso(t_proceso_memoria* proceso){

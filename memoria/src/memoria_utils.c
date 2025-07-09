@@ -42,16 +42,18 @@ void liberar_memoria_principal_y_bitmap_frames() {
     }
 }
 
-// Inicializa los mutex: mutex_memoria
+// Inicializa los mutex: mutex_memoria, mutex_swap
 void inicializar_sincronizacion(void)
 {
     pthread_mutex_init(&mutex_memoria, NULL);
+    pthread_mutex_init(&mutex_swap, NULL);
 }
 
-// Destruye los mutex: mutex_memoria
+// Destruye los mutex: mutex_memoria, mutex_swap
 void destruir_sincronizacion(void)
 {
     pthread_mutex_destroy(&mutex_memoria);
+    pthread_mutex_destroy(&mutex_swap);
 }
 
 uint8_t* leer_memoria(uint32_t direccion_fisica, int cantidad_bytes) { // Falta hacer free a lo que retorna, devuelve uint8_t* osea que se puede recorrer byte por byte por aritmetica de punteros

@@ -5,6 +5,7 @@
 #include "main.h"
 #include "estructuras.h"
 
+
 void inicializar_frames();
 bool hay_frames_suficientes(uint32_t paginas_necesarias);
 void liberar_frame(int i);
@@ -12,6 +13,8 @@ t_tabla* crear_tabla_vacia();
 t_tabla* descubrir_tabla(t_tabla* raiz, uint32_t pagina);
 void destruir_tabla(t_tabla* tabla, uint32_t nivel);
 t_proceso_memoria* crear_proceso_mutex(uint32_t pid, int tamanio);
+int devolver_frame_de_pagina(t_proceso_memoria proceso, uint32_t pagina);
+int devolver_frame_de_pagina_y_sacar_validez(t_proceso_memoria proceso, uint32_t pagina);
 void liberar_bitmap_frames();
 void destruir_diccionario();
 // void restar_frames_libres(uint32_t cantidad);
