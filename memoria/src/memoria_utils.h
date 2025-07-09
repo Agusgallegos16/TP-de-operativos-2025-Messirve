@@ -4,6 +4,8 @@
 #include <commons/config.h>
 #include <utils/common-utils.h>
 #include <math.h>
+#include <stdio.h>
+#include <string.h>
 #include <stdlib.h>
 #include "main.h"
 #include "estructuras.h"

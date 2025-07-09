@@ -1,7 +1,6 @@
 #include "memoria_utils.h"
 
 
-
 t_memoria_config config_memoria;
 void* memoria_principal = NULL;
 
@@ -35,6 +34,7 @@ void reservar_memoria_principal() {
 
 
 void liberar_memoria_principal_y_bitmap_frames() {
+    destruir_diccionario();
     liberar_bitmap_frames();
     if (memoria_principal) {
         free(memoria_principal);

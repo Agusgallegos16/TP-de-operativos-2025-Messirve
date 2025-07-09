@@ -1,5 +1,6 @@
 #include "paginacion.h"
 
+t_dictionary* pid_diccionario;
 uint32_t cantidad_frames;
 uint32_t frames_libres;
 t_bitarray* bitmap_frames = NULL;
@@ -10,15 +11,21 @@ char* bitmap_memoria;
 void inicializar_frames() {
     cantidad_frames = config_memoria.tam_memoria / config_memoria.tam_pagina;
     frames_libres = cantidad_frames;
+    pid_diccionario = dictionary_create();	
+
     size_t bytes_necesarios = (cantidad_frames + 7) / 8;
     
     bitmap_memoria = calloc(bytes_necesarios, sizeof(char));
     if (!bitmap_memoria) {
-        log_error(logger_memoria, "## ERROR: No se pudo reservar memoria para el bitmap");
+        log_error(logger_memoria, "## ERROR: No se pudo reservar memoria para el bitmap de memoria");
         exit(EXIT_FAILURE);
     }
     
     bitmap_frames = bitarray_create_with_mode(bitmap_memoria, bytes_necesarios, LSB_FIRST);
+    if (!bitmap_frames) {
+        log_error(logger_memoria, "## ERROR: No se pudo crear el bitmap de memoria");
+        exit(EXIT_FAILURE);
+    }
 
     log_info(logger_memoria, "## Memoria Principal dividida en %d frames de %d bytes cada uno", cantidad_frames, config_memoria.tam_pagina);
 }
@@ -158,7 +165,7 @@ static t_proceso_memoria* crear_proceso (uint32_t pid, int tamanio){ //NO USAR E
 
     if (!hay_frames_suficientes(paginas_necesarias)){ 
         // Memoria insuficiente, rechazo la peticion
-        log_error(logger_memoria, "PID: %d - Error: Creación de proceso rechazada, no hay suficiente espacio en memoria para la creación de este proceso", pid); // kernel debe gestionar?
+        log_error(logger_memoria, "PID: %d - Creación de proceso rechazada, no hay suficiente espacio en memoria para la creación de este proceso", pid); // kernel debe gestionar?
         return NULL;
     }
 
@@ -174,6 +181,10 @@ static t_proceso_memoria* crear_proceso (uint32_t pid, int tamanio){ //NO USAR E
     for (int i = 0; i < proceso->paginas_necesarias; i++) {
         
         int frame_libre = obtener_frame_libre(); 
+        if (frame_libre == -1){
+            log_error(logger_memoria, "## PID: %d - No hay frame libre para cierta pagina del proceso", pid);
+            exit(EXIT_FAILURE); // exit failure porque se verifica si hay frames suficientes antes de empezar a asignarlos, por lo que hay un error de sincronizacion
+        }
         
         
         int pagina = i;
@@ -182,7 +193,10 @@ static t_proceso_memoria* crear_proceso (uint32_t pid, int tamanio){ //NO USAR E
         asignar_frame_a_pagina(tabla, pagina, frame_libre);
     }
 
-    
+    char* pid_key = string_itoa(pid);
+    dictionary_put(pid_diccionario, pid_key, proceso);
+    free(pid_key);
+
     log_info(logger_memoria, "## PID: %d - Proceso Creado - Tamaño: %d", pid, tamanio);
 
     return proceso;
@@ -226,6 +240,10 @@ void destruir_proceso(t_proceso_memoria* proceso){
 void liberar_bitmap_frames(){
     bitarray_destroy(bitmap_frames);
     free(bitmap_memoria);
+}
+
+void destruir_diccionario(){
+    dictionary_destroy(pid_diccionario);
 }
 
 // void restar_frames_libres(uint32_t cantidad){
