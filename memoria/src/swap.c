@@ -8,6 +8,9 @@ t_bitarray* bitmap_swap = NULL;
 char* bitmap_buffer;
 t_list* paginas_en_swap; 
 
+uint32_t pid_buscado;
+uint32_t pagina_buscada;
+
 void inicializar_swap() {
     
     // abre el archivo binario en modo escritura, lo crea si no existe, lo truca a vacio si existe
@@ -105,6 +108,7 @@ static void escribir_frame_en_swap(uint32_t frame, uint32_t posicion_swap){
     off_t offset_swap = (off_t)posicion_swap * config_memoria.tam_pagina;
     void* origen = memoria_principal + frame * config_memoria.tam_pagina;
 
+    // mutex leer_o_escribir_swap lock
     if (lseek(fd_swap, offset_swap, SEEK_SET) == -1) {
         log_error(logger_memoria, "## Error en lseek al escribir en swap");
         return;
@@ -115,6 +119,7 @@ static void escribir_frame_en_swap(uint32_t frame, uint32_t posicion_swap){
         log_error(logger_memoria, "## Error al escribir en swap");
         return;
     }
+    // mutex leer_o_escribir_swap unlock
 }
 
 static void bajar_a_swap(t_proceso_memoria* proceso, uint32_t pagina){ // tiene condicion de carrera, solo usar con mutex
@@ -128,22 +133,25 @@ static void bajar_a_swap(t_proceso_memoria* proceso, uint32_t pagina){ // tiene 
         }
     }
 
-    int frame = devolver_frame_de_pagina_y_sacar_validez(*proceso, pagina);
+    int frame = obtener_frame_de_pagina_y_sacar_validez(*proceso, pagina);
     if (frame == -1){
         log_error(logger_memoria, "## PID: %d - Se rechazo la bajada a swap de la pagina %d, no tiene un frame asignado en memoria", proceso->pid, pagina);
         return;
     }
 
+    // mutex bitmap_swap lock
     int pagina_libre = obtener_pagina_libre_swap();
-
     escribir_frame_en_swap(frame, pagina_libre);
+    bitarray_set_bit(bitmap_swap, pagina_libre);
+    // mutex bitmap_swap unlock
+
     liberar_frame(frame);
 
 
     t_pagina_swap* nueva = malloc(sizeof(t_pagina_swap));
     nueva->pid = proceso->pid;
     nueva->pagina_proceso = pagina;
-    nueva->pagina_swap = pagina_libre;
+    nueva->posicion_swap = pagina_libre;
 
     list_add(paginas_en_swap, nueva);
 
@@ -159,9 +167,59 @@ void bajar_a_swap_mutex(t_proceso_memoria* proceso, uint32_t pagina){
 
 }
 
+static bool coincide_con_pid_y_pagina(void* elem) {
+    t_pagina_swap* entrada = (t_pagina_swap*) elem;
+    return entrada->pid == pid_buscado && entrada->pagina_proceso == pagina_buscada;
+}
+
 void subir_desde_swap(uint32_t pid, uint32_t pagina){
+    // mutex frames lock
+    if (!hay_frames_suficientes(1)){
+        log_error(logger_memoria, "## PID: %d, Pagina %d - Se rechazo la subida de swap a memoria, no hay frame disponible", pid, pagina);
+        // mutex frames unlock
+        return;
+    }
+    int frame = obtener_frame_libre();
+    
+    if(frame == -1){
+        log_error(logger_memoria, "## PID:%d, Pagina %d - Se rechazo la subida de swap a memoria, no se pudo obtener el frame libre", pid, pagina);
+        // mutex frames unlock
+        return;
+    }
+    // mutex frames unlock
 
+    asignar_frame_a_pagina_pid(pid, pagina, frame);
+    
 
+    //mutex pid_pagina_buscados lock
+    pid_buscado = pid;
+    pagina_buscada = pagina;
+    t_pagina_swap* pagina_swap = (t_pagina_swap*)list_find(paginas_en_swap, coincide_con_pid_y_pagina);
+    //mutex pid_pagina_buscados unlock
 
+    uint32_t posicion = pagina_swap->posicion_swap;
+    off_t offset_swap = posicion * config_memoria.tam_pagina;
+
+    // mutex leer_o_escribir_swap lock
+     if (lseek(fd_swap, offset_swap, SEEK_SET) == -1) {
+        log_error(logger_memoria, "## Error en lseek al escribir en swap");
+        // mutex leer_o_escribir_swap unlock
+        return;
+    }
+
+    void* buffer = malloc(config_memoria.tam_pagina);
+    ssize_t bytes_leidos = read(fd_swap, buffer, config_memoria.tam_pagina);
+    if (bytes_leidos != config_memoria.tam_pagina) {
+        log_error(logger_memoria, "## Error al leer en swap");
+        // mutex leer_o_escribir_swap unlock
+        return;
+    }
+    // mutex leer_o_escribir_swap unlock
+
+    bitarray_clean_bit(bitmap_swap, posicion);
+    
+    escribir_frame(frame, buffer);
+
+    free(buffer);
 }
 

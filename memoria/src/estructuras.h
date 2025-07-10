@@ -34,7 +34,7 @@ typedef struct {
 typedef struct{
     uint32_t pid;
     uint32_t pagina_proceso;
-    uint32_t pagina_swap;
+    uint32_t posicion_swap;
 }t_pagina_swap;
 
 #endif

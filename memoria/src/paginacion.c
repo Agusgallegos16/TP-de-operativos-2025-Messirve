@@ -43,11 +43,12 @@ void liberar_frame(int frame) {
     }
 }
 
-// devuelve el primer frame libre que encuentra, NO DISMINUYE FRAMES LIBRES
-static int obtener_frame_libre() {
+// devuelve el primer frame libre que encuentra, DISMINUYE frames_libres Y CAMBIA bitmap_frames, USAR CON MUTEX
+int obtener_frame_libre(){
     for (int i = 0; i < cantidad_frames; i++) {
         if (bitarray_test_bit(bitmap_frames, i) ==  false) { 
-            
+            bitarray_set_bit(bitmap_frames, i);
+            frames_libres--;
             return i;
         }
     }
@@ -94,15 +95,20 @@ t_tabla* descubrir_tabla(t_tabla* raiz, uint32_t pagina){
     return actual;
 }
 
-// asigna el frame indicado a la pagina indicada, dando tambien la tabla en la que se encuentra, tambien reserva memoria para las entradas en caso de que sean NULL
-static void asignar_frame_a_pagina(t_tabla* tabla, uint32_t pagina, uint32_t frame){ // SI SE USA HAY QUE USAR MUTEX
+// asigna el frame indicado a la pagina indicada, dando tambien la tabla en la que se encuentra, NO DISMINUYE FRAMES LIBRES NI CAMBIA bitmap_frames
+void asignar_frame_a_pagina(t_tabla* tabla, uint32_t pagina, int frame){  
 
     uint32_t entrada = pagina % config_memoria.entradas_por_tabla;
     tabla->entradas[entrada].frame = frame;
     tabla->entradas[entrada].validez = true;
+}
 
-    bitarray_set_bit(bitmap_frames, frame);     // marca el frame como ocupado y resta a frames libres
-    frames_libres--;                            // no condicion de carrera si solo se usa en crear_proceso
+void asignar_frame_a_pagina_pid(uint32_t pid, uint32_t pagina, int frame){
+
+    t_proceso_memoria* proceso = obtener_proceso_por_pid(pid);
+    t_tabla* tabla = descubrir_tabla(proceso->tabla_raiz, pagina);
+    asignar_frame_a_pagina(tabla, pagina, frame);
+
 }
 
 
@@ -149,23 +155,22 @@ void destruir_tabla(t_tabla* tabla, uint32_t nivel){
     free(tabla);
 }
 
-// crea un t_proceso_memoria* donde segun el tamanio indicado, se le asigna un frame de memoria a cada pagina del proceso, el bitmap del frame cambia a 0, no sube datos a memoria, solo asigna frames a las paginas
-static t_proceso_memoria* crear_proceso (uint32_t pid, int tamanio){ //NO USAR ESTA FUNCION, USAR crear_proceso_mutex, por eso le puse static
+// crea un t_proceso_memoria* donde segun el tamanio indicado, se le asigna un frame de memoria a cada pagina del proceso, el bitmap del frame cambia a 1, no sube datos a memoria, solo asigna frames a las paginas, devuelve NULL si no se pudo crear el proceso
+static t_proceso_memoria* crear_proceso (uint32_t pid, int tamanio){ 
 
     int paginas_necesarias = (uint32_t) ceil((double)tamanio / config_memoria.tam_pagina);
     unsigned long long cantidad_maxima_de_paginas = potencia(config_memoria.entradas_por_tabla, config_memoria.cantidad_niveles);
 
     if (paginas_necesarias > cantidad_maxima_de_paginas){
-        // Paginas del proceso exceden la cantidad maxima de paginas, rechazo la peticion
         log_error(logger_memoria, "PID: %d - Error: Creación de proceso rechazada, el proceso requiere %d páginas, pero el máximo permitido según el esquema de paginación es de %llu páginas por proceso", 
         pid, paginas_necesarias, cantidad_maxima_de_paginas); // kernel debe gestionar?
-
         return NULL;
     }
 
+    // mutex frames lock
     if (!hay_frames_suficientes(paginas_necesarias)){ 
-        // Memoria insuficiente, rechazo la peticion
         log_error(logger_memoria, "PID: %d - Creación de proceso rechazada, no hay suficiente espacio en memoria para la creación de este proceso", pid); // kernel debe gestionar?
+        // mutex frames unlock
         return NULL;
     }
 
@@ -186,12 +191,9 @@ static t_proceso_memoria* crear_proceso (uint32_t pid, int tamanio){ //NO USAR E
             exit(EXIT_FAILURE); // exit failure porque se verifica si hay frames suficientes antes de empezar a asignarlos, por lo que hay un error de sincronizacion
         }
         
-        
-        int pagina = i;
-
-        t_tabla* tabla = descubrir_tabla(raiz, pagina);
-        asignar_frame_a_pagina(tabla, pagina, frame_libre);
+        asignar_frame_a_pagina_pid(proceso->pid, i, frame_libre);
     }
+    // mutex frames unlock
 
     char* pid_key = string_itoa(pid);
     dictionary_put(pid_diccionario, pid_key, proceso);
@@ -202,6 +204,7 @@ static t_proceso_memoria* crear_proceso (uint32_t pid, int tamanio){ //NO USAR E
     return proceso;
 }
 
+
 // crear_proceso pero seguro de que no haya condicion de carrera
 t_proceso_memoria* crear_proceso_mutex(uint32_t pid, int tamanio){
 
@@ -211,8 +214,17 @@ t_proceso_memoria* crear_proceso_mutex(uint32_t pid, int tamanio){
     return proceso;
 }
 
+// devuelve el t_proceso_memoria con ese pid
+t_proceso_memoria* obtener_proceso_por_pid(uint32_t pid){
+
+    char* pid_key = string_itoa(pid);
+    t_proceso_memoria* proceso = dictionary_get(pid_diccionario, pid_key);
+    free(pid_key);
+    return proceso;
+}
+
 // devuelve el frame asignado a esa pagina, -1 si no tiene frame asignado
-int devolver_frame_de_pagina(t_proceso_memoria proceso, uint32_t pagina){
+int obtener_frame_de_pagina(t_proceso_memoria proceso, uint32_t pagina){
 
     t_tabla* tabla = descubrir_tabla(proceso.tabla_raiz, pagina);
     if (tabla->entradas[pagina % config_memoria.entradas_por_tabla].validez){
@@ -224,7 +236,8 @@ int devolver_frame_de_pagina(t_proceso_memoria proceso, uint32_t pagina){
     }
 }
 
-int devolver_frame_de_pagina_y_sacar_validez(t_proceso_memoria proceso, uint32_t pagina){
+// sobrecarga que permite cambiar el valor de validez
+int obtener_frame_de_pagina_y_sacar_validez(t_proceso_memoria proceso, uint32_t pagina){
 
     t_tabla* tabla = descubrir_tabla(proceso.tabla_raiz, pagina);
     if (tabla->entradas[pagina % config_memoria.entradas_por_tabla].validez){
@@ -260,6 +273,12 @@ void destruir_proceso(t_proceso_memoria* proceso){
     pid, accesos_tablas, instrucciones_solicitadas, bajadas_a_swap, subidas_a_memoria, lecturas, escrituras 
     );
     
+}
+
+void escribir_frame(int frame, void* datos){
+
+    uint32_t direccion_fisica = frame * config_memoria.tam_pagina;
+    escribir_memoria(direccion_fisica, datos, config_memoria.tam_pagina);
 }
 
 void liberar_bitmap_frames(){
