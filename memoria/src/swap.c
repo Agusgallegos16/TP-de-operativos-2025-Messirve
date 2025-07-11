@@ -8,13 +8,16 @@ t_bitarray* bitmap_swap = NULL;
 char* bitmap_buffer;
 t_list* paginas_en_swap; 
 
-uint32_t pid_buscado;
-uint32_t pagina_buscada;
 
 void inicializar_swap() {
     
     // abre el archivo binario en modo escritura, lo crea si no existe, lo truca a vacio si existe
     fd_swap = open(config_memoria.path_swapfile, O_RDWR | O_CREAT | O_TRUNC, 0644);
+
+    if (fd_swap < 0) {
+        log_error(logger_memoria, "## No se pudo abrir/crear el archivo de swap");
+        exit(EXIT_FAILURE);
+    }
 
     tamanio_swap = 2 * config_memoria.tam_memoria;
     cantidad_paginas_swap = tamanio_swap / config_memoria.tam_pagina;
@@ -22,7 +25,6 @@ void inicializar_swap() {
 
     paginas_en_swap = list_create();
 
-    ftruncate(fd_swap, tamanio_swap);
     if (ftruncate(fd_swap, tamanio_swap) != 0) {
         log_error(logger_memoria, "ftruncate falló al intentar agrandar el swap");
         exit(EXIT_FAILURE);
@@ -55,14 +57,16 @@ static bool truncar_swap(){
 
     tamanio_swap = tamanio_swap + config_memoria.tam_memoria;
     cantidad_paginas_swap = tamanio_swap / config_memoria.tam_pagina;
-    paginas_libres_swap += config_memoria.tam_memoria / config_memoria.tam_pagina;
 
-    ftruncate(fd_swap, tamanio_swap);
     if (ftruncate(fd_swap, tamanio_swap) != 0) {
         log_error(logger_memoria, "ftruncate falló al intentar agrandar el swap");
         return false;
     
     }
+
+    // mutex bitmap_swap lock
+    paginas_libres_swap += config_memoria.tam_memoria / config_memoria.tam_pagina;
+    // mutex bitmap_swap unlock
 
     size_t bytes_necesarios = (cantidad_paginas_swap + 7) / 8;
     char* nuevo_bitmap_buffer = calloc(bytes_necesarios, sizeof(char));
@@ -92,15 +96,19 @@ static bool truncar_swap(){
     return true;
 }
 
-// devuelve la primera pagina libre que encuentra, tiene condicion de carrera asi que usar con mutex, setea el bit en el bitarray
+// devuelve la primera pagina libre que encuentra, setea el bit en el bitarray y resta paginas_libres_swap, tiene condicion de carrera asi que usar con mutex
 static int obtener_pagina_libre_swap(){
+    // mutex bitmap_swap lock
     for (int i = 0; i < cantidad_paginas_swap; i++) {
         if (bitarray_test_bit(bitmap_swap, i) ==  false) { 
             bitarray_set_bit(bitmap_swap, i);
+            paginas_libres_swap--;
+            // mutex bitmap_swap unlock
             return i;
         }
     }
-    return -1; // No hay paginas disponibles, truncar archivo
+    // mutex bitmap_swap unlock
+    return -1; 
 }
 
 static void escribir_frame_en_swap(uint32_t frame, uint32_t posicion_swap){
@@ -122,16 +130,18 @@ static void escribir_frame_en_swap(uint32_t frame, uint32_t posicion_swap){
     // mutex leer_o_escribir_swap unlock
 }
 
-static void bajar_a_swap(t_proceso_memoria* proceso, uint32_t pagina){ // tiene condicion de carrera, solo usar con mutex
+void bajar_a_swap(t_proceso_memoria* proceso, uint32_t pagina){ // tiene condicion de carrera, solo usar con mutex
 
+    //mutex bitmap_swap lock
     if(paginas_libres_swap<1){
         
         if (!truncar_swap()){
             log_error(logger_memoria, "## PID: %d - Se rechazó la bajada a swap, espacio insuficiente y error al agrandarlo", proceso->pid);
-
+            //mutex bitmap_swap unlock
             return; // kernel debe gestionar?
         }
     }
+    //mutex bitmap_swap unlock
 
     int frame = obtener_frame_de_pagina_y_sacar_validez(*proceso, pagina);
     if (frame == -1){
@@ -139,13 +149,14 @@ static void bajar_a_swap(t_proceso_memoria* proceso, uint32_t pagina){ // tiene 
         return;
     }
 
-    // mutex bitmap_swap lock
+    //mutex paginas_en_swap lock
     int pagina_libre = obtener_pagina_libre_swap();
-    escribir_frame_en_swap(frame, pagina_libre);
-    bitarray_set_bit(bitmap_swap, pagina_libre);
-    // mutex bitmap_swap unlock
 
+    escribir_frame_en_swap(frame, pagina_libre);
+    
+    // mutex frames lock
     liberar_frame(frame);
+    // mutex frames unlock
 
 
     t_pagina_swap* nueva = malloc(sizeof(t_pagina_swap));
@@ -153,24 +164,35 @@ static void bajar_a_swap(t_proceso_memoria* proceso, uint32_t pagina){ // tiene 
     nueva->pagina_proceso = pagina;
     nueva->posicion_swap = pagina_libre;
 
+    
     list_add(paginas_en_swap, nueva);
+    // mutex paginas_en_swap unlock
 
+    // mutex metricas lock ??
     proceso->metricas->bajadas_a_swap++;    // aumento metrica bajada a swap
+    // mutex metricas unlock ??
 }
 
-// por ahora asi pero mejor sincronizar solo secciones criticas
-void bajar_a_swap_mutex(t_proceso_memoria* proceso, uint32_t pagina){
-
-    pthread_mutex_lock(&mutex_memoria);
-    bajar_a_swap(proceso, pagina);
-    pthread_mutex_unlock(&mutex_memoria);
-
-}
 
 static bool coincide_con_pid_y_pagina(void* elem) {
     t_pagina_swap* entrada = (t_pagina_swap*) elem;
     return entrada->pid == pid_buscado && entrada->pagina_proceso == pagina_buscada;
 }
+
+// usar con mutex
+static t_pagina_swap* buscar_pagina_en_swap(uint32_t pid, uint32_t pagina) {
+    
+    for (int i = 0; i < list_size(paginas_en_swap); i++) {
+        t_pagina_swap* entrada = list_get(paginas_en_swap, i);
+        if (entrada->pid == pid && entrada->pagina_proceso == pagina)
+            
+            return entrada;
+    }
+    return NULL;
+    
+
+}
+
 
 void subir_desde_swap(uint32_t pid, uint32_t pagina){
     // mutex frames lock
@@ -190,36 +212,83 @@ void subir_desde_swap(uint32_t pid, uint32_t pagina){
 
     asignar_frame_a_pagina_pid(pid, pagina, frame);
     
-
-    //mutex pid_pagina_buscados lock
-    pid_buscado = pid;
-    pagina_buscada = pagina;
-    t_pagina_swap* pagina_swap = (t_pagina_swap*)list_find(paginas_en_swap, coincide_con_pid_y_pagina);
-    //mutex pid_pagina_buscados unlock
+    // mutex paginas_en_swap lock
+    t_pagina_swap* pagina_swap = buscar_pagina_en_swap(pid, pagina);
+    
+    if (!pagina_swap) {
+        log_error(logger_memoria, "## PID: %d, Pagina: %d - No se encontró la pagina en swap o fue eliminada", pid, pagina); // kernel debe gestionar?
+        // mutex paginas_en_swap unlock
+        return;
+    }
 
     uint32_t posicion = pagina_swap->posicion_swap;
     off_t offset_swap = posicion * config_memoria.tam_pagina;
 
     // mutex leer_o_escribir_swap lock
      if (lseek(fd_swap, offset_swap, SEEK_SET) == -1) {
-        log_error(logger_memoria, "## Error en lseek al escribir en swap");
+        log_error(logger_memoria, "## Error en lseek al leer en swap");
+        // mutex paginas_en_swap unlock
         // mutex leer_o_escribir_swap unlock
         return;
     }
 
     void* buffer = malloc(config_memoria.tam_pagina);
+    if (buffer == NULL){
+        log_error(logger_memoria, "## Error al alocar memoria para buffer de lectura en swap")
+        // mutex paginas_en_swap unlock
+        // mutex leer_o_escribir_swap unlock
+        return;
+    }
+
+
     ssize_t bytes_leidos = read(fd_swap, buffer, config_memoria.tam_pagina);
     if (bytes_leidos != config_memoria.tam_pagina) {
         log_error(logger_memoria, "## Error al leer en swap");
+        // mutex paginas_en_swap unlock
         // mutex leer_o_escribir_swap unlock
         return;
     }
     // mutex leer_o_escribir_swap unlock
 
+    // mutex bitmap_swap lock
     bitarray_clean_bit(bitmap_swap, posicion);
-    
+    paginas_libres_swap++;
+    list_remove_element(paginas_en_swap, pagina_swap);
+    free(pagina_swap);
+    // mutex bitmap_swap + paginas_en_swap unlock
+
     escribir_frame(frame, buffer);
 
     free(buffer);
 }
 
+void eliminar_paginas_de_proceso_en_swap(uint32_t pid) {
+    // mutex bitmap_swap + paginas_en_swap lock
+
+    for (int i = 0; i < list_size(paginas_en_swap);) {
+        t_pagina_swap* entrada = list_get(paginas_en_swap, i);
+
+        if (entrada->pid == pid) {
+            bitarray_clean_bit(bitmap_swap, entrada->posicion_swap);
+            paginas_libres_swap++;
+
+            list_remove_and_destroy_element(paginas_en_swap, i, free);
+            
+        } else {
+            i++; // solo avanzo si no elimine
+        }
+    }
+
+    log_info(logger_memoria, "## PID: %d - Se eliminaron todas sus páginas del swap", pid);
+
+    // mutex bitmap_swap + paginas_en_swap unlock
+}
+
+void liberar_swap(){
+
+    bitarray_destroy(bitmap_swap);
+    list_destroy_and_destroy_elements(paginas_en_swap, free);
+    free(bitmap_buffer);
+    close(fd_swap);
+
+}

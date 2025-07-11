@@ -96,7 +96,7 @@ t_tabla* descubrir_tabla(t_tabla* raiz, uint32_t pagina){
 }
 
 // asigna el frame indicado a la pagina indicada, dando tambien la tabla en la que se encuentra, NO DISMINUYE FRAMES LIBRES NI CAMBIA bitmap_frames
-void asignar_frame_a_pagina(t_tabla* tabla, uint32_t pagina, int frame){  
+static void asignar_frame_a_pagina_tabla(t_tabla* tabla, uint32_t pagina, int frame){  
 
     uint32_t entrada = pagina % config_memoria.entradas_por_tabla;
     tabla->entradas[entrada].frame = frame;
@@ -266,7 +266,7 @@ void destruir_proceso(t_proceso_memoria* proceso){
     free(proceso->metricas);
     free(proceso);
 
-    // Falta liberar SWAP (marcar sus entradas como libres solamente)
+    eliminar_paginas_de_proceso_en_swap(pid); // libero el proceso del swap
 
     log_info(logger_memoria, 
     "## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.: %d; Esc.Mem.: %d",

@@ -9,6 +9,7 @@
 #include <stdlib.h>
 #include "main.h"
 #include "estructuras.h"
+#include "swap.h"
 
 typedef struct {
     char* puerto_escucha;
