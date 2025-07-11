@@ -250,6 +250,13 @@ int obtener_frame_de_pagina_y_sacar_validez(t_proceso_memoria proceso, uint32_t 
 
 }
 
+// dado un pid devuelve un puntero a su tabla raiz
+t_tabla* obtener_tabla_raiz (uint32_t pid){
+
+    t_proceso_memoria* proceso = obtener_proceso_por_pid(pid);
+    return proceso->tabla_raiz;
+}
+
 // libera toda la memoria asignada a un proceso, incluyendo su tabla de paginas y sus frames fisicos en memoria
 void destruir_proceso(t_proceso_memoria* proceso){
 

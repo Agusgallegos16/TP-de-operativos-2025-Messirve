@@ -58,7 +58,7 @@ void destruir_sincronizacion(void)
 
 uint8_t* leer_memoria(uint32_t direccion_fisica, int cantidad_bytes) { // Falta hacer free a lo que retorna, devuelve uint8_t* osea que se puede recorrer byte por byte por aritmetica de punteros
     if (direccion_fisica + cantidad_bytes > config_memoria.tam_memoria) {
-        log_error(logger_memoria, "## ERROR: acceso fuera de los límites de memoria");
+        log_error(logger_memoria, "## Acceso fuera de los límites de memoria");
         return NULL;
     }
 
@@ -69,13 +69,16 @@ uint8_t* leer_memoria(uint32_t direccion_fisica, int cantidad_bytes) { // Falta 
 
 void escribir_memoria(uint32_t direccion_fisica, void* datos, int cantidad_bytes) {
     if (direccion_fisica + cantidad_bytes > config_memoria.tam_memoria) {
-        log_error(logger_memoria, "## ERROR: Acceso solicitado fuera de los límites de memoria, se rechaza la solicitud de escritura");
+        log_error(logger_memoria, "## Acceso solicitado fuera de los límites de memoria, se rechaza la solicitud de escritura");
         return;
     }
 
     memcpy(memoria_principal + direccion_fisica, datos, cantidad_bytes);
     log_info(logger_memoria, "## Se escribieron %d bytes en memoria en la direccion %d", cantidad_bytes, direccion_fisica);
 }
+
+
+//falta memory dump
 
 
 
