@@ -64,7 +64,7 @@ enum header
     HEADER_solicitud_inicializacion_proceso,
     HEADER_solicitud_leer_archivo,
     HEADER_solicitud_modificar_tamanio_archivo,
-    HEADER_tabla_segmentos,
+    HEADER_solicitud_tabla_raiz,
     HEADER_tamanio_archivo_modificado,
     HEADER_solicitud_memoria_lectura,
     HEADER_memoria_confirmacion_lectura,
