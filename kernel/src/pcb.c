@@ -36,6 +36,23 @@ t_pcb* destruir_pcb(t_pcb* pcb){
     return pcb;
 }
 
+t_pcb* buscar_pcb_por_pid(t_planificadores* planificador, int pid){
+    t_pcb* resultado = NULL;
+
+    pthread_mutex_lock(&planificador->mutex_execute);
+
+    for (int i = 0; i < list_size(planificador->procesos_en_ejecucion); i++) {
+        t_pcb* pcb = list_get(planificador->procesos_en_ejecucion, i);
+        if (pcb->pid == pid) {
+            resultado = pcb;
+            break;
+        }
+    }
+
+    pthread_mutex_unlock(&planificador->mutex_execute);
+    return resultado;
+}
+
 char* estado_a_string(t_estado estado) {
     static char* estados[] = {
         "NEW",
