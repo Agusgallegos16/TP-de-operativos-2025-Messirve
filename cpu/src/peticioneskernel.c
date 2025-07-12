@@ -14,7 +14,7 @@ void atender_peticiones_kernel(int socket_kernel, int socket_interrupt, int sock
         //meter log en un if
         log_info(logger,"PID: <%u> - FETCH - Program Counter: <%u>", pcb->pid, pcb->programCounter);
 
-        t_header* header;
+        uint8_t header;
         bool terminarEjecucion = false;
         while (!terminarEjecucion) {
 
@@ -22,7 +22,7 @@ void atender_peticiones_kernel(int socket_kernel, int socket_interrupt, int sock
             if (chequear_interrupcion(socket_interrupt, logger)) {
 
                 // limpiar TLB y caché, devolver PCB a Kernel
-                desalojar_proceso(pcb, socket_kernel, socket_memoria, logger);
+                desalojar_proceso(pcb, logger);
                 terminarEjecucion = true;
                 continue;
             }
@@ -33,8 +33,6 @@ void atender_peticiones_kernel(int socket_kernel, int socket_interrupt, int sock
             // FASE Execute: instrucciones y syscalls, incremento el PC
             terminarEjecucion = ejecutar_siguiente_instruccion(header, pcb, socket_memoria, logger, socket_kernel);
         }
-
-        free(header);
 
     }
 }

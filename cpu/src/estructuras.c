@@ -1,0 +1,79 @@
+#include "estructuras.h"
+
+t_config_cpu* config_cpu = NULL;
+t_cache* cache = NULL;
+t_tlb* tlb = NULL;
+t_log* logger = NULL;
+t_paginacion pacionacion;
+t_sockets sockets;
+
+t_config_cpu* cargar_configuracion(t_config* config_file) {
+    
+    t_config_cpu* config = malloc(sizeof(t_config_cpu));
+    
+    config->ip_memoria = strdup(config_get_string_value(config_file, "IP_MEMORIA"));
+    config->puerto_memoria = strdup(config_get_string_value(config_file, "PUERTO_MEMORIA"));
+    config->ip_kernel = strdup(config_get_string_value(config_file, "IP_KERNEL"));
+
+    config->puerto_kernel_dispatch = strdup(config_get_string_value(config_file, "PUERTO_KERNEL_DISPATCH"));
+    config->puerto_kernel_interrupt = strdup(config_get_string_value(config_file, "PUERTO_KERNEL_INTERRUPT"));
+
+    config->entradas_tlb = config_get_int_value(config_file, "ENTRADAS_TLB");
+    config->reemplazo_tlb = strdup(config_get_string_value(config_file, "REEMPLAZO_TLB"));
+
+    config->entradas_cache = config_get_int_value(config_file, "ENTRADAS_CACHE");
+    config->reemplazo_cache = strdup(config_get_string_value(config_file, "REEMPLAZO_CACHE"));
+
+    config->retardo_cache = config_get_int_value(config_file, "RETARDO_CACHE");
+    config->log_level = strdup(config_get_string_value(config_file, "LOG_LEVEL"));
+    
+
+    return config;
+}
+
+void config_destruir() {
+    if (cpu_config == NULL) return;
+
+    // Liberar todos los strings dinámicos
+    if (cpu_config->ip_memoria != NULL) free(cpu_config->ip_memoria);
+    if (cpu_config->puerto_memoria != NULL) free(cpu_config->puerto_memoria);
+    if (cpu_config->ip_kernel != NULL) free(cpu_config->ip_kernel);
+    if (cpu_config->puerto_kernel_dispatch != NULL) free(cpu_config->puerto_kernel_dispatch);
+    if (cpu_config->puerto_kernel_interrupt != NULL) free(cpu_config->puerto_kernel_interrupt);
+    if (cpu_config->reemplazo_tlb != NULL) free(cpu_config->reemplazo_tlb);
+    if (cpu_config->reemplazo_cache != NULL) free(cpu_config->reemplazo_cache);
+    if (cpu_config->log_level != NULL) free(cpu_config->log_level);
+
+    // Liberar la estructura principal
+    free(cpu_config);
+}
+
+void sockets_inicializar(t_sockets *socks, int dispatch, int interrupt, int memoria) {
+    socks->kernel_dispatch = dispatch;
+    socks->kernel_interrupt = interrupt;
+    socks->memoria = memoria;
+}
+
+void solicitar_informacion_memoria(t_paginacion* paginacion){
+
+    paquete_crear_y_enviar_vacio(sockets.memoria, HEADER_solicitud_info_paginacion);
+
+    uint8_t tamanio_pagina;
+    uint8_t cantidad_entradas;
+    uint8_t cantidad_niveles;
+
+    // Esperar la respuesta
+    uint8_t header;
+    stream_recv_header(sockets.memoria, &header);
+    t_buffer *respuesta = buffer_create();
+    stream_recv_buffer(sockets.memoria, respuesta);
+    
+    buffer_read(respuesta, &tamanio_pagina, sizeof(uint8_t));
+    buffer_read(respuesta, &cantidad_entradas, sizeof(uint8_t));
+    buffer_read(respuesta, &cantidad_niveles, sizeof(uint8_t));
+
+    paginacion->cant_entradas = cantidad_entradas;
+    paginacion->cant_niveles = cantidad_niveles;
+    paginacion->tam_pagina = tamanio_pagina;
+
+}

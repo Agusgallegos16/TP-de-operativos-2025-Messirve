@@ -2,20 +2,20 @@
 
 // ---- Inicialización/Destrucción ----
 
-void tlb_inicializar(t_tlb* tlb, int capacidad) {
+void tlb_inicializar(int capacidad) {
     tlb->entradas = list_create();
     tlb->capacidad = capacidad;
     tlb->cantidad = 0;
 }
 
-void tlb_destruir(t_tlb* tlb) {
+void tlb_destruir() {
     list_destroy_and_destroy_elements(tlb->entradas, (void(*)(void*))free);
     free(tlb);
 }
 
 // ---- Operaciones ----
 
-int tlb_obtener_entrada(t_tlb* tlb, int pid, int nro_pagina, t_log* logger) {
+int tlb_obtener_entrada(int pid, int nro_pagina, t_log* logger) {
     t_list_iterator* iterator = list_iterator_create(tlb->entradas);
     int marco = -1;
 
@@ -40,18 +40,18 @@ int tlb_obtener_entrada(t_tlb* tlb, int pid, int nro_pagina, t_log* logger) {
     return marco;
 }
 
-void tlb_insertar_entrada(t_tlb* tlb, int nuevoPid, int nuevoNro_pagina, int nuevoMarco) {
+void tlb_insertar_entrada(int nuevoPid, int nuevoNro_pagina, int nuevoMarco) {
     // Si la TLB está llena, eliminar una entrada según el algoritmo configurado
     if (tlb->cantidad >= tlb->capacidad) {
 
-        if (strcmp(config_cpu->reemplazo_tlb, "FIFO") == 0) {
+        if (strcmp(cpu_config->reemplazo_tlb, "FIFO") == 0) {
             t_entrada_tlb* victima = tlb_eliminar_victima_fifo(tlb);
             if (victima != NULL) {
                 free(victima);
                 tlb->cantidad--;
             }
         } 
-        else if (strcmp(config_cpu->reemplazo_tlb, "LRU") == 0) {
+        else if (strcmp(cpu_config->reemplazo_tlb, "LRU") == 0) {
             t_entrada_tlb* victima = tlb_eliminar_victima_lru(tlb);
             if (victima != NULL) {
                 free(victima);
@@ -72,12 +72,12 @@ void tlb_insertar_entrada(t_tlb* tlb, int nuevoPid, int nuevoNro_pagina, int nue
     tlb->cantidad++;
 }
 
-void tlb_desalojar_proceso(t_tlb* tlb) {
+void tlb_desalojar_proceso() {
 
     list_clean_and_destroy_elements(tlb->entradas, (void(*)(void*))free);
 }
 
-void tlb_actualizar_uso(t_tlb* tlb, int nro_pagina) {
+void tlb_actualizar_uso(int nro_pagina) {
     t_list_iterator* iter = list_iterator_create(tlb->entradas);
     
     while(list_iterator_has_next(iter)) {
@@ -93,7 +93,7 @@ void tlb_actualizar_uso(t_tlb* tlb, int nro_pagina) {
 
 // ---- Algoritmos de reemplazo ----
 
-t_entrada_tlb* tlb_eliminar_victima_fifo(t_tlb* tlb) {
+t_entrada_tlb* tlb_eliminar_victima_fifo() {
     if (list_is_empty(tlb->entradas)) {
         return NULL;
     }
@@ -103,7 +103,7 @@ t_entrada_tlb* tlb_eliminar_victima_fifo(t_tlb* tlb) {
     return victima;
 }
 
-t_entrada_tlb* tlb_eliminar_victima_lru(t_tlb* tlb) {
+t_entrada_tlb* tlb_eliminar_victima_lru() {
     if (list_is_empty(tlb->entradas)) {
         return NULL;
     }

@@ -76,7 +76,10 @@ enum header
     HEADER_finalizar_proceso,
     HEADER_dump_memoria,
     HEADER_dump_exitoso,
-    HEADER_exito
+    HEADER_exito,
+    HEADER_solicitud_tabla,
+    HEADER_solicitud_info_paginacion,
+    HEADER_OK
 };
 typedef enum header t_header;
 

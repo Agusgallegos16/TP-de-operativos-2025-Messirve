@@ -54,9 +54,8 @@ argsINIT_PROC* deserializar_init_proc(t_buffer* buffer) {
 
 // ====== FUNCIONES DE EJECUCION DE INSTRUCCIONES ======
 
-void ejecutar_noop(void){
-
-    sleep(250);  // asi estaba en config
+void ejecutar_noop(){
+    // no hace nada??
 }
 
 
@@ -64,13 +63,29 @@ void ejecutar_write(argsWRITE* args, t_log* logger, int socket_memoria, t_pcb* p
 
 // (Dirección, Datos): Escribe los datos en la dirección física obtenida 
 // a partir de la dirección lógica que se encuentra en el parámetro Dirección
-    int direccion_fisica;
 
     // acceder a cache, buscar la pagina, si la encuentro ESCRIBO. si no la encuentro 
     // voy a tlb. si encuentro el marco, voy a mp y traigo la pagina a cache. ESCRIBO.
     // si no la encuentro hago la traduccion. voy a mp y traigo la pagina a cache. 
     // ESCRIBO. y cuando se desaloje al proceso, la cache va a actualizar a mp
-    escribir_en_cache(pcb->pid, args->direccion, args->valor, logger);
+
+    int nro_pagina = args->direccion / paginacion.tam_pagina;
+    int desplazamiento = args->direccion % paginacion.tam_pagina;
+    int marco;
+
+    t_entrada_cache* entrada = cache_obtener_entrada(pcb->pid,nro_pagina,logger);
+    if (entrada == NULL){
+        marco = tlb_obtener_entrada(pcb->pid,nro_pagina,logger);
+        if (marco == -1){
+            marco = mmu_calcular_direccion(args->direccion, pcb->pid, nro_pagina);
+            tlb_insertar_entrada(pcb->pid, nro_pagina, marco);
+        }
+        cache_traer_contenido(pcb->pid, nro_pagina, marco, logger);
+    }
+    int direccion_fisica = marco + desplazamiento;
+
+    // header_instruccion_write
+    cache_write(nro_pagina,desplazamiento,args->valor);
 
     log_info(logger, "PID: %d - Acción: ESCRIBIR - Dirección física: %u - Valor: %s", 
         pcb->pid, direccion_fisica, args->valor);
@@ -85,20 +100,35 @@ void ejecutar_read(argsREAD* args, t_log* logger, int socket_memoria, t_pcb* pcb
 // a partir de la dirección lógica que se encuentra en el parámetro Dirección, de un tamaño
 // determinado por el parámetro Tamaño y lo imprime por pantalla y en el Log correspondiente.
 
-    // tengo q calcular la direccion fisica? y si hubo cache hit?
-    int direccion_fisica;
+//pedir tamaño de pagina, cant de entradas y niveles
 
-    char* dato = obtener_dato (args->direccion, args->size, args->pid, logger, pcb->cr3);
+    int nro_pagina = args->direccion / paginacion.tam_pagina;
+    int desplazamiento = args->direccion % paginacion.tam_pagina;
+    int marco;
+    
+    t_entrada_cache* entrada = cache_obtener_entrada(pcb->pid,nro_pagina,logger);
+    if (entrada == NULL){
+        marco = tlb_obtener_entrada(pcb->pid,nro_pagina,logger);
+        if (marco == -1){
+            marco = mmu_calcular_direccion(args->direccion, pcb->pid, nro_pagina);
+            tlb_insertar_entrada(pcb->pid, nro_pagina, marco);
+        }
+        cache_traer_contenido(pcb->pid, nro_pagina, marco, logger);
+    }
+    
+    char* cadena = malloc(args->size);
+
+    cache_read(nro_pagina, desplazamiento, args->size, cadena);
 
     // Imprimir en pantalla
-    printf("[READ] PID %d leyó de memoria: %s\n", pcb->pid, dato);
+    printf("[READ] PID %d leyó de memoria: %s\n", pcb->pid, cadena);
 
     // Loggear
     log_info(logger, "PID: %d - Acción: LEER - Direccion Fisica: %u - Valor: %s", pcb->pid,
-     direccion_fisica, dato);
+     entrada->direccion_fisica, cadena);
 
     // Limpiar
-    free(dato);
+    free(cadena);
 }
 
 
@@ -116,7 +146,7 @@ void ejecutar_io(argsIO* args, int socket_kernel){
     t_buffer* buffer = buffer_create();
     
     buffer_add_string(buffer, args->dispositivo);
-    buffer_add(buffer,args->tiempo,sizeof(uint32_t));
+    buffer_add(buffer,&args->tiempo,sizeof(uint32_t));
     paquete_crear_y_enviar(socket_kernel, HEADER_instruccion_IO, buffer); //ver si es el mismo que en kernel
     
 }
@@ -129,7 +159,7 @@ void ejecutar_init_proc(argsINIT_PROC* args, int socket_kernel){
     t_buffer* buffer = buffer_create();
     
     buffer_add_string(buffer, args->nombre_proceso);
-    buffer_add(buffer,args->tamanio,sizeof(uint32_t));
+    buffer_add(buffer,&(args->tamanio),sizeof(uint32_t));
     paquete_crear_y_enviar(socket_kernel, HEADER_instruccion_INIT_PROC, buffer); //ver si es el mismo que en kernel
     
 }
@@ -151,19 +181,20 @@ void ejecutar_exit(int socket_kernel){
 // ====== FUNCIONES AUXILIARES =======
 
 
-char* solicitar_lectura_memoria(int socket_memoria, uint32_t direccion_fisica, uint32_t size) {
+char* solicitar_lectura_memoria(uint32_t direccion_fisica, uint32_t size) {
     // Crear el paquete para enviar a Memoria
     t_buffer* buffer = buffer_create();
     buffer_add(buffer, &direccion_fisica, sizeof(uint32_t));
     buffer_add(buffer, &size, sizeof(uint32_t));
     
-    paquete_crear_y_enviar(socket_memoria, HEADER_solicitud_memoria_lectura, buffer);
+    paquete_crear_y_enviar(sockets.memoria, HEADER_solicitud_memoria_lectura, buffer);
 
     // Esperar la respuesta (payload con los datos)
-    uint8_t header = stream_recv_header(socket_memoria);
+    uint8_t header;
+    stream_recv_header(sockets.memoria, &header);
 
     t_buffer *buffer_respuesta = buffer_create();
-    stream_recv_buffer(socket_memoria, buffer_respuesta);
+    stream_recv_buffer(sockets.memoria, buffer_respuesta);
 
     char* datos = buffer_read_string(buffer_respuesta);
 
@@ -172,4 +203,3 @@ char* solicitar_lectura_memoria(int socket_memoria, uint32_t direccion_fisica, u
 
     return datos;
 }
-

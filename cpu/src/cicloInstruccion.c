@@ -19,8 +19,8 @@ uint8_t buscar_proxima_instruccion(t_pcb* pcb, int socket_memoria){
     buffer_destroy(buffer_serializado);
 
     // Recibo el header indicando proxima instruccion
-    uint8_t header = stream_recv_header(socket_memoria);
-
+    uint8_t header;
+    stream_recv_header(socket_memoria, &header);
 
     return header;
 }
@@ -159,6 +159,7 @@ bool ejecutar_siguiente_instruccion(uint8_t header, t_pcb* pcb, int socket_memor
     
 
         default:
+            
             return NULL;
 
     // logear un error de header incorrecto (no es una instruccion)

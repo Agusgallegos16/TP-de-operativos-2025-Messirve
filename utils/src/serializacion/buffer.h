@@ -58,7 +58,7 @@ void buffer_add(t_buffer *buffer, void *data, int size);
  * @brief Lee un bloque de datos desde el buffer y avanza el offset.
  * 
  * @param buffer Puntero al buffer.
- * @param data Dirección donde se guardarán los datos leídos.
+ * @param dest Dirección donde se guardarán los datos leídos.
  * @param size Cantidad de bytes a leer.
  */
 

@@ -5,35 +5,39 @@
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
-#include "main.h"
+#include "estructuras.h"
+#include <commons/collections/list.h>
 
-typedef struct entrada_cache {
-    int pid;
-    int nro_pagina;
-    uint8_t bit_uso;
-    uint8_t bit_modificado;
-    void* contenido;          
-    size_t tam_pagina;
-} t_entrada_cache;
 
-typedef struct {
-    t_list* entradas;
-    int capacidad;
-    int cantidad;
-} t_cache;
+// ----- Inicialización/Destrucción -----
+void cache_inicializar(int capacidad);
+void cache_destruir();
+void entrada_cache_destruir(t_entrada_cache* entrada);
 
-// Inicialización/Destrucción
-void cache_inicializar(t_cache* cache, int capacidad);
-void cache_destruir(t_cache* cache);
+// ----- Operaciones Básicas -----
+t_entrada_cache* cache_obtener_entrada(int pid, int nro_pagina, t_log* logger);
+void* cache_traer_contenido(int pid, int nro_pagina, int direccion_fisica, t_log* logger);
+void insertar_string_en_posicion(void** contenido, size_t posicion, char* nuevo_byte);
 
-// Operaciones
-t_entrada_cache* cache_obtener_entrada(t_cache* cache, int pid, int nro_pagina);
-t_entrada_cache* cache_seleccionar_victima(t_cache* cache, const char* algoritmo); // "CLOCK" o "CLOCK-M"
+// ----- Algoritmos de Reemplazo -----
+t_entrada_cache* cache_eliminar_victima_clock();
+t_entrada_cache* cache_eliminar_victima_clock_m();
 
-// Para llevar contenido cuando quiero escribir a cache (bit_modificado = 1)
-bool cache_guardar_contenido(t_cache* cache, int pid, int nro_pagina, void* datos, size_t tam);
+t_entrada_cache* primeraVueltaClockM();
+t_entrada_cache* terceraVueltaClockM();
+t_entrada_cache* primeraVueltaClock();
+t_entrada_cache* segundaVueltaClock();
 
-// Para traer contenido cuando quiero leer/escribir a cache (bit_modifcado = 0)
-bool cache_traer_contenido(t_cache* cache, int pid, int nro_pagina, void* datos, size_t tam,  t_log* logger);
+// ----- Operaciones de Memoria -----
+void actualizar_memoria(char* pagina, int direccion_fisica);
+char* traer_pagina_de_memoria(int direccion_fisica);
+
+// ----- Gestión de Procesos -----
+void cache_desalojar_proceso(int pid);
+
+// ----- Operaciones de Lectura/Escritura -----
+void cache_read(int nro_pagina, int desplazamiento, int size, char* cadena);
+void cache_write(int nro_pagina, int desplazamiento, char* datos);
+void cache_agregar_entrada(int nro_pagina, char* datos, int pid, int dirFisica);
 
 #endif

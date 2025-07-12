@@ -10,9 +10,13 @@
 #include "mmu.h"
 #include <serializacion/buffer.h>
 #include <serializacion/paquete.h>
+#include "estructuras.h"
 
 bool chequear_interrupcion(int socket_interrupt, t_log* logger);
 
-void desalojar_proceso(t_pcb* pcb, int socket_kernel, int socket_memoria, t_log* logger);
+void desalojar_proceso(t_pcb* pcb, t_log* logger);
+
+void enviar_pcb(t_pcb* pcb, t_log* logger);
+
 
 #endif

@@ -92,6 +92,6 @@ void ejecutar_dump_memory(int socket_kernel);
 
 void ejecutar_exit(int socket_kernel);
 
-char* solicitar_lectura_memoria(int socket_memoria, uint32_t direccion_fisica, uint32_t size);
+char* solicitar_lectura_memoria(uint32_t direccion_fisica, uint32_t size);
 
 #endif

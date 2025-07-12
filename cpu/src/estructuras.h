@@ -1,0 +1,85 @@
+#ifndef ESTRUCTURAS_H
+#define ESTRUCTURAS_H
+
+#include <commons/collections/list.h>
+#include <utils/common-utils.h>
+
+typedef struct {
+    char* ip_memoria;
+    char* puerto_memoria;
+    char* ip_kernel;
+    char* puerto_kernel_dispatch;
+    char* puerto_kernel_interrupt;
+    int entradas_tlb;
+    char* reemplazo_tlb;
+    int entradas_cache;
+    char* reemplazo_cache;
+    int retardo_cache;
+    char* log_level;
+}t_config_cpu;
+
+
+typedef struct entrada_cache {
+    int pid;
+    int nro_pagina;
+    uint8_t bit_uso;
+    uint8_t bit_modificado;
+    void* contenido;          
+    size_t tam_pagina;
+    int direccion_fisica;
+} t_entrada_cache;
+
+
+typedef struct cache {
+    t_list* entradas;
+    t_list_iterator* iterador_auxiliar;
+    int capacidad;
+    int cantidad;
+} t_cache;
+
+
+typedef struct entradas_tlb {
+    int pid;
+    int nro_pagina;
+    int marco;
+    uint64_t ultimo_acceso;
+} t_entrada_tlb;
+
+
+typedef struct tlb{
+    t_list* entradas;
+    int capacidad;
+    int cantidad;
+} t_tlb;
+
+
+typedef struct sockets{
+    int kernel_dispatch;
+    int kernel_interrupt;
+    int memoria;
+} t_sockets;
+
+
+typedef struct paginacion{
+    uint8_t tam_pagina;
+    uint8_t cant_niveles;
+    uint8_t cant_entradas;
+} t_paginacion;
+
+
+extern t_sockets sockets;
+extern t_config_cpu* cpu_config;
+extern t_cache* cache;
+extern t_tlb* tlb;
+extern t_log* logger;
+extern t_paginacion paginacion;
+
+
+t_config_cpu* cargar_configuracion(t_config* config_file);
+void config_destruir();
+
+void sockets_inicializar(t_sockets *socks, int dispatch, int interrupt, int memoria);
+
+void solicitar_informacion_memoria(t_paginacion* paginacion);
+
+#endif
