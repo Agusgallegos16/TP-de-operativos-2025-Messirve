@@ -76,6 +76,7 @@ extern t_paginacion paginacion;
 
 
 t_config_cpu* cargar_configuracion(t_config* config_file);
+
 void config_destruir();
 
 void sockets_inicializar(t_sockets *socks, int dispatch, int interrupt, int memoria);

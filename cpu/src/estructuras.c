@@ -1,10 +1,10 @@
 #include "estructuras.h"
 
-t_config_cpu* config_cpu = NULL;
+t_config_cpu* cpu_config = NULL;
 t_cache* cache = NULL;
 t_tlb* tlb = NULL;
 t_log* logger = NULL;
-t_paginacion pacionacion;
+t_paginacion paginacion;
 t_sockets sockets;
 
 t_config_cpu* cargar_configuracion(t_config* config_file) {
