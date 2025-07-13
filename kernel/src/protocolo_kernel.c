@@ -93,6 +93,7 @@ bool registrar_cpu(t_planificadores* planificador, int socket_dispatch, int sock
     return true;
 }
 
+
 //si se desconecta una cpu
 bool eliminar_cpu(t_planificadores* planificador, int socket_dispatch){
       if(socket_dispatch <= 0) {

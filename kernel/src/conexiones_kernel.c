@@ -1,33 +1,37 @@
 #include "conexiones_kernel.h"
 t_log* logger = NULL;
 t_config_kernel* config_kernel = NULL;
+t_sockets sockets;
 
 int conectar_a_memoria(t_config_kernel* config, t_log* logger){
 char* puerto_memoria = config->puerto_memoria;
     char* ip_memoria = config->ip_memoria;
-    int socket = conectar_a_servidor(puerto_memoria, ip_memoria, logger, "Memoria", "Kernel");
-    return socket;
+    int socket_memoria = conectar_a_servidor(puerto_memoria, ip_memoria, logger, "Memoria", "Kernel");
+    return socket_memoria;
     }
 
-void conectar_a_dispatch_cpu(t_config_kernel* config, t_log* logger){
+int conectar_a_dispatch_cpu(t_config_kernel* config, t_log* logger){
     char* puerto_dispatch_cpu = config->puerto_escucha_dispatch;
     int servidor_dispatch_cpu = iniciar_servidor(puerto_dispatch_cpu);
     log_info(logger, "Kernel esperando conexion con CPU dispatch....");
-    esperar_atender_cliente(servidor_dispatch_cpu, logger, "CPU");
+    int socket_dispatch = esperar_atender_cliente(servidor_dispatch_cpu, logger, "CPU");
+    return socket_dispatch;
 }
 
-void conectar_a_interrupt_cpu(t_config_kernel* config, t_log* logger){
+int conectar_a_interrupt_cpu(t_config_kernel* config, t_log* logger){
     char* puerto_interrupt_cpu = config->puerto_escucha_interrupt;
     int servidor_interrupt_cpu = iniciar_servidor(puerto_interrupt_cpu);
     log_info(logger, "Kernel esperando conexion con CPU interrupt...");
-    esperar_atender_cliente(servidor_interrupt_cpu, logger, "CPU");
+    int socket_interrupt = esperar_atender_cliente(servidor_interrupt_cpu, logger, "CPU");
+    return socket_interrupt;
 }
 
-void conectar_a_IO(t_config_kernel* config, t_log* logger){
+int conectar_a_IO(t_config_kernel* config, t_log* logger){
     char* puerto_io = config->puerto_escucha_io;
     int servidor_io = iniciar_servidor(puerto_io);
     log_info(logger, "Kernel esperando conexion con IO...");
-    esperar_atender_cliente(servidor_io, logger, "IO");
+    int socket_io = esperar_atender_cliente(servidor_io, logger, "IO");
+    return socket_io;
 }
 
 t_config_kernel* cargar_configuracion(char* path) {
@@ -65,11 +69,14 @@ void liberar_configuracion(t_config_kernel* config) {
 }
 
 t_log *iniciar_logger_kernel(t_config_kernel* config, char* nomArchivo, char* nomModulo){
-
     char *nivel= config->log_level;
   	t_log *nuevo_logger=log_create (nomArchivo, nomModulo, true, log_level_from_string(nivel));
-
     return nuevo_logger;
 }
 
+void sockets_inicializar(t_sockets *socks, int dispatch, int interrupt, int io){
+    socks->cpu_dispatch = dispatch;
+    socks->cpu_interrupt = interrupt;
+    socks->socket_io = io;
+}
 

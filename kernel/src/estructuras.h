@@ -2,7 +2,6 @@
 #define ESTRUCTURAS_H
 #include <utils/common-utils.h>
 
-
 typedef struct{
     char* ip_memoria;
     char* puerto_memoria;
@@ -96,19 +95,34 @@ typedef struct{
 
 //para syscalls
 typedef struct {
+    uint32_t pid;
+    uint32_t pc;
     char* path;
     int tamanio;
 } t_syscall_init_proc;
 
 typedef struct {
+    uint32_t pid;
+    uint32_t pc;
     char* nombre_dispositivo;
     uint32_t tiempo_bloqueo;
 } t_syscall_io;
+
+typedef struct {
+    uint32_t pid;
+    uint32_t pc;
+} t_syscall_exit;
 
 typedef struct {
     t_planificadores* planificadores;
     t_io_manager* io_manager;
     t_pcb* pcb;
 } t_contexto_syscall;
+
+typedef struct{
+    int cpu_dispatch;
+    int cpu_interrupt;
+    int socket_io;
+} t_sockets;
 
 #endif

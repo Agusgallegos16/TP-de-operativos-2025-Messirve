@@ -16,20 +16,21 @@ int main(int argc, char* argv[]){
 
 // ======= conexion DISPATCH KERNEL(servidor) - CPU(cliente) =========
 
-    conectar_a_dispatch_cpu(config, logger);
+    int socket_dispatch = conectar_a_dispatch_cpu(config, logger);
 
 // ======= conexion INTERRUPT KERNEL(servidor) - CPU(cliente) =========
 
-    conectar_a_interrupt_cpu(config, logger);
+    int socket_interrupt = conectar_a_interrupt_cpu(config, logger);
 
 // ======= conexion KERNEL(servidor) - IO(cliente) =========
 
-    conectar_a_IO(config, logger);
+    int socket_io = conectar_a_IO(config, logger);
 
+    sockets_inicializar(&sockets, socket_dispatch, socket_interrupt, socket_io);
 // =====================================================================
 
     iniciar_hilo_atender_cpu(planificador, io_manager);
-    
+    inciar_hilo_recibir_respuestas_cpu(planificador);
     while(1){
         sleep(5);
     }
