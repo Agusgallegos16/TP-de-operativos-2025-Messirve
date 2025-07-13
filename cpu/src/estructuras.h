@@ -3,6 +3,10 @@
 
 #include <commons/collections/list.h>
 #include <utils/common-utils.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
 
 typedef struct {
     char* ip_memoria;
@@ -82,5 +86,7 @@ void config_destruir();
 void sockets_inicializar(t_sockets *socks, int dispatch, int interrupt, int memoria);
 
 void solicitar_informacion_memoria(t_paginacion* paginacion);
+
+t_log* iniciar_logger_cpu(t_config* config, const char* id_cpu);
 
 #endif

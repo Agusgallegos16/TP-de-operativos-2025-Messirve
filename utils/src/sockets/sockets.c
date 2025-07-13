@@ -43,7 +43,7 @@ void* atender_cliente_memoria(void* args_void){
         return NULL;
     }
 
-    char* cliente_nombre;
+    char* cliente_nombre = "Cliente sin identificar";
 
     if (handshake_recibido == HANDSHAKE_kernel) {
         cliente_nombre = "Kernel";

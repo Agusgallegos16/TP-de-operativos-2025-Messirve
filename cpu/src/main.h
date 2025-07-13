@@ -7,6 +7,6 @@
 #include "cache.h"
 #include "tlb.h"
 #include "estructuras.h"
-
+#include "conexiones.h"
 
 #endif

@@ -52,7 +52,7 @@ bool ejecutar_siguiente_instruccion(uint8_t header, t_pcb* pcb, int socket_memor
             argsWRITE* argsw = deserializar_write(buffer->stream);
 
             log_info(logger," PID: %u - Ejecutando: WRITE - Direccion: %u Valor: %s", pcb->pid, argsw->direccion, argsw->valor);
-            ejecutar_write(argsw,logger,socket_memoria,pcb);
+            ejecutar_write(argsw,logger,pcb);
 
             free(argsw);
             buffer_destroy(buffer);
@@ -70,7 +70,7 @@ bool ejecutar_siguiente_instruccion(uint8_t header, t_pcb* pcb, int socket_memor
 
             log_info(logger," PID: %u - Ejecutando: READ - Direccion: %u Size: %u" , pcb->pid, argsr->direccion, argsr->size);
 
-            ejecutar_read(argsr,logger,socket_memoria,pcb);
+            ejecutar_read(argsr,logger,pcb);
 
             free(argsr);
             buffer_destroy(buffer);            
@@ -104,7 +104,7 @@ bool ejecutar_siguiente_instruccion(uint8_t header, t_pcb* pcb, int socket_memor
 
             log_info(logger," PID: %u - Ejecutando: IO - Dispositivo: %s Tiempo: %u", pcb->pid, argsi->dispositivo, argsi->tiempo);
 
-            ejecutar_io(argsi,socket_kernel);
+            ejecutar_io(argsi,pcb);
 
             free(argsi);
             buffer_destroy(buffer);   
@@ -122,7 +122,7 @@ bool ejecutar_siguiente_instruccion(uint8_t header, t_pcb* pcb, int socket_memor
 
             log_info(logger," PID: %u - Ejecutando: INIT PROC - Proceso: %s Tamanio: %u", pcb->pid, args->nombre_proceso, args->tamanio);
 
-            ejecutar_init_proc(args,socket_kernel);
+            ejecutar_init_proc(args,pcb);
 
             free(args);
             buffer_destroy(buffer);            
@@ -138,7 +138,7 @@ bool ejecutar_siguiente_instruccion(uint8_t header, t_pcb* pcb, int socket_memor
 
             log_info(logger," PID: %u - Ejecutando: DUMP MEMORY", pcb->pid);
 
-            ejecutar_dump_memory(socket_kernel);
+            ejecutar_dump_memory(pcb);
 
             pcb->programCounter++;
 
@@ -151,7 +151,7 @@ bool ejecutar_siguiente_instruccion(uint8_t header, t_pcb* pcb, int socket_memor
 
             log_info(logger," PID: %u - Ejecutando: EXIT", pcb->pid);
 
-            ejecutar_exit(socket_kernel);
+            ejecutar_exit(pcb);
 
             pcb->programCounter++;
 
@@ -160,7 +160,7 @@ bool ejecutar_siguiente_instruccion(uint8_t header, t_pcb* pcb, int socket_memor
 
         default:
             
-            return NULL;
+            return true;
 
     // logear un error de header incorrecto (no es una instruccion)
     }

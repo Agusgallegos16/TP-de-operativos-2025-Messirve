@@ -79,6 +79,7 @@ enum header
     HEADER_exito,
     HEADER_solicitud_tabla,
     HEADER_solicitud_info_paginacion,
+    HEADER_interrupcion_desalojar,
     HEADER_OK
 };
 typedef enum header t_header;
@@ -96,8 +97,8 @@ enum handshake
     HANDSHAKE_ok_continue,
     HANDSHAKE_io,
     HANDSHAKE_sin_asignar,
-    HANDSHAKE_MEMORIA_KERNEL = 100,            //Lo manda Memoria al conextarse
-    HANDSHAKE_OK_CONTINUE = 200         //Lo responde el kernel si todo esta bien 
+    HANDSHAKE_MEMORIA_KERNEL,            //Lo manda Memoria al conextarse
+    HANDSHAKE_OK_CONTINUE         //Lo responde el kernel si todo esta bien 
 };
 typedef enum handshake t_handshake;
 
@@ -142,7 +143,7 @@ void stream_recv_empty_buffer(int fromSocket);
 int stream_recv_header(int fromSocket, uint8_t* header);
 
 /**
- * Recibe el paquete enviado por el cliente y pone el header y el t_buffer* en los parametros que recibe 
+ * @brief Recibe el paquete enviado por el cliente y pone el header y el t_buffer* en los parametros que recibe 
  * (t_buffer* uso malloc en su creacion  asi que luego se tiene que usar buffer_destroy para liberar la memoria)
  * 
  * Devuelve un valor>0 si salio bien, devuelve 0 si el cliente se desconecto, devuelve -1 si hay error al recibir el header

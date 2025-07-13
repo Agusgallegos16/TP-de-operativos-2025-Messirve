@@ -77,3 +77,28 @@ void solicitar_informacion_memoria(t_paginacion* paginacion){
     paginacion->tam_pagina = tamanio_pagina;
 
 }
+
+
+t_log* iniciar_logger_cpu(t_config* config, const char* id_cpu) {
+    
+    if (config == NULL || id_cpu == NULL) {
+        fprintf(stderr, "Error: Config o ID_CPU no pueden ser NULL\n");
+        return NULL;
+    }
+
+    // Construcción de nombres con identificador
+    char nomArchivo[256];
+    char nomModulo[100];
+    
+    snprintf(nomArchivo, sizeof(nomArchivo), "CPU-%s.log", id_cpu);
+    snprintf(nomModulo, sizeof(nomModulo), "CPU-%s", id_cpu);
+
+    
+    char* nivel = config_get_string_value(config, "LOG_LEVEL");
+    t_log_level log_level = log_level_from_string(nivel);
+    
+    t_log* nuevo_logger = log_create(nomArchivo, nomModulo, true, log_level);
+    
+    
+    return nuevo_logger;
+}

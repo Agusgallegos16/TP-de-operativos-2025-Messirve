@@ -5,21 +5,22 @@ int main(int argc, char* argv[]) {
 
 // ======= Validacion de Argumentos =======
 
-    // depende del nivel de multiprogramacion que use kernel
+    // Depende del nivel de multiprogramacion que use kernel
+    // REVISAR
     if(argc < 2)
     {
-        log_error(logger, "Se espera: ./bin/io <id_cpu>");
+        fprintf(stderr, "Error: Se espera: ./bin/cpu <id_cpu>\n");
         exit(EXIT_FAILURE);
     }
-    char* id_cpu = argv[1];
-    //tengo que mandar a kernel para que me identifique
+    char* id_cpu = argv[1]; // Identificador Numerico
 
 
 // ====== Inicializacion de Estructuras ======
+
     t_config* config_file = config_create("cpu.config");
 
     cpu_config = cargar_configuracion(config_file);
-    logger = iniciar_logger(config_file,"cpu.log","cpu");
+    logger = iniciar_logger_cpu(config_file, id_cpu);
 
     cache_inicializar(cpu_config->entradas_cache);
     tlb_inicializar(cpu_config->entradas_tlb);
@@ -27,12 +28,12 @@ int main(int argc, char* argv[]) {
 
 // ======= conexion CPU(cliente) - DISPATCH KERNEL(servidor) =========
 
-    int socket_dispatch = conectar_a_servidor(cpu_config->puerto_kernel_dispatch, cpu_config->ip_kernel, logger, "Kernel", "CPU");
+    int socket_dispatch = conectar_a_kernel(cpu_config->puerto_kernel_dispatch, cpu_config->ip_kernel, logger, id_cpu, "Dispatch");
 
 
 // ======= conexion CPU(cliente) - INTERRUPT KERNEL(servidor) =========
 
-    int socket_interrupt = conectar_a_servidor(cpu_config->puerto_kernel_interrupt, cpu_config->ip_kernel, logger, "Kernel", "CPU");
+    int socket_interrupt = conectar_a_kernel(cpu_config->puerto_kernel_interrupt, cpu_config->ip_kernel, logger, id_cpu, "Interrupt");
 
 
 // ======= conexion CPU(cliente) - MEMORIA(servidor) =========

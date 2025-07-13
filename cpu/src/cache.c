@@ -137,8 +137,9 @@ t_entrada_cache* cache_eliminar_victima_clock() {
             return  NULL;
         }
     }
-    int modificada = fue_modificada(victima);
-    if (modificada){
+
+    // SEGUIR!!!
+    if (fue_modificada(victima)){
         actualizar_memoria(victima->contenido, victima->direccion_fisica);
     }
 
@@ -166,11 +167,11 @@ t_entrada_cache* cache_eliminar_victima_clock_m() {
 }
 
 
-int fue_modificada (t_entrada_cache* victima){
+bool fue_modificada (t_entrada_cache* victima){
     if (victima->bit_modificado == 1){
-        return 1;
+        return true;
     }
-    return 0;
+    return false;
 }
 
 void actualizar_memoria (char* pagina, int direccion_fisica) {

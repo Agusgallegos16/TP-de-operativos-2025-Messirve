@@ -59,7 +59,7 @@ void ejecutar_noop(){
 }
 
 
-void ejecutar_write(argsWRITE* args, t_log* logger, int socket_memoria, t_pcb* pcb) {
+void ejecutar_write(argsWRITE* args, t_log* logger, t_pcb* pcb) {
 
 // (Dirección, Datos): Escribe los datos en la dirección física obtenida 
 // a partir de la dirección lógica que se encuentra en el parámetro Dirección
@@ -94,7 +94,7 @@ void ejecutar_write(argsWRITE* args, t_log* logger, int socket_memoria, t_pcb* p
 
 
 
-void ejecutar_read(argsREAD* args, t_log* logger, int socket_memoria, t_pcb* pcb){
+void ejecutar_read(argsREAD* args, t_log* logger, t_pcb* pcb){
 
 // (Dirección, Tamaño): Lee el valor de memoria correspondiente a la dirección física obtenida 
 // a partir de la dirección lógica que se encuentra en el parámetro Dirección, de un tamaño
@@ -140,40 +140,44 @@ void ejecutar_goto(argsGOTO* args, t_pcb* pcb){
 }
 
 
-void ejecutar_io(argsIO* args, int socket_kernel){
+void ejecutar_io(argsIO* args, t_pcb* pcb){
 
 // (Dispositivo, Tiempo)
     t_buffer* buffer = buffer_create();
-    
+    buffer_add(buffer, &pcb->pid, sizeof(uint32_t));
+    buffer_add(buffer,&pcb->programCounter,sizeof(uint32_t));
     buffer_add_string(buffer, args->dispositivo);
     buffer_add(buffer,&args->tiempo,sizeof(uint32_t));
-    paquete_crear_y_enviar(socket_kernel, HEADER_instruccion_IO, buffer); //ver si es el mismo que en kernel
+    paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_IO, buffer);
     
 }
 
 
-void ejecutar_init_proc(argsINIT_PROC* args, int socket_kernel){
+void ejecutar_init_proc(argsINIT_PROC* args, t_pcb* pcb){
 
 // (Archivo de instrucciones, Tamaño)
 
     t_buffer* buffer = buffer_create();
-    
+    buffer_add(buffer, &pcb->pid, sizeof(uint32_t));
+    buffer_add(buffer, &pcb->programCounter,sizeof(uint32_t));
     buffer_add_string(buffer, args->nombre_proceso);
     buffer_add(buffer,&(args->tamanio),sizeof(uint32_t));
-    paquete_crear_y_enviar(socket_kernel, HEADER_instruccion_INIT_PROC, buffer); //ver si es el mismo que en kernel
-    
+    paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_INIT_PROC, buffer);
+}
+
+void ejecutar_dump_memory(t_pcb* pcb){
+
+t_buffer* buffer = serializar_pcb(pcb);
+paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_DUMP_MEMORY, buffer->stream);
+
 }
 
 
-void ejecutar_dump_memory(int socket_kernel){
+void ejecutar_exit(t_pcb* pcb){
 
-    paquete_crear_y_enviar_vacio(socket_kernel,HEADER_instruccion_DUMP_MEMORY);
-}
+t_buffer* buffer = serializar_pcb(pcb);
+paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_EXIT, buffer->stream);
 
-
-void ejecutar_exit(int socket_kernel){
-
-    paquete_crear_y_enviar_vacio(socket_kernel,HEADER_instruccion_EXIT);
 }
 
 

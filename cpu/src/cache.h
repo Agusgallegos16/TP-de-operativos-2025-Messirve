@@ -28,6 +28,8 @@ t_entrada_cache* terceraVueltaClockM();
 t_entrada_cache* primeraVueltaClock();
 t_entrada_cache* segundaVueltaClock();
 
+bool fue_modificada(t_entrada_cache* victima);
+
 // ----- Operaciones de Memoria -----
 void actualizar_memoria(char* pagina, int direccion_fisica);
 char* traer_pagina_de_memoria(int direccion_fisica);
