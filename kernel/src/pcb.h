@@ -5,8 +5,15 @@ extern t_log* logger;
 extern t_config_kernel* config_kernel;
 
 t_pcb* crear_pcb(uint32_t pid, const char* nombre_archivo_pseudocodigo, int tamanio);
+
 t_pcb* destruir_pcb(t_pcb* pcb);
-t_pcb* buscar_pcb_por_pid(t_planificadores* planificador, int pid);
+
+t_pcb* buscar_pcb_en_lista(t_list* lista, int pid);
+
+t_pcb* buscar_pcb_en_cola(t_queue* cola, int pid);
+
+t_pcb* buscar_pcb_global(t_planificadores* planificador, t_io_manager* io_manager, int pid);
+
 /**
  * @brief Convierte un t_estado a string.
  */

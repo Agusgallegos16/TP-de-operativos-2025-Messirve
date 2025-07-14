@@ -21,8 +21,6 @@ t_pcb* crear_pcb(uint32_t pid, const char* nombre_archivo_pseudocodigo, int tama
     pcb->cpu_socket = -1;
     pcb->tiempo_inicio_estado = temporal_gettime(temp);
     pcb->dispositivo_io = NULL;
-    pcb->confirmacion_memoria = false;
-    pcb->manejo_memoria = false;
 
     log_info(logger, "PCB creado - PID: %d", pid);
     temporal_destroy(temp);
@@ -53,6 +51,77 @@ t_pcb* buscar_pcb_por_pid(t_planificadores* planificador, int pid){
 
     pthread_mutex_unlock(&planificador->mutex_execute);
     return resultado;
+}
+
+t_pcb* buscar_pcb_en_lista(t_list* lista, int pid){
+    if (!lista) return NULL;
+    for (int i = 0; i < list_size(lista); i++) {
+        t_pcb* pcb = list_get(lista, i);
+        if (pcb->pid == pid) {
+            return pcb;
+        }
+    }
+    return NULL;
+}
+t_pcb* buscar_pcb_en_cola(t_queue* cola, int pid){
+    if (!cola || queue_is_empty(cola)) return NULL;
+    // Accedemos a la lista interna de la cola para una búsqueda de solo lectura.
+    return buscar_pcb_en_lista(cola->elements, pid);
+}
+
+t_pcb* buscar_pcb_global(t_planificadores* planificador, t_io_manager* io_manager, int pid){
+    t_pcb* pcb_encontrado = NULL;
+
+    // 1. Buscar en EXECUTE
+    pthread_mutex_lock(&planificador->mutex_execute);
+    pcb_encontrado = buscar_pcb_en_lista(planificador->procesos_en_ejecucion, pid);
+    pthread_mutex_unlock(&planificador->mutex_execute);
+    if (pcb_encontrado) return pcb_encontrado;
+
+    // 2. Buscar en READY
+    pthread_mutex_lock(&planificador->mutex_ready);
+    pcb_encontrado = buscar_pcb_en_cola(planificador->cola_ready, pid);
+    pthread_mutex_unlock(&planificador->mutex_ready);
+    if (pcb_encontrado) return pcb_encontrado;
+
+    // 3. Buscar en colas de BLOCKED de todos los dispositivos de IO
+    pthread_mutex_lock(&io_manager->mutex);
+    for (int i = 0; i < list_size(io_manager->dispositivos); i++) {
+        t_dispositivo_io* disp = list_get(io_manager->dispositivos, i);
+        pthread_mutex_lock(&disp->mutex);
+        pcb_encontrado = buscar_pcb_en_lista(disp->cola_bloqueados, pid);
+        pthread_mutex_unlock(&disp->mutex);
+        if (pcb_encontrado) {
+            pthread_mutex_unlock(&io_manager->mutex);
+            return pcb_encontrado;
+        }
+    }
+    pthread_mutex_unlock(&io_manager->mutex);
+    
+    // 4. Buscar en colas de SUSPENDED
+    pthread_mutex_lock(&planificador->mutex_susp);
+    pcb_encontrado = buscar_pcb_en_cola(planificador->cola_susp_blocked, pid);
+    if (!pcb_encontrado) {
+        pcb_encontrado = buscar_pcb_en_cola(planificador->cola_susp_ready, pid);
+    }
+    pthread_mutex_unlock(&planificador->mutex_susp);
+    if (pcb_encontrado) return pcb_encontrado;
+    
+    // 5. Buscar en NEW
+    pthread_mutex_lock(&planificador->mutex_new);
+    pcb_encontrado = buscar_pcb_en_cola(planificador->cola_new, pid);
+    pthread_mutex_unlock(&planificador->mutex_new);
+    if (pcb_encontrado) return pcb_encontrado;
+
+    // 6. Buscar en EXIT (útil por si se necesita justo antes de liberarlo)
+    pthread_mutex_lock(&planificador->mutex_exit);
+    pcb_encontrado = buscar_pcb_en_cola(planificador->cola_exit, pid);
+    pthread_mutex_unlock(&planificador->mutex_exit);
+    if (pcb_encontrado) return pcb_encontrado;
+
+    // Si llegamos hasta acá, no está en ningún lado.
+    log_warning(logger, "No se pudo encontrar el PCB con PID: %d", pid);
+    return NULL;
 }
 
 char* estado_a_string(t_estado estado) {

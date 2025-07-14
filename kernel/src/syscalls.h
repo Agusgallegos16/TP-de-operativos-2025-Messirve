@@ -19,7 +19,7 @@ void registrar_metricas_finales(t_pcb* pcb);
 
 uint32_t dictionary_get_int(t_dictionary* diccionario, const char* clave);
 
-bool manejar_espacio_memoria(t_planificadores* planificador, t_pcb* pcb);
+bool manejar_espacio_memoria(t_pcb* pcb);
 
 void liberar_recursos_io(t_pcb* pcb, t_io_manager* io_manager);
 
@@ -31,7 +31,7 @@ void intentar_cargar_procesos_pendientes(t_planificadores* planificador);
  * @param pcb Proceso que solicitó el dump (no puede ser NULL).
  * @param socket_memoria Socket conectado a Memoria.
  */
-void manejar_dump_memory(t_planificadores* planificador, t_io_manager* io_manager, t_pcb* pcb, int socket_memoria);
+void manejar_dump_memory(t_planificadores* planificador, t_io_manager* io_manager, t_pcb* pcb);
 
 void bloquear_proceso(t_pcb* pcb, t_planificadores* planificador);
 

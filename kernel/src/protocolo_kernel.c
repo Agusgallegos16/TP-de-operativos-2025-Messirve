@@ -170,29 +170,60 @@ bool enviar_interrupcion(t_planificadores* planificador, t_pcb* pcb) {
 }
 
 // con memoria
-bool solicitar_espacio_a_memoria(t_planificadores* planificador, t_pcb* pcb) {
-    // Validación
-    if(pcb == NULL || planificador == NULL) {
+
+bool solicitar_espacio_a_memoria(t_pcb* pcb){
+    if(pcb == NULL ) {
         log_error(logger, "Error: PCB o planificador inválido");
         return false;
     }
-    // Crear mensaje de solicitud
-    t_buffer* buffer = buffer_create();
-    // Datos del PCB
-    buffer_add(buffer, &(pcb->pid), sizeof(uint32_t));
-    buffer_add(buffer, &(pcb->tamanio), sizeof(uint32_t));
+    // Crear y envia mensaje de solicitud
+    t_buffer* buffer_peticion = buffer_create();
+    buffer_add(buffer_peticion, &(pcb->pid), sizeof(uint32_t));
+    buffer_add(buffer_peticion, &(pcb->tamanio), sizeof(uint32_t));
     
-    //conectarse a memoria
-    int socket_memoria = conectar_a_servidor(config_kernel->puerto_memoria, config_kernel->ip_memoria, logger, "MEMORIA", "KERNEL");
-    if(socket_memoria == -1) {
-        log_error(logger, "Error conectando a Memoria para PID %d", pcb->pid);
-        buffer_destroy(buffer);
+    uint8_t header_respuesta;
+    t_buffer* buffer_respuesta = realizar_transaccion_con_memoria(HEADER_solicitar_espacio, buffer_peticion, &header_respuesta);
+    
+    buffer_destroy(buffer_peticion);
+    if (buffer_respuesta == NULL) {
+        log_error(logger, "PID: %d - La transacción para solicitar espacio falló.", pcb->pid);
         return false;
     }
-    paquete_crear_y_enviar(socket_memoria, HEADER_solicitar_espacio, buffer);
-    buffer_destroy(buffer);
-    // Recibe respuesta
-    sem_wait(&planificador->sem_confirmacion_memoria);
-    return pcb->confirmacion_memoria;
+    bool exito = (header_respuesta == HEADER_confirmacion_exitosa);
+    if(exito) {
+        log_info(logger, "Memoria aceptó PID %d (%d bytes)", pcb->pid, pcb->tamanio);
+    } else {
+        log_warning(logger, "Memoria rechazó PID %d (sin espacio)", pcb->pid);
+    }
+
+    buffer_destroy(buffer_respuesta);
+    return exito;
 }
 
+
+t_buffer* realizar_transaccion_con_memoria(t_header header_peticion, t_buffer* buffer_peticion, uint8_t* header_respuesta){
+    
+    // 1. CONECTAR
+    int socket_memoria = conectar_a_servidor(config_kernel->puerto_memoria, config_kernel->ip_memoria, logger, "MEMORIA", "KERNEL");
+    if (socket_memoria == -1) {
+        log_error(logger, "No se pudo conectar con Memoria para realizar una transacción.");
+        return NULL;
+    }
+
+    // 2. ENVIAR PETICIÓN
+    paquete_crear_y_enviar(socket_memoria, header_peticion, buffer_peticion);
+
+    // 3. ESPERAR RESPUESTA
+    t_buffer* buffer_respuesta = buffer_create();
+    if (paquete_recibir(socket_memoria, header_respuesta, &buffer_respuesta) == -1) {
+        log_error(logger, "Fallo al recibir respuesta de Memoria.");
+        buffer_destroy(buffer_respuesta);
+        close(socket_memoria);
+        return NULL;
+    }
+
+    // 4. CERRAR
+    close(socket_memoria);
+
+    return buffer_respuesta;
+}

@@ -43,8 +43,6 @@ typedef struct pcb{
     int cpu_socket; // socket de la CPU donde ejecuta
     uint32_t tiempo_inicio_ejecucion; //timestap cuando comienza a ejecutar
     char* dispositivo_io;
-    bool confirmacion_memoria;
-    bool manejo_memoria;
 } t_pcb;
 
 typedef struct{
@@ -79,9 +77,6 @@ typedef struct{
     t_queue* cola_susp_ready;
     t_queue* cola_susp_blocked;
     pthread_mutex_t mutex_susp;
-    sem_t sem_dump;
-    sem_t sem_confirmacion_memoria;
-    sem_t sem_manejo_memoria;
     //largo plazo
     t_queue* cola_new;
     t_queue* cola_exit;

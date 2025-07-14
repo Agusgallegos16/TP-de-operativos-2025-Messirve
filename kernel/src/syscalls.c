@@ -13,7 +13,7 @@ void manejar_syscall_exit(t_planificadores* planificador, t_io_manager* io_manag
         return;
     }
     log_info(logger, "## (%d) - Iniciando Exit (Estado actual: %s)", pcb->pid, estado_a_string(pcb->estado));
-    bool memoria_liberada = manejar_espacio_memoria(planificador, pcb);
+    bool memoria_liberada = manejar_espacio_memoria(pcb);
     if(!memoria_liberada){
         log_warning(logger, "## (%d) - Memoria no confirmo la liberacion", pcb->pid);
     }
@@ -58,22 +58,28 @@ uint32_t dictionary_get_int(t_dictionary* diccionario, const char* clave){
     return valor ? (uint32_t)(uintptr_t)valor : 0;
 }
 
-bool manejar_espacio_memoria(t_planificadores* planificador, t_pcb* pcb){
-    t_header header;
+bool manejar_espacio_memoria(t_pcb* pcb){
+    t_header header_peticion;
     if(pcb->estado == SUSP_BLOCKED || pcb->estado == SUSP_READY){
-        header = HEADER_swap_free; // liberar espacio en swap
+        header_peticion = HEADER_swap_free; // liberar espacio en swap
     } else{
-        header = HEADER_finalizar_proceso; // liberar la memoria principal
+        header_peticion = HEADER_finalizar_proceso; // liberar la memoria principal
     }
     //envia peticion a memoria
-    t_buffer* buffer = buffer_create();
-    buffer_add(buffer, &(pcb->pid), sizeof(uint32_t));
-    int socket_memoria = conectar_a_memoria(config_kernel, logger);
-    paquete_crear_y_enviar(socket_memoria, header, buffer); 
-    buffer_destroy(buffer);
-    //espera la respuesta de memoria
-    sem_wait(&planificador->sem_manejo_memoria);
-    return (pcb->manejo_memoria);
+    t_buffer* buffer_peticion = buffer_create();
+    buffer_add(buffer_peticion, &(pcb->pid), sizeof(uint32_t));
+
+    uint8_t header_respuesta;
+    t_buffer* buffer_respuesta = realizar_transaccion_con_memoria(header_peticion, buffer_peticion, &header_respuesta);
+    
+    buffer_destroy(buffer_peticion);
+
+    if(buffer_respuesta == NULL) return false;
+
+    bool exito = (header_respuesta == HEADER_manejo_exitoso);
+    
+    buffer_destroy(buffer_respuesta);
+    return exito;
 
 }
 
@@ -110,7 +116,7 @@ void intentar_cargar_procesos_pendientes(t_planificadores* planificador){
     while(!queue_is_empty(planificador->cola_susp_ready)){
         t_pcb* pcb_susp = queue_peek(planificador->cola_susp_ready);
     
-    if(solicitar_espacio_a_memoria(planificador, pcb_susp)){
+    if(solicitar_espacio_a_memoria(pcb_susp)){
         pcb_susp = queue_pop(planificador->cola_susp_ready);
         mover_a_ready(planificador, pcb_susp);
         log_info(logger,"##(%d) - Cargado desde SUSP_READY", pcb_susp->pid);
@@ -124,7 +130,7 @@ void intentar_cargar_procesos_pendientes(t_planificadores* planificador){
     pthread_mutex_lock(&planificador->mutex_new);
     if(queue_is_empty(planificador->cola_susp_ready) && !queue_is_empty(planificador->cola_new)){
         t_pcb* pcb_new = queue_peek(planificador->cola_new);
-        if(solicitar_espacio_a_memoria(planificador, pcb_new)){
+        if(solicitar_espacio_a_memoria(pcb_new)){
             pcb_new = queue_pop(planificador->cola_new);
             mover_a_ready(planificador, pcb_new);
             log_info(logger, "##(%d) - Cargado desde NEW", pcb_new->pid);
@@ -135,26 +141,38 @@ void intentar_cargar_procesos_pendientes(t_planificadores* planificador){
 
 //syscalls con memoria
 
-void manejar_dump_memory(t_planificadores* planificador, t_io_manager* io_manager, t_pcb* pcb, int socket_memoria){
+void manejar_dump_memory(t_planificadores* planificador, t_io_manager* io_manager, t_pcb* pcb){
     //verifica que el proceso este en EXECUTE
     if(pcb->estado != EXECUTE){
         log_error(logger, "## PID: %d - Error: DUMP_MEMORY solo se salla desde EXEC", pcb->pid);
         return;
     }
     log_info(logger, "## (%d) - Solicitó syscall: DUMP_MEMORY", pcb->pid);
-    //envia la solicitud a memoria
-    t_buffer* buffer = buffer_create();
-    buffer_add(buffer, &(pcb->pid), sizeof(uint32_t));
-    paquete_crear_y_enviar(socket_memoria, HEADER_dump_memoria, buffer); 
-    buffer_destroy(buffer);
-    
     //bloquea el proceso
     bloquear_proceso(pcb, planificador);
     log_info(logger, "## PID: %d - BLOQUEADO (Esperando dump)", pcb->pid);
-
-    //espera la respuesta de memoria, si no da error, pasa a ready sino a exit
-    sem_wait(&planificador->sem_dump);
+    //envia la solicitud a memoria
+    t_buffer* buffer_peticion = buffer_create();
+    buffer_add(buffer_peticion, &(pcb->pid), sizeof(uint32_t));
+    uint8_t header_respuesta;
+    t_buffer* buffer_respuesta = realizar_transaccion_con_memoria(HEADER_dump_memoria, buffer_peticion, &header_respuesta);
+    buffer_destroy(buffer_peticion);
+   //segun la respuesta de memoria
+    if (buffer_respuesta == NULL) {
+        log_error(logger, "## PID: %d - Falló la comunicación con Memoria durante el DUMP. Pasando a EXIT.", pcb->pid);
+        manejar_syscall_exit(planificador, io_manager, pcb); // El proceso pasa a EXIT
+        return;
+    }
+    if (header_respuesta == HEADER_dump_exitoso) {
+        log_info(logger, "## PID: %d - Dump de memoria completado con éxito. Pasando a READY.", pcb->pid);
+        mover_a_ready(planificador, pcb); // El proceso vuelve a la cola de listos
+    } else { 
+        log_error(logger, "## PID: %d - Memoria reportó un error durante el DUMP. Pasando a EXIT.", pcb->pid);
+        manejar_syscall_exit(planificador, io_manager, pcb); // El proceso pasa a EXIT
+    }
+    buffer_destroy(buffer_respuesta);
 }
+
 
 void bloquear_proceso(t_pcb* pcb, t_planificadores* planificador){
     if(pcb == NULL || planificador == NULL) {
@@ -234,7 +252,7 @@ void finalizar_io (t_io_manager* io_manager, int pid, char* nombre_dispositivo){
     bool proceso_en_ejecucion = (disp->pid_proceso_actual == pid);
     if(proceso_en_ejecucion){
         // si el proceso estaba ejecutando IO
-        pcb = buscar_pcb_por_pid(io_manager->planificador, pid);
+        pcb = buscar_pcb_global(io_manager->planificador, io_manager,  pid);
         disp->pid_proceso_actual = -1;
         disp->disponible = true;
         log_info(logger, "## (%d) - Finalizó IO activa en %s", pid, nombre_dispositivo);

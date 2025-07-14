@@ -17,9 +17,6 @@ t_planificadores *inicializar_planificadores(){
     planificador->cola_susp_ready = queue_create();
     planificador->cola_susp_blocked = queue_create();
     pthread_mutex_init(&planificador->mutex_susp, NULL);
-    sem_init(&planificador->sem_dump, 0, 0);
-    sem_init(&planificador->sem_confirmacion_memoria, 0, 0);
-    sem_init(&planificador->sem_manejo_memoria, 0, 0);
 
     // Largo plazo
     planificador->cola_new = queue_create();
@@ -74,9 +71,6 @@ void liberar_planificadores(t_planificadores* planificador) {
     sem_destroy(&planificador->semaforo_ready);
     sem_destroy(&planificador->semaforo_new);
     sem_destroy(&planificador->sem_largo_plazo);
-    sem_destroy(&planificador->sem_dump);
-    sem_destroy(&planificador->sem_confirmacion_memoria);
-    sem_destroy(&planificador->sem_manejo_memoria);
 
     free(planificador);
 }
@@ -328,8 +322,7 @@ void verificar_procesos_blocked(t_io_manager *io_manager, t_planificadores *plan
     pthread_mutex_unlock(&io_manager->mutex);
 }
 
-void suspender_proceso(t_planificadores *planificador, t_pcb *pcb, t_dispositivo_io *disp)
-{
+void suspender_proceso(t_planificadores *planificador, t_pcb *pcb, t_dispositivo_io *disp){
     actualizar_metricas_pcb(pcb, SUSP_BLOCKED);
     // mover a cola susp
     pthread_mutex_lock(&planificador->mutex_susp);
@@ -337,66 +330,86 @@ void suspender_proceso(t_planificadores *planificador, t_pcb *pcb, t_dispositivo
     pthread_mutex_unlock(&planificador->mutex_susp);
     list_remove_element(disp->cola_bloqueados, pcb);
     // Swap out
-    t_buffer *buffer = buffer_create();
-    buffer_add(buffer, &pcb->pid, sizeof(uint32_t));
-    int socket_memoria = conectar_a_servidor(config_kernel->puerto_memoria, config_kernel->ip_memoria, logger, "MEMORIA", "KERNEL");
-    if (socket_memoria == -1)
-    {
-        log_error(logger, "Error conectando a Memoria para PID %d", pcb->pid);
-        buffer_destroy(buffer);
-        return;
+    log_info(logger, "## PID: (%d) - Iniciando suspensión. Enviando SWAP_OUT a Memoria.", pcb->pid);
+    
+    t_buffer* buffer_peticion = buffer_create();
+    buffer_add(buffer_peticion, &pcb->pid, sizeof(uint32_t));
+
+    uint8_t header_respuesta;
+    t_buffer* buffer_respuesta = realizar_transaccion_con_memoria(HEADER_swap_out, buffer_peticion, &header_respuesta);
+
+    buffer_destroy(buffer_peticion);
+
+    if (buffer_respuesta != NULL && header_respuesta == HEADER_manejo_exitoso) {
+        log_info(logger, "## PID: (%d) - Memoria confirmó SWAP_OUT. Proceso suspendido.", pcb->pid);
+        buffer_destroy(buffer_respuesta);
+    } else {
+        log_error(logger, "## PID: (%d) - Memoria falló al realizar SWAP_OUT.", pcb->pid);
+        if (buffer_respuesta) buffer_destroy(buffer_respuesta);
     }
-    paquete_crear_y_enviar(socket_memoria, HEADER_swap_out, buffer);
-    buffer_destroy(buffer);
-    log_info(logger, "## PID: (%d) - Suspendido (BLOCKED->SUSP_BLOCKED)", pcb->pid);
 }
 
 void cargar_procesos_susp_ready(t_planificadores *planificador)
 {
     pthread_mutex_lock(&planificador->mutex_susp);
 
-    while (!queue_is_empty(planificador->cola_susp_ready))
-    {
-        t_pcb *pcb = queue_peek(planificador->cola_susp_ready);
-
-        if (solicitar_espacio_a_memoria(planificador, pcb))
-        {
-            pcb = queue_pop(planificador->cola_susp_ready);
-            // Swap-in
-            t_buffer *buffer = buffer_create();
-            buffer_add(buffer, &pcb->pid, sizeof(uint32_t));
-            int socket_memoria = conectar_a_servidor(config_kernel->puerto_memoria, config_kernel->ip_memoria, logger, "MEMORIA", "KERNEL");
-            if (socket_memoria == -1)
-            {
-                log_error(logger, "Error conectando a Memoria para PID %d", pcb->pid);
-                buffer_destroy(buffer);
-                return;
-            }
-            paquete_crear_y_enviar(socket_memoria, HEADER_swap_in, buffer);
-            buffer_destroy(buffer);
-            // mover a ready
-            actualizar_metricas_pcb(pcb, READY);
-            mover_a_ready(planificador, pcb);
-            log_info(logger, "## PID: (%d) - Desuspendido", pcb->pid);
-        }
-        else
-        {
-            break; // no hay suficiente memoria
-        }
+    if (queue_is_empty(planificador->cola_susp_ready)) {
+        pthread_mutex_unlock(&planificador->mutex_susp);
+        return;
     }
+
+    t_pcb *pcb = queue_peek(planificador->cola_susp_ready);
+
+    // Solicitar espacio en memoria principal.
+    if (solicitar_espacio_a_memoria(pcb)) {
+        
+        // Si hay espacio, ordena el SWAP IN.
+        log_info(logger, "## PID: (%d) - Espacio asignado. Enviando SWAP_IN a Memoria.", pcb->pid);
+        t_buffer* buffer_peticion_swap = buffer_create();
+        buffer_add(buffer_peticion_swap, &pcb->pid, sizeof(uint32_t));
+
+        uint8_t header_respuesta_swap;
+        t_buffer* buffer_respuesta_swap = realizar_transaccion_con_memoria(HEADER_swap_in, buffer_peticion_swap, &header_respuesta_swap);
+        
+        buffer_destroy(buffer_peticion_swap);
+
+        if (buffer_respuesta_swap != NULL && header_respuesta_swap == HEADER_manejo_exitoso) {
+            log_info(logger, "## PID: (%d) - Memoria confirmó SWAP_IN.", pcb->pid);
+            
+            // Si ambos pasos fueron exitosos, lo movemos a READY.
+            pcb = queue_pop(planificador->cola_susp_ready);
+            mover_a_ready(planificador, pcb);
+            log_info(logger, "## PID: (%d) - Proceso des-suspendido y movido a READY.", pcb->pid);
+
+            buffer_destroy(buffer_respuesta_swap);
+        } else {
+            log_error(logger, "## PID: (%d) - Memoria falló al realizar SWAP_IN. El proceso sigue en SUSP_READY.", pcb->pid);
+            if (buffer_respuesta_swap) buffer_destroy(buffer_respuesta_swap);
+        }
+
+    } // Si no hay espacio, no hace nada y prueba en el siguiente ciclo.
+    
     pthread_mutex_unlock(&planificador->mutex_susp);
 }
 
 // planificador largo plazo
 
-void *hilo_planificador_largo_plazo(void *arg)
-{
+void *hilo_planificador_largo_plazo(void *arg){
     t_planificadores *planificador = (t_planificadores *)arg;
     log_info(logger, "Planificador de largo plazo esperando ENTER...");
     sem_wait(&planificador->sem_largo_plazo);
-    while (1)
-    {
+    while (1){
         sem_wait(&planificador->semaforo_new);
+        // Primero, chequear si hay algo en SUSP_READY, ya que tienen prioridad
+        pthread_mutex_lock(&planificador->mutex_susp);
+        bool susp_ready_vacia = queue_is_empty(planificador->cola_susp_ready);
+        pthread_mutex_unlock(&planificador->mutex_susp);
+        if (!susp_ready_vacia) {
+            sem_post(&planificador->semaforo_new); // Devolvemos el "token"
+            sleep(1); // Esperamos un poco antes de volver a chequear
+            continue;
+        }
+        // Si esta vacia, avanza
         pthread_mutex_lock(&planificador->mutex_new);
         if (queue_is_empty(planificador->cola_new))
         {
@@ -412,7 +425,7 @@ void *hilo_planificador_largo_plazo(void *arg)
 
         // consultar lugar a memoria
         bool memoria_acepta = false;
-        if (solicitar_espacio_a_memoria(planificador, pcb))
+        if (solicitar_espacio_a_memoria(pcb))
         { // desencola el proceso de la cola new y lo manda a ready
             pthread_mutex_lock(&planificador->mutex_new);
             pcb = queue_pop(planificador->cola_new);
