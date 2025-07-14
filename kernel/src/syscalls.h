@@ -39,12 +39,9 @@ void bloquear_proceso(t_pcb* pcb, t_planificadores* planificador);
  //syscalls IO
 void manejar_IO(t_planificadores* planificador, t_pcb* pcb, char* nombre_dispositivo, uint32_t tiempo_ms);
 
-t_io_manager* iniciar_io_manager(t_planificadores* planificador);
-
 void finalizar_io (t_io_manager* io_manager, int pid, char* nombre_dispositivo);
 
 t_dispositivo_io* buscar_dispositivo(t_io_manager* io_manager, char* nombre);
 
-t_pcb* obtener_pcb(t_planificadores* planificador, uint32_t pid);
 
 #endif

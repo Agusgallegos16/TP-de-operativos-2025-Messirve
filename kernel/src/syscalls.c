@@ -55,7 +55,7 @@ void registrar_metricas_finales(t_pcb* pcb){
 
 uint32_t dictionary_get_int(t_dictionary* diccionario, const char* clave){
     if(!diccionario || !clave) return 0;
-    void* valor = dictionary_get(diccionario, clave);
+    void* valor = dictionary_get(diccionario, (char*)clave);
     return valor ? (uint32_t)(uintptr_t)valor : 0;
 }
 
@@ -72,16 +72,10 @@ bool manejar_espacio_memoria(t_planificadores* planificador, t_pcb* pcb){
     int socket_memoria = conectar_a_memoria(config_kernel, logger);
     paquete_crear_y_enviar(socket_memoria, header, buffer); 
     buffer_destroy(buffer);
-    t_buffer* buffer2 = buffer_create();
     //espera la respuesta de memoria
-    uint8_t respuesta;
-    paquete_recibir(socket_memoria, &respuesta, &buffer2);
-    if(respuesta == HEADER_exito){
-        return true;
-    }else{
-        return false;
-    }
-    buffer_destroy(buffer2);
+    sem_wait(&planificador->sem_manejo_memoria);
+    return (pcb->manejo_memoria);
+
 }
 
 void liberar_recursos_io(t_pcb* pcb, t_io_manager* io_manager){
@@ -160,17 +154,7 @@ void manejar_dump_memory(t_planificadores* planificador, t_io_manager* io_manage
     log_info(logger, "## PID: %d - BLOQUEADO (Esperando dump)", pcb->pid);
 
     //espera la respuesta de memoria, si no da error, pasa a ready sino a exit
-    uint8_t resultado;
-    t_buffer* buffer2 = buffer_create();
-    paquete_recibir(socket_memoria, &resultado, &buffer2);
-    if (resultado == HEADER_dump_exitoso){
-        log_info(logger, "## PID: %d - Dump completado con exito.", pcb->pid);
-        mover_a_ready(planificador, pcb);
-    }else{
-        log_error(logger, "## PID: %d - Fallo en el dump", pcb->pid);
-        manejar_syscall_exit(planificador, io_manager, pcb);
-    }
-    buffer_destroy(buffer2);
+    sem_wait(&planificador->sem_dump);
 }
 
 void bloquear_proceso(t_pcb* pcb, t_planificadores* planificador){
@@ -216,13 +200,6 @@ void manejar_IO(t_planificadores* planificador, t_pcb* pcb, char* nombre_disposi
     buffer_destroy(buffer);
 }
 
-t_io_manager* iniciar_io_manager(t_planificadores* planificador){
-    t_io_manager* io_manager = malloc(sizeof(t_io_manager));
-    io_manager->dispositivos = list_create();
-    pthread_mutex_init(&io_manager->mutex, NULL);
-    io_manager->planificador = planificador;
-    return io_manager;
-}
 
 void finalizar_io (t_io_manager* io_manager, int pid, char* nombre_dispositivo){
     if(io_manager == NULL || nombre_dispositivo == NULL) {
@@ -243,7 +220,7 @@ void finalizar_io (t_io_manager* io_manager, int pid, char* nombre_dispositivo){
     bool proceso_en_ejecucion = (disp->pid_proceso_actual == pid);
     if(proceso_en_ejecucion){
         // si el proceso estaba ejecutando IO
-        pcb = obtener_pcb(io_manager->planificador, pid);
+        pcb = buscar_pcb_por_pid(io_manager->planificador, pid);
         disp->pid_proceso_actual = -1;
         disp->disponible = true;
         log_info(logger, "## (%d) - Finalizó IO activa en %s", pid, nombre_dispositivo);
@@ -291,18 +268,3 @@ t_dispositivo_io* buscar_dispositivo(t_io_manager* io_manager, char* nombre){
     return NULL;
 }
     
-t_pcb* obtener_pcb(t_planificadores* planificador, uint32_t pid){
-    // Buscar en ejecución
-    pthread_mutex_lock(&planificador->mutex_execute);
-    for(int i = 0; i < list_size(planificador->procesos_en_ejecucion); i++) {
-        t_pcb* p = list_get(planificador->procesos_en_ejecucion, i);
-        if(p->pid == pid) {
-            pthread_mutex_unlock(&planificador->mutex_execute);
-            return p;
-        }
-    }
-    pthread_mutex_unlock(&planificador->mutex_execute);
-    
-    // Buscar en otros estados si es necesario
-    return NULL; // No encontrado
-}

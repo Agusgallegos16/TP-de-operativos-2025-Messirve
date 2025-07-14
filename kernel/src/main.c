@@ -31,6 +31,8 @@ int main(int argc, char* argv[]){
 
     iniciar_hilo_atender_cpu(planificador, io_manager);
     inciar_hilo_recibir_respuestas_cpu(planificador);
+    iniciar_hilo_recibir_respuestas_memoria(planificador, io_manager);
+    
     while(1){
         sleep(5);
     }

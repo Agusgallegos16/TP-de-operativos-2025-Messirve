@@ -9,7 +9,7 @@ bool enviar_a_cpu(t_planificadores* planificador, t_pcb* pcb){
         return false;
     }
     pthread_mutex_lock(&planificador->mutex_cpu);
-    t_cpu_conectada* cpu = obtener_cpu_disponible(planificador->cpus_conectadas);
+    t_cpu_conectada* cpu = obtener_cpu_disponible(planificador);
     uint32_t pid = pcb->pid;
     uint32_t pc = pcb->programCounter;
     
@@ -42,9 +42,9 @@ bool enviar_a_cpu(t_planificadores* planificador, t_pcb* pcb){
     return true;
 }
 
-t_cpu_conectada* obtener_cpu_disponible(t_list* cpus_conectadas){ 
-    for(int i = 0; i < list_size(cpus_conectadas); i++){
-        t_cpu_conectada* cpu = list_get(cpus_conectadas, i);
+t_cpu_conectada* obtener_cpu_disponible(t_planificadores* planificador){ 
+    for(int i = 0; i < list_size(planificador->cpus_conectadas); i++){
+        t_cpu_conectada* cpu = list_get(planificador->cpus_conectadas, i);
         if(cpu->disponible){
             return cpu;
         }
@@ -192,21 +192,7 @@ bool solicitar_espacio_a_memoria(t_planificadores* planificador, t_pcb* pcb) {
     paquete_crear_y_enviar(socket_memoria, HEADER_solicitar_espacio, buffer);
     buffer_destroy(buffer);
     // Recibe respuesta
-    uint8_t respuesta;
-    t_buffer* buffer2 = NULL;
-    if(paquete_recibir(socket_memoria, &respuesta, &buffer2) == -1) {
-        log_error(logger, "Error recibiendo respuesta de Memoria para PID %d", pcb->pid);
-        close(socket_memoria);
-        return false;
-    }
-    close(socket_memoria);
-    bool aceptado = (respuesta == 1);
-    if(aceptado) {
-        log_info(logger, "Memoria aceptó PID %d (%d bytes)", pcb->pid, pcb->tamanio);
-    } else {
-        log_info(logger, "Memoria rechazó PID %d (sin espacio)", pcb->pid);
-    }
-    buffer_destroy(buffer2);
-    return aceptado;
+    sem_wait(&planificador->sem_confirmacion_memoria);
+    return pcb->confirmacion_memoria;
 }
 

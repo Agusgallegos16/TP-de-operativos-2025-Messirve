@@ -4,7 +4,7 @@
 
 bool enviar_a_cpu(t_planificadores* planificador, t_pcb* pcb);
 
-t_cpu_conectada* obtener_cpu_disponible(t_list* cpus_conectadas);
+t_cpu_conectada* obtener_cpu_disponible(t_planificadores* planificador);
 
 bool registrar_cpu(t_planificadores* planificador, int socket_dispatch, int socket_interrupt, char* id);
 

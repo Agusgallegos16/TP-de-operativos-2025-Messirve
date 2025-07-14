@@ -8,6 +8,7 @@ t_planificadores *inicializar_planificadores()
     // Corto plazo
     planificador->cola_ready = queue_create();
     planificador->cpus_conectadas = list_create();
+    planificador->dispositivos = list_create();
     planificador->procesos_en_ejecucion = list_create();
     pthread_mutex_init(&planificador->mutex_ready, NULL);
     pthread_mutex_init(&planificador->mutex_execute, NULL);
@@ -23,6 +24,9 @@ t_planificadores *inicializar_planificadores()
     planificador->cola_susp_blocked = queue_create();
     pthread_mutex_init(&planificador->mutex_susp, NULL);
     planificador->timers_suspension = list_create();
+    sem_init(&planificador->sem_dump, 0, 0);
+    sem_init(&planificador->sem_confirmacion_memoria, 0, 0);
+    sem_init(&planificador->sem_manejo_memoria, 0, 0);
 
     pthread_t hilo_mediano_plazo;
     pthread_create(&hilo_mediano_plazo, NULL, hilo_planificador_mediano_plazo, io_manager);
@@ -480,4 +484,12 @@ void *esperar_enter_largo_plazo(void *arg)
     getchar();
     sem_post(&planificador->sem_largo_plazo);
     return NULL;
+}
+
+t_io_manager* iniciar_io_manager(t_planificadores* planificador){
+    t_io_manager* io_manager = malloc(sizeof(t_io_manager));
+    io_manager->dispositivos = list_create();
+    pthread_mutex_init(&io_manager->mutex, NULL);
+    io_manager->planificador = planificador;
+    return io_manager;
 }

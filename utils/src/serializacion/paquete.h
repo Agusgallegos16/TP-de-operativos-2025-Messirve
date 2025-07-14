@@ -80,7 +80,12 @@ enum header
     HEADER_solicitud_tabla,
     HEADER_solicitud_info_paginacion,
     HEADER_interrupcion_desalojar,
-    HEADER_OK
+    HEADER_OK,
+    HEADER_dump_error,
+    HEADER_confirmacion_exitosa,
+    HEADER_confirmacion_fallida,
+    HEADER_manejo_exitoso,
+    HEADER_manejo_fallido
 };
 typedef enum header t_header;
 

@@ -31,5 +31,5 @@ bool comparar_proceso_por_tamanio(void* a, void* b);
 void ordenar_cola_new_PMCP(t_planificadores* planificador);
 
 void* esperar_enter_largo_plazo(void* arg);
-
+t_io_manager* iniciar_io_manager(t_planificadores* planificador);
 #endif
