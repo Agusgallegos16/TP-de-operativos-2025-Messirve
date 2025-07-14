@@ -79,7 +79,6 @@ typedef struct{
     t_queue* cola_susp_ready;
     t_queue* cola_susp_blocked;
     pthread_mutex_t mutex_susp;
-    t_list* timers_suspension;
     sem_t sem_dump;
     sem_t sem_confirmacion_memoria;
     sem_t sem_manejo_memoria;

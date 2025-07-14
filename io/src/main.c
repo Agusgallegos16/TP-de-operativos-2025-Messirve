@@ -6,8 +6,8 @@ int socket_kernel;
 
 int main(int argc, char* argv[]) {
 
-    t_config* config = iniciar_config("io.config");
-    t_log* logger = iniciar_logger(config,"io.log","io");
+    config = iniciar_config("io.config");
+    logger = iniciar_logger(config,"io.log","io");
 
     // ======= Validar Argumentos =======
     if(argc != 2)

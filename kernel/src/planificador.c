@@ -17,7 +17,6 @@ t_planificadores *inicializar_planificadores(){
     planificador->cola_susp_ready = queue_create();
     planificador->cola_susp_blocked = queue_create();
     pthread_mutex_init(&planificador->mutex_susp, NULL);
-    planificador->timers_suspension = list_create();
     sem_init(&planificador->sem_dump, 0, 0);
     sem_init(&planificador->sem_confirmacion_memoria, 0, 0);
     sem_init(&planificador->sem_manejo_memoria, 0, 0);
@@ -48,8 +47,38 @@ void lanzar_hilos_planificador(t_planificadores* planificador, t_io_manager* io_
     pthread_detach(hilo_largo_plazo);
 
     pthread_t hilo_enter;
-    pthread_create(&hilo_enter, NULL, esperar_enter_largo_plazo, NULL);
+    pthread_create(&hilo_enter, NULL, esperar_enter_largo_plazo, planificador);
     pthread_detach(hilo_enter);
+}
+
+void liberar_planificadores(t_planificadores* planificador) {
+    if (!planificador) return;
+    // Colas y listas
+    queue_destroy_and_destroy_elements(planificador->cola_ready, free);
+    queue_destroy_and_destroy_elements(planificador->cola_susp_ready, free);
+    queue_destroy_and_destroy_elements(planificador->cola_susp_blocked, free);
+    queue_destroy_and_destroy_elements(planificador->cola_new, free);
+    queue_destroy_and_destroy_elements(planificador->cola_exit, free);
+
+    list_destroy_and_destroy_elements(planificador->cpus_conectadas, free);
+    list_destroy_and_destroy_elements(planificador->dispositivos, free);
+    list_destroy_and_destroy_elements(planificador->procesos_en_ejecucion, free);
+    // Mutexes
+    pthread_mutex_destroy(&planificador->mutex_ready);
+    pthread_mutex_destroy(&planificador->mutex_execute);
+    pthread_mutex_destroy(&planificador->mutex_cpu);
+    pthread_mutex_destroy(&planificador->mutex_susp);
+    pthread_mutex_destroy(&planificador->mutex_new);
+    pthread_mutex_destroy(&planificador->mutex_exit);
+    // Semáforos
+    sem_destroy(&planificador->semaforo_ready);
+    sem_destroy(&planificador->semaforo_new);
+    sem_destroy(&planificador->sem_largo_plazo);
+    sem_destroy(&planificador->sem_dump);
+    sem_destroy(&planificador->sem_confirmacion_memoria);
+    sem_destroy(&planificador->sem_manejo_memoria);
+
+    free(planificador);
 }
 
 // planificador corto plazo
@@ -261,10 +290,6 @@ void verificar_desalojo(t_planificadores *planificador, t_pcb *nuevo)
 
 // planificador medio plazo
 void *hilo_planificador_mediano_plazo(void *arg){
-    if (logger == NULL) {
-    printf("❌ logger es NULL en hilo_planificador_mediano_plazo\n");
-    abort();
-}
     t_io_manager *io_manager = (t_io_manager *)arg;
     t_planificadores *planificador = io_manager->planificador;
     while (1)
@@ -482,8 +507,7 @@ void ordenar_cola_new_PMCP(t_planificadores *planificador)
     pthread_mutex_unlock(&planificador->mutex_new);
 }
 
-void *esperar_enter_largo_plazo(void *arg)
-{
+void *esperar_enter_largo_plazo(void *arg){
     t_planificadores *planificador = (t_planificadores *)arg;
     getchar();
     sem_post(&planificador->sem_largo_plazo);
@@ -496,4 +520,14 @@ t_io_manager* iniciar_io_manager(t_planificadores* planificador){
     pthread_mutex_init(&io_manager->mutex, NULL);
     io_manager->planificador = planificador;
     return io_manager;
+}
+
+void liberar_io_manager(t_io_manager* io_manager) {
+    if (!io_manager) return;
+    // Liberar la lista de dispositivos
+    list_destroy_and_destroy_elements(io_manager->dispositivos, free);
+    // Destruir el mutex
+    pthread_mutex_destroy(&io_manager->mutex);
+    // Liberar la estructura completa
+    free(io_manager);
 }

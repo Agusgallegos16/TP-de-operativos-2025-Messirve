@@ -10,8 +10,6 @@ int main(int argc, char* argv[]){
 
     t_io_manager* io_manager = iniciar_io_manager(planificador);
 
-    lanzar_hilos_planificador(planificador, io_manager);
-
 // ======= conexion MEMORIA(servidor) - KERNEL(cliente) =========
  
     conectar_a_memoria(config_kernel, logger);
@@ -30,6 +28,8 @@ int main(int argc, char* argv[]){
 
     sockets_inicializar(&sockets, socket_dispatch, socket_interrupt, socket_io);
 // =====================================================================
+    
+    lanzar_hilos_planificador(planificador, io_manager);
 
     iniciar_hilo_atender_cpu(planificador, io_manager);
     
@@ -37,9 +37,14 @@ int main(int argc, char* argv[]){
     
     iniciar_hilo_recibir_respuestas_memoria(planificador, io_manager);
     
+
     while(1){
         sleep(5);
     }
+
+    liberar_io_manager(io_manager);
+
+    liberar_planificadores(planificador);
 
  	log_destroy(logger);
 

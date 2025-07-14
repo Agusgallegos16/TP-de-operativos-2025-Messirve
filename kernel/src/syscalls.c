@@ -178,24 +178,40 @@ void bloquear_proceso(t_pcb* pcb, t_planificadores* planificador){
 //syscalls con IO
 
 void manejar_IO(t_planificadores* planificador, t_io_manager* io_manager, t_pcb* pcb, char* nombre_dispositivo, uint32_t tiempo_ms){
+    pthread_mutex_lock(&io_manager->mutex);
     t_dispositivo_io* dispositivo = buscar_dispositivo(io_manager, nombre_dispositivo);
-    mover_a_bloqued(planificador, pcb, nombre_dispositivo); 
-    //envia la solicitud a IO
-    t_buffer* buffer = buffer_create();
-    buffer_add(buffer, &(pcb->pid), sizeof(int32_t));
-    buffer_add(buffer, &tiempo_ms, sizeof(uint32_t));
-    paquete_crear_y_enviar(dispositivo->socket, HEADER_tiempo_io, buffer);
-    //verifica que haya podido ser enviado
-    pthread_mutex_lock(&dispositivo->mutex);
-    if(send(dispositivo->socket, buffer->stream, buffer->size, 0) <= 0) {
-        log_error(logger, "## PID: %d - Error al enviar a IO %s", pcb->pid, nombre_dispositivo);
-        // Recuperación: volver a READY
-        mover_a_ready(planificador, pcb);
-    }else{
-        log_info(logger, "## PID: %d - Bloqueado por IO: %s", pcb->pid, nombre_dispositivo);
+    if(dispositivo == NULL){
+        pthread_mutex_unlock(&io_manager->mutex);
+        log_error(logger, "IO no encontrada: %s. PID %d pasa a EXIT", nombre_dispositivo, pcb->pid);
+        manejar_syscall_exit(planificador, io_manager, pcb);
+        return;
     }
+    pthread_mutex_lock(&dispositivo->mutex);
+    if(pcb->dispositivo_io){
+        free(pcb->dispositivo_io);
+        pcb->dispositivo_io = strdup(nombre_dispositivo);
+    }
+    mover_a_bloqued(planificador, pcb, nombre_dispositivo); 
+    list_add(dispositivo->cola_bloqueados, pcb);
+    log_info(logger,"## PID: (%d) agregado a cola de IO '%s'", pcb->pid, nombre_dispositivo);
+    
+    //envia la solicitud a IO
+    if(dispositivo->disponible && dispositivo->pid_proceso_actual == -1){
+        t_pcb* siguiente = list_remove(dispositivo->cola_bloqueados, 0);
+        dispositivo->pid_proceso_actual = siguiente->pid;
+        dispositivo->disponible = false;
+        t_buffer* buffer = buffer_create();
+        buffer_add(buffer, &siguiente->pid, sizeof(int32_t));
+        buffer_add(buffer, &tiempo_ms, sizeof(uint32_t));
+        paquete_crear_y_enviar(dispositivo->socket, HEADER_tiempo_io, buffer);
+        buffer_destroy(buffer);
+        log_info(logger, "## PID %d enviado a IO '%s'", siguiente->pid, nombre_dispositivo);
+    }
+    
+    //verifica que haya podido ser enviado
     pthread_mutex_unlock(&dispositivo->mutex);
-    buffer_destroy(buffer);
+    pthread_mutex_unlock(&io_manager->mutex);
+    
 }
 
 
@@ -265,4 +281,30 @@ t_dispositivo_io* buscar_dispositivo(t_io_manager* io_manager, char* nombre){
     }
     return NULL;
 }
+
+void registrar_dispositivo_io(t_io_manager* io_manager, char* nombre_dispositivo){
+    pthread_mutex_lock(&io_manager->mutex);
+    int socket_io = sockets.socket_io;
+    // Verificá que no exista ya
+    if (buscar_dispositivo(io_manager, nombre_dispositivo) != NULL) {
+        log_warning(logger, "El dispositivo IO '%s' ya estaba registrado.", nombre_dispositivo);
+        pthread_mutex_unlock(&io_manager->mutex);
+        return;
+    }
+
+    t_dispositivo_io* disp = malloc(sizeof(t_dispositivo_io));
+    disp->nombre = strdup(nombre_dispositivo);
+    disp->socket = socket_io;
+    disp->disponible = true;
+    disp->pid_proceso_actual = -1;
+    disp->cola_bloqueados = list_create();
+    pthread_mutex_init(&disp->mutex, NULL);
+
+    list_add(io_manager->dispositivos, disp);
+
+    log_info(logger, "Dispositivo IO '%s' registrado con socket %d", nombre_dispositivo, socket_io);
+
+    pthread_mutex_unlock(&io_manager->mutex);
+}
+
     

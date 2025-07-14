@@ -5,6 +5,7 @@
 
 t_planificadores* inicializar_planificadores();
 void lanzar_hilos_planificador(t_planificadores* planificador, t_io_manager* io_manager);
+void liberar_planificadores(t_planificadores* planificador);
 
 //planificador de corto plazo
 void* hilo_planificador_corto_plazo (void* _);
@@ -33,4 +34,6 @@ void ordenar_cola_new_PMCP(t_planificadores* planificador);
 
 void* esperar_enter_largo_plazo(void* arg);
 t_io_manager* iniciar_io_manager(t_planificadores* planificador);
+void liberar_io_manager(t_io_manager* io_manager);
+
 #endif
