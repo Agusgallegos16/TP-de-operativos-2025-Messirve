@@ -1,7 +1,8 @@
 #ifndef CONEXIONES_KERNEL_H
 #define CONEXIONES_KERNEL_H
 #include "estructuras.h"
-#include "syscalls.h"
+
+
 extern t_sockets sockets;
 extern t_log* logger;
 extern t_config_kernel* config_kernel;

@@ -1,10 +1,8 @@
 #include "planificador.h"
 
 // incicializo los planificadores largo y corto plazo
-t_planificadores *inicializar_planificadores()
-{
+t_planificadores *inicializar_planificadores(){
     t_planificadores *planificador = malloc(sizeof(t_planificadores));
-    t_io_manager *io_manager = malloc(sizeof(t_io_manager));
     // Corto plazo
     planificador->cola_ready = queue_create();
     planificador->cpus_conectadas = list_create();
@@ -15,10 +13,6 @@ t_planificadores *inicializar_planificadores()
     pthread_mutex_init(&planificador->mutex_cpu, NULL);
     sem_init(&planificador->semaforo_ready, 0, 0);
 
-    pthread_t hilo_corto_plazo;
-    pthread_create(&hilo_corto_plazo, NULL, hilo_planificador_corto_plazo, planificador);
-    pthread_detach(hilo_corto_plazo);
-
     // Medio plazo
     planificador->cola_susp_ready = queue_create();
     planificador->cola_susp_blocked = queue_create();
@@ -28,10 +22,6 @@ t_planificadores *inicializar_planificadores()
     sem_init(&planificador->sem_confirmacion_memoria, 0, 0);
     sem_init(&planificador->sem_manejo_memoria, 0, 0);
 
-    pthread_t hilo_mediano_plazo;
-    pthread_create(&hilo_mediano_plazo, NULL, hilo_planificador_mediano_plazo, io_manager);
-    pthread_detach(hilo_mediano_plazo);
-
     // Largo plazo
     planificador->cola_new = queue_create();
     planificador->cola_exit = queue_create();
@@ -40,6 +30,19 @@ t_planificadores *inicializar_planificadores()
     sem_init(&planificador->semaforo_new, 0, 0);
     sem_init(&planificador->sem_largo_plazo, 0, 0);
 
+    return planificador;
+}
+
+void lanzar_hilos_planificador(t_planificadores* planificador, t_io_manager* io_manager){
+    //corto plazo
+    pthread_t hilo_corto_plazo;
+    pthread_create(&hilo_corto_plazo, NULL, hilo_planificador_corto_plazo, planificador);
+    pthread_detach(hilo_corto_plazo);
+    //medio plazo
+    pthread_t hilo_mediano_plazo;
+    pthread_create(&hilo_mediano_plazo, NULL, hilo_planificador_mediano_plazo, io_manager);
+    pthread_detach(hilo_mediano_plazo);
+    //largo plazo
     pthread_t hilo_largo_plazo;
     pthread_create(&hilo_largo_plazo, NULL, hilo_planificador_largo_plazo, planificador);
     pthread_detach(hilo_largo_plazo);
@@ -47,8 +50,6 @@ t_planificadores *inicializar_planificadores()
     pthread_t hilo_enter;
     pthread_create(&hilo_enter, NULL, esperar_enter_largo_plazo, NULL);
     pthread_detach(hilo_enter);
-
-    return planificador;
 }
 
 // planificador corto plazo
@@ -259,8 +260,11 @@ void verificar_desalojo(t_planificadores *planificador, t_pcb *nuevo)
 
 
 // planificador medio plazo
-void *hilo_planificador_mediano_plazo(void *arg)
-{
+void *hilo_planificador_mediano_plazo(void *arg){
+    if (logger == NULL) {
+    printf("❌ logger es NULL en hilo_planificador_mediano_plazo\n");
+    abort();
+}
     t_io_manager *io_manager = (t_io_manager *)arg;
     t_planificadores *planificador = io_manager->planificador;
     while (1)

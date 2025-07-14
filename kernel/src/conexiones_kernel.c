@@ -1,6 +1,6 @@
 #include "conexiones_kernel.h"
-t_log* logger = NULL;
-t_config_kernel* config_kernel = NULL;
+t_log* logger;
+t_config_kernel* config_kernel;
 t_sockets sockets;
 
 int conectar_a_memoria(t_config_kernel* config, t_log* logger){

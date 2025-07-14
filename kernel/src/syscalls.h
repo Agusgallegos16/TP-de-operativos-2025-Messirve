@@ -1,6 +1,5 @@
 #ifndef SYSCALLS_H
 #define SYSCALLS_H
-#include "conexiones_kernel.h"
 #include "planificador.h"
 #include "atender_modulos.h"
 #include <commons/log.h>

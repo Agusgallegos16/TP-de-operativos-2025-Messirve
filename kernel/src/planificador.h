@@ -4,6 +4,7 @@
 #include "protocolo_kernel.h"
 
 t_planificadores* inicializar_planificadores();
+void lanzar_hilos_planificador(t_planificadores* planificador, t_io_manager* io_manager);
 
 //planificador de corto plazo
 void* hilo_planificador_corto_plazo (void* _);
