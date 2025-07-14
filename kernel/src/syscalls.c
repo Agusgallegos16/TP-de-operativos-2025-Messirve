@@ -2,8 +2,7 @@
 
 //syscalls con cpu
 
-void manejar_init_proc(char* archivo_pseudocodigo, int tamanio, uint32_t pid){
-    t_planificadores* planificador = inicializar_planificadores();
+void manejar_init_proc(char* archivo_pseudocodigo, int tamanio, uint32_t pid, t_planificadores* planificador){
     t_pcb* pcb = crear_pcb(pid++, archivo_pseudocodigo, tamanio);
     mover_a_new(planificador, pcb);
 }
@@ -178,8 +177,7 @@ void bloquear_proceso(t_pcb* pcb, t_planificadores* planificador){
 
 //syscalls con IO
 
-void manejar_IO(t_planificadores* planificador, t_pcb* pcb, char* nombre_dispositivo, uint32_t tiempo_ms){
-    t_io_manager* io_manager = iniciar_io_manager(planificador);
+void manejar_IO(t_planificadores* planificador, t_io_manager* io_manager, t_pcb* pcb, char* nombre_dispositivo, uint32_t tiempo_ms){
     t_dispositivo_io* dispositivo = buscar_dispositivo(io_manager, nombre_dispositivo);
     mover_a_bloqued(planificador, pcb, nombre_dispositivo); 
     //envia la solicitud a IO

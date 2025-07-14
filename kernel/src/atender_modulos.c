@@ -30,7 +30,6 @@ void* atender_conexion_cpu(void* arg){
     t_contexto_syscall* contexto = (t_contexto_syscall*) arg;
     t_planificadores* planificador = contexto->planificadores;
     t_io_manager* io_manager = contexto->io_manager;
-    uint32_t pid;
 
     while(1){
         uint8_t header;
@@ -43,12 +42,12 @@ void* atender_conexion_cpu(void* arg){
                 buffer_read(buffer, &datos, sizeof(t_syscall_init_proc));
                 t_pcb* pcb = buscar_pcb_por_pid(planificador, datos.pid);
                 pcb->programCounter = datos.pc;
-                manejar_init_proc(datos.path, datos.tamanio, pcb->pid);
+                manejar_init_proc(datos.path, datos.tamanio, pcb->pid, planificador);
                 break;
             }
             case HEADER_instruccion_EXIT: {
                 t_syscall_exit datos;
-                buffer_read(buffer, &pid, sizeof(t_syscall_exit));
+                buffer_read(buffer, &datos, sizeof(t_syscall_exit));
                 t_pcb* pcb = buscar_pcb_por_pid(planificador, datos.pid);
                 pcb->programCounter = datos.pc;
                 manejar_syscall_exit(planificador, io_manager, pcb);
@@ -59,7 +58,7 @@ void* atender_conexion_cpu(void* arg){
                 buffer_read(buffer, &datos, sizeof(t_syscall_io));
                 t_pcb* pcb = buscar_pcb_por_pid(planificador, datos.pid);
                 pcb->programCounter = datos.pc;
-                manejar_IO(planificador, pcb, datos.nombre_dispositivo, datos.tiempo_bloqueo);
+                manejar_IO(planificador, io_manager, pcb, datos.nombre_dispositivo, datos.tiempo_bloqueo);
                 break;
             }
             case HEADER_instruccion_DUMP_MEMORY: {
