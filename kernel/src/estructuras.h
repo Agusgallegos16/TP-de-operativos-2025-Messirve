@@ -54,14 +54,7 @@ typedef struct{
 } t_cpu_conectada;
 
 //Estructura que guarda la info de los dispositivos IO conectados
-typedef struct{
-    char* nombre;
-    int socket;
-    bool disponible;
-    uint32_t pid_proceso_actual;
-    t_list* cola_bloqueados;
-    pthread_mutex_t mutex;
-} t_dispositivo_io;
+
 
 typedef struct{
     //corto plazo
@@ -91,6 +84,15 @@ typedef struct{
     pthread_mutex_t mutex;
     t_planificadores* planificador;
 }t_io_manager;
+typedef struct{
+    char* nombre;
+    int socket;
+    bool disponible;
+    uint32_t pid_proceso_actual;
+    t_list* cola_bloqueados;
+    pthread_mutex_t mutex;
+    t_io_manager* io_manager;
+} t_dispositivo_io;
 
 //para syscalls
 typedef struct {
@@ -123,5 +125,15 @@ typedef struct{
     int cpu_interrupt;
     int socket_io;
 } t_sockets;
+
+typedef struct {
+    int socket_cliente;
+    t_planificadores* planificador;
+} t_args_conexion_cpu;
+
+typedef struct {
+    int socket_cliente;
+    t_io_manager* io_manager;
+} t_args_conexion_io;
 
 #endif

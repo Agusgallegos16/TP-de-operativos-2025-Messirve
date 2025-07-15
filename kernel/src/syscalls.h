@@ -42,6 +42,8 @@ void finalizar_io (t_io_manager* io_manager, int pid, char* nombre_dispositivo);
 
 t_dispositivo_io* buscar_dispositivo(t_io_manager* io_manager, char* nombre);
 
-void registrar_dispositivo_io(t_io_manager* io_manager, char* nombre_dispositivo);
+void registrar_dispositivo_io(t_io_manager* io_manager, char* nombre_dispositivo, int socket_dispositivo);
+
+void* hilo_escuchar_dispositivo_io(void* arg);
 
 #endif

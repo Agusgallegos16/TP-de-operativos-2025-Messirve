@@ -18,6 +18,7 @@
 // Headers de mensajes para ser enviados en los paquetes
 enum header
 {   
+    HEADER_HANDSHAKE_CPU,
     HEADER_pcb,
     HEADER_liberar_espacio,
     HEADER_solicitar_espacio,

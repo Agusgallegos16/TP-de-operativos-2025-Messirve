@@ -6,6 +6,8 @@ bool enviar_a_cpu(t_planificadores* planificador, t_pcb* pcb);
 
 t_cpu_conectada* obtener_cpu_disponible(t_planificadores* planificador);
 
+void registrar_socket_cpu(t_planificadores* planificador, char* id_cpu, int socket_dispatch, int socket_interrupt); 
+
 bool registrar_cpu(t_planificadores* planificador, int socket_dispatch, int socket_interrupt, char* id);
 
 bool eliminar_cpu(t_planificadores* planificador, int socket_dispatch);

@@ -20,7 +20,6 @@ void inciar_hilo_recibir_respuestas_cpu(t_planificadores* planificador, t_io_man
     pthread_detach(hilo_recibir_respuesta_cpu);
 }
 
-
 void* atender_conexion_cpu(void* arg){
     t_contexto_syscall* contexto = (t_contexto_syscall*) arg;
     t_planificadores* planificador = contexto->planificadores;
@@ -29,7 +28,7 @@ void* atender_conexion_cpu(void* arg){
     while(1){
         uint8_t header;
         t_buffer* buffer = buffer_create();
-        paquete_recibir(sockets.cpu_dispatch, &header, &buffer);
+        paquete_recibir(socket_dispatch, &header, &buffer);
 
         switch(header){
             case HEADER_instruccion_INIT_PROC:{
@@ -53,6 +52,7 @@ void* atender_conexion_cpu(void* arg){
                 buffer_read(buffer, &datos, sizeof(t_syscall_io));
                 t_pcb* pcb = buscar_pcb_global(planificador, io_manager, datos.pid);
                 pcb->programCounter = datos.pc;
+                actualizar_burst_estimado(pcb, datos.tiempo_bloqueo, false);
                 manejar_IO(planificador, io_manager, pcb, datos.nombre_dispositivo, datos.tiempo_bloqueo);
                 break;
             }
@@ -74,19 +74,27 @@ void* atender_conexion_cpu(void* arg){
     return NULL;
 }
 
-void* recibir_respuestas_cpu(void* arg) {
+void* recibir_respuestas_cpu(void* arg){
     t_contexto_syscall* contexto = (t_contexto_syscall*) arg;
     t_planificadores* planificador = contexto->planificadores;
     t_io_manager* io_manager = contexto->io_manager;
     while (1) {
         uint8_t header;
         t_buffer* buffer = buffer_create();
-        paquete_recibir(sockets.cpu_dispatch, &header, &buffer);
+        paquete_recibir(socket_interrupt, &header, &buffer);
+
         switch (header) {
             case HEADER_interrupcion_desalojar: {
                 uint32_t pid;
+                uint32_t pc;
+                uint32_t tiempo_ejecutado;
                 buffer_read(buffer, &pid, sizeof(uint32_t));
+                buffer_read(buffer, &pc, sizeof(uint32_t));
+                buffer_read(buffer, &tiempo_ejecutado, sizeof(uint32_t)); // decirle a mica que me lo pase
                 t_pcb* pcb = buscar_pcb_global(planificador, io_manager,  pid);
+                pcb->programCounter = pc;
+                actualizar_burst_estimado(pcb, tiempo_ejecutado, true);
+                liberar_cpu(planificador, pcb->cpu_socket);
                 mover_a_ready(planificador, pcb);
                 break;
             }

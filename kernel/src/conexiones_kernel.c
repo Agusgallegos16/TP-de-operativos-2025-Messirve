@@ -1,8 +1,8 @@
 #include "conexiones_kernel.h"
 t_log* logger;
 t_config_kernel* config_kernel;
-t_sockets sockets;
 
+/*
 int conectar_a_memoria(t_config_kernel* config, t_log* logger){
 char* puerto_memoria = config->puerto_memoria;
     char* ip_memoria = config->ip_memoria;
@@ -32,6 +32,20 @@ int conectar_a_IO(t_config_kernel* config, t_log* logger){
     log_info(logger, "Kernel esperando conexion con IO...");
     int socket_io = esperar_atender_cliente(servidor_io, logger, "IO");
     return socket_io;
+}
+*/
+void lanzar_hilos_conexion(t_planificadores* planificador, t_io_manager* io_manager){
+    pthread_t hilo_servidor_dispatch;
+    pthread_create(&hilo_servidor_dispatch, NULL, (void*)servidor_dispatch, (void*)planificador);
+    pthread_detach(hilo_servidor_dispatch);
+
+    pthread_t hilo_servidor_interrupt;
+    pthread_create(&hilo_servidor_interrupt, NULL, (void*)servidor_interrupt, (void*)planificador);
+    pthread_detach(hilo_servidor_interrupt);
+
+    pthread_t hilo_servidor_io;
+    pthread_create(&hilo_servidor_io, NULL, (void*)servidor_io, (void*)io_manager);
+    pthread_detach(hilo_servidor_io);
 }
 
 t_config_kernel* cargar_configuracion(char* path) {
@@ -74,9 +88,125 @@ t_log *iniciar_logger_kernel(t_config_kernel* config, char* nomArchivo, char* no
     return nuevo_logger;
 }
 
-void sockets_inicializar(t_sockets *socks, int dispatch, int interrupt, int io){
-    socks->cpu_dispatch = dispatch;
-    socks->cpu_interrupt = interrupt;
-    socks->socket_io = io;
+//Hilo IO
+void atender_conexion_io(void* args){
+    t_args_conexion_io* argumentos = (t_args_conexion_io*)args;
+    int socket_io_device = argumentos->socket_cliente;
+    t_io_manager* io_manager = argumentos->io_manager;
+    free(argumentos);
+
+    uint8_t header;
+    t_buffer* buffer;
+    paquete_recibir(socket_io_device, &header, &buffer);
+        
+    // Usamos un header específico para el handshake de I/O
+    if (header == HEADER_dispositivo_io) {
+        char* nombre_dispositivo = malloc(buffer->size);
+        buffer_read(buffer, nombre_dispositivo, buffer->size);
+        registrar_dispositivo_io(io_manager, nombre_dispositivo, socket_io_device);
+        free(nombre_dispositivo);
+    } else {
+        log_warning(logger, "Paquete inesperado (header %d) en handshake de I/O.", header);
+        close(socket_io_device); // Cerramos si no es lo que esperábamos
+    }
+    buffer_destroy(buffer);
 }
 
+void servidor_io(t_io_manager* io_manager){
+    int socket_servidor = iniciar_servidor(config_kernel->puerto_escucha_io);
+    while(1) {
+        // Fase 1: Validamos que quien se conecta es un módulo de I/O
+        int socket_cliente = esperar_atender_cliente(socket_servidor, logger, "IO");
+        if (socket_cliente != -1) {
+            // Fase 2: Obtenemos el nombre del dispositivo en un hilo separado
+            t_args_conexion_io* args = malloc(sizeof(t_args_conexion_io));
+            args->socket_cliente = socket_cliente;
+            args->io_manager = io_manager;
+
+            pthread_t hilo_atencion;
+            pthread_create(&hilo_atencion, NULL, (void*)atender_conexion_io, (void*)args);
+            pthread_detach(hilo_atencion);
+        }
+    }
+}
+
+// Hilo que atiende a una nueva conexión en el puerto DISPATCH
+void atender_conexion_dispatch(void* args){
+    t_args_conexion_cpu* argumentos = (t_args_conexion_cpu*)args;
+    int socket_dispatch = argumentos->socket_cliente;
+    t_planificadores* planificador = argumentos->planificador;
+    free(argumentos);
+
+    // Handshake: Recibir el ID de la CPU
+    uint8_t header;
+    t_buffer* buffer;
+    paquete_recibir(socket_dispatch, &header, &buffer);
+    if (header == HEADER_HANDSHAKE_CPU) {
+        char* id_cpu = malloc(buffer->size);
+        buffer_read(buffer, id_cpu, buffer->size);
+        log_info(logger, "Recibido ID '%s' en conexión DISPATCH.", id_cpu);
+        registrar_socket_cpu(planificador, id_cpu, socket_dispatch, -1);
+        free(id_cpu);
+    } else {
+        log_warning(logger, "Header inesperado (%d) tras handshake de CPU.", header);
+    }
+    buffer_destroy(buffer);
+}
+
+// Hilo que atiende a una nueva conexión en el puerto INTERRUPT
+void atender_conexion_interrupt(void* args){
+    t_args_conexion_cpu* argumentos = (t_args_conexion_cpu*)args;
+    int socket_interrupt = argumentos->socket_cliente;
+    t_planificadores* planificador = argumentos->planificador;
+    free(argumentos);
+
+    // Handshake: Recibir el ID de la CPU
+    uint8_t header;
+    t_buffer* buffer;
+    paquete_recibir(socket_interrupt, &header, &buffer);
+    if (header == HEADER_HANDSHAKE_CPU) {
+        char* id_cpu = malloc(buffer->size);
+        buffer_read(buffer, id_cpu, buffer->size);
+        log_info(logger, "Recibido ID '%s' en conexión INTERRUPT.", id_cpu);
+        registrar_socket_cpu(planificador, id_cpu, socket_interrupt, -1);
+        free(id_cpu);
+    } else {
+        log_warning(logger, "Header inesperado (%d) tras handshake de CPU.", header);
+    }
+    buffer_destroy(buffer);
+}
+
+//hilos servidores CPU
+void servidor_dispatch(t_planificadores* planificador){
+    int socket_servidor = iniciar_servidor(config_kernel->puerto_escucha_dispatch);
+    log_info(logger, "Kernel esperando conexiones de CPU en puerto DISPATCH..."); 
+    while(1) {
+        int socket_dispatch = esperar_atender_cliente(socket_servidor, logger, "CPU");
+        if (socket_dispatch != -1){
+            t_args_conexion_cpu* args = malloc(sizeof(t_args_conexion_cpu));
+            args->socket_cliente = socket_dispatch;
+            args->planificador = planificador;
+
+            pthread_t hilo_atencion;
+            pthread_create(&hilo_atencion, NULL, (void*)atender_conexion_dispatch, (void*)args);
+            pthread_detach(hilo_atencion);
+        }
+    }
+}
+void servidor_interrupt(t_planificadores* planificador){
+    int socket_servidor = iniciar_servidor(config_kernel->puerto_escucha_interrupt);
+    log_info(logger, "Kernel esperando conexiones de CPU en puerto INTERRUPT...");
+    
+    while(1) {
+        int socket_interrupt = esperar_atender_cliente(socket_servidor, logger, "CPU");
+        if (socket_interrupt != -1){
+            t_args_conexion_cpu* args = malloc(sizeof(t_args_conexion_cpu));
+            args->socket_cliente = socket_interrupt;
+            args->planificador = planificador;
+
+            pthread_t hilo_atencion;
+            pthread_create(&hilo_atencion, NULL, (void*)atender_conexion_interrupt, (void*)args);
+            pthread_detach(hilo_atencion);
+        }
+    }
+}

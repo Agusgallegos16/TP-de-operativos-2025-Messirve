@@ -54,6 +54,51 @@ t_cpu_conectada* obtener_cpu_disponible(t_planificadores* planificador){
 
 
 //cuando se conecta una nueva cpu
+void registrar_socket_cpu(t_planificadores* planificador, char* id_cpu, int socket_dispatch, int socket_interrupt){
+    pthread_mutex_lock(&planificador->mutex_cpu);
+
+    t_cpu_conectada* cpu_encontrada = NULL;
+
+    // Buscar si ya existe una entrada para esta CPU
+    for (int i = 0; i < list_size(planificador->cpus_conectadas); i++) {
+        t_cpu_conectada* cpu = list_get(planificador->cpus_conectadas, i);
+        if (strcmp(cpu->id, id_cpu) == 0) {
+            cpu_encontrada = cpu;
+            break;
+        }
+    }
+
+    if (cpu_encontrada) {
+        // La CPU ya estaba registrada, completamos el socket que falta
+        if (socket_dispatch != -1) {
+            cpu_encontrada->socket_dispatch = socket_dispatch;
+        }
+        if (socket_interrupt != -1) {
+            cpu_encontrada->socket_interrupt = socket_interrupt;
+        }
+    }else{
+        // Es una CPU nueva, creamos la entrada
+        t_cpu_conectada* nueva_cpu = malloc(sizeof(t_cpu_conectada));
+        nueva_cpu->id = strdup(id_cpu);
+        nueva_cpu->socket_dispatch = socket_dispatch;
+        nueva_cpu->socket_interrupt = socket_interrupt;
+        nueva_cpu->disponible = true;
+        nueva_cpu->pcb_asignado = NULL;
+        list_add(planificador->cpus_conectadas, nueva_cpu);
+        log_info(logger, "Nueva CPU '%s' registrada.", id_cpu);
+    }
+
+    // Comprobamos si la CPU ya tiene ambos sockets para marcarla como completamente disponible
+    for (int i = 0; i < list_size(planificador->cpus_conectadas); i++) {
+        t_cpu_conectada* cpu = list_get(planificador->cpus_conectadas, i);
+        if (strcmp(cpu->id, id_cpu) == 0 && cpu->socket_dispatch != -1 && cpu->socket_interrupt != -1) {
+            cpu->disponible = true;
+            log_info(logger, "CPU '%s' conectada correctamente.", id_cpu);
+        }
+    }
+    pthread_mutex_unlock(&planificador->mutex_cpu);
+}
+
 bool registrar_cpu(t_planificadores* planificador, int socket_dispatch, int socket_interrupt, char* id) {
 
        if(socket_dispatch <= 0 || socket_interrupt <= 0 || id == NULL || strlen(id) == 0) {
@@ -227,3 +272,4 @@ t_buffer* realizar_transaccion_con_memoria(t_header header_peticion, t_buffer* b
 
     return buffer_respuesta;
 }
+

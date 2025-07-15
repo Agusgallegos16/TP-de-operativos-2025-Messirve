@@ -30,26 +30,22 @@ int conectar_a_kernel(const char* puerto, const char* ip, t_log* logger, char* i
         close(socket_cliente);
         return -1;
     }
-    log_info(logger, "Handshake CPU enviado a Kernel %s", servidor);
 
-    // Enviar identificador numérico
-    if (send(socket_cliente, &id_cpu, sizeof(int), 0) == -1) {
-        log_error(logger, "Error al enviar ID a Kernel %s", servidor);
-        close(socket_cliente);
-        return -1;
-    }
-    
     // Espera la respuesta del Kernel
     t_handshake respuesta;
     recv(socket_cliente, &respuesta, sizeof(t_handshake), MSG_WAITALL);
 
-    if(respuesta == HANDSHAKE_OK_CONTINUE){
-        log_info(logger, "Handshake exitoso con Kernel %s", servidor);
-        return socket_cliente;
-    }
-    else{
+    if(respuesta != HANDSHAKE_OK_CONTINUE){
         log_info(logger, "Handshake fallido con Kernel %s", servidor);
         return -1;
-    }    
+    }
 
+    t_buffer* buffer_id = buffer_create();
+    buffer_add(buffer_id, id_cpu, strlen(id_cpu) + 1);
+    paquete_crear_y_enviar(socket_cliente, HEADER_HANDSHAKE_CPU, buffer_id); 
+    buffer_destroy(buffer_id);
+
+    log_info(logger, "Handshake exitoso con Kernel %s.", servidor);
+    
+    return socket_cliente;
 }

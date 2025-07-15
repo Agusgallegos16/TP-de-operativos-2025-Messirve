@@ -290,7 +290,7 @@ void finalizar_io (t_io_manager* io_manager, int pid, char* nombre_dispositivo){
 }
 
 
-t_dispositivo_io* buscar_dispositivo(t_io_manager* io_manager, char* nombre){
+t_dispositivo_io* buscar_dispositivo(t_io_manager* io_manager, char* nombre, int socket_dispositivo){
     for(int i = 0; i < list_size(io_manager->dispositivos); i++) {
         t_dispositivo_io* disp = list_get(io_manager->dispositivos, i);
         if(strcmp(disp->nombre, nombre) == 0) {
@@ -300,29 +300,53 @@ t_dispositivo_io* buscar_dispositivo(t_io_manager* io_manager, char* nombre){
     return NULL;
 }
 
-void registrar_dispositivo_io(t_io_manager* io_manager, char* nombre_dispositivo){
+void registrar_dispositivo_io(t_io_manager* io_manager, char* nombre_dispositivo, int socket_dispositivo){
     pthread_mutex_lock(&io_manager->mutex);
-    int socket_io = sockets.socket_io;
     // Verificá que no exista ya
     if (buscar_dispositivo(io_manager, nombre_dispositivo) != NULL) {
         log_warning(logger, "El dispositivo IO '%s' ya estaba registrado.", nombre_dispositivo);
         pthread_mutex_unlock(&io_manager->mutex);
+        close(socket_dispositivo); 
         return;
     }
-
     t_dispositivo_io* disp = malloc(sizeof(t_dispositivo_io));
     disp->nombre = strdup(nombre_dispositivo);
-    disp->socket = socket_io;
+    disp->socket = socket_dispositivo;
     disp->disponible = true;
     disp->pid_proceso_actual = -1;
     disp->cola_bloqueados = list_create();
+    disp->io_manager = io_manager;
     pthread_mutex_init(&disp->mutex, NULL);
 
     list_add(io_manager->dispositivos, disp);
-
-    log_info(logger, "Dispositivo IO '%s' registrado con socket %d", nombre_dispositivo, socket_io);
-
+    log_info(logger, "Dispositivo I/O '%s' registrado con éxito en socket %d.", nombre_dispositivo, socket_dispositivo);
+    
+    pthread_t hilo_oyente;
+    pthread_create(&hilo_oyente, NULL, hilo_escuchar_dispositivo_io, (void*)disp);
+    pthread_detach(hilo_oyente);
+    
     pthread_mutex_unlock(&io_manager->mutex);
 }
 
-    
+void* hilo_escuchar_dispositivo_io(void* arg){
+    t_dispositivo_io* dispositivo = (t_dispositivo_io*)arg;
+    t_io_manager* io_manager = dispositivo->io_manager; 
+
+    while (1) {
+        uint8_t header;
+        t_buffer* buffer_respuesta;
+        paquete_recibir(dispositivo->socket, &header, &buffer_respuesta);
+        if (header == HEADER_fin_io) {
+            uint32_t pid_finalizado;
+            buffer_read(buffer_respuesta, &pid_finalizado, sizeof(uint32_t));
+            
+            log_info(logger, "##PID %d. Recibio FIN_IO del dispositivo '%s'", pid_finalizado, dispositivo->nombre);
+            
+            finalizar_io(io_manager, pid_finalizado, dispositivo->nombre);
+        } else {
+            log_warning(logger, "Dispositivo '%s' envió un header inesperado: %d", dispositivo->nombre, header);
+        }
+        buffer_destroy(buffer_respuesta);
+    }
+    return NULL;
+}
