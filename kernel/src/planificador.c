@@ -245,6 +245,7 @@ void verificar_desalojo(t_planificadores* planificador){
 
 
 // planificador medio plazo
+
 void *hilo_planificador_mediano_plazo(void *arg){
     t_io_manager *io_manager = (t_io_manager *)arg;
     t_planificadores *planificador = io_manager->planificador;
@@ -259,28 +260,26 @@ void *hilo_planificador_mediano_plazo(void *arg){
     return NULL;
 }
 
-void verificar_procesos_blocked(t_io_manager *io_manager, t_planificadores *planificador)
-{
+void verificar_procesos_blocked(t_io_manager *io_manager, t_planificadores *planificador){
     // verificar procesos blocked para suspender
     pthread_mutex_lock(&io_manager->mutex);
-    for (int i = 0; i < list_size(io_manager->dispositivos); i++)
-    {
+    t_temporal* ahora = temporal_create();
+    for (int i = 0; i < list_size(io_manager->dispositivos); i++){
         t_dispositivo_io *disp = list_get(io_manager->dispositivos, i);
         pthread_mutex_lock(&disp->mutex);
 
-        for (int j = 0; j < list_size(disp->cola_bloqueados); j++)
-        {
+        for (int j = 0; j < list_size(disp->cola_bloqueados); j++){
             t_pcb *pcb = list_get(disp->cola_bloqueados, j);
-            uint64_t tiempo_blocked = temporal_gettime(temporal_create() - pcb->tiempo_inicio_estado);
+            uint64_t tiempo_blocked = temporal_gettime(ahora) - pcb->tiempo_inicio_estado;
 
-            if (tiempo_blocked > config_kernel->tiempo_suspension)
-            {
+            if (tiempo_blocked > config_kernel->tiempo_suspension){
                 suspender_proceso(planificador, pcb, disp);
                 j--;
             }
         }
         pthread_mutex_unlock(&disp->mutex);
     }
+    temporal_destroy(ahora);
     pthread_mutex_unlock(&io_manager->mutex);
 }
 
@@ -311,31 +310,26 @@ void suspender_proceso(t_planificadores *planificador, t_pcb *pcb, t_dispositivo
     }
 }
 
-void cargar_procesos_susp_ready(t_planificadores *planificador)
-{
+void cargar_procesos_susp_ready(t_planificadores *planificador){
     pthread_mutex_lock(&planificador->mutex_susp);
 
-    if (queue_is_empty(planificador->cola_susp_ready)) {
-        pthread_mutex_unlock(&planificador->mutex_susp);
-        return;
-    }
+    while(!queue_is_empty(planificador->cola_susp_ready)){
 
-    t_pcb *pcb = queue_peek(planificador->cola_susp_ready);
+        t_pcb *pcb = queue_peek(planificador->cola_susp_ready);
 
     // Solicitar espacio en memoria principal.
-    if (solicitar_espacio_a_memoria(pcb)) {
-        
-        // Si hay espacio, ordena el SWAP IN.
-        log_info(logger, "## PID: (%d) - Espacio asignado. Enviando SWAP_IN a Memoria.", pcb->pid);
-        t_buffer* buffer_peticion_swap = buffer_create();
-        buffer_add(buffer_peticion_swap, &pcb->pid, sizeof(uint32_t));
+        if (solicitar_espacio_a_memoria(pcb)){
+            // Si hay espacio, ordena el SWAP IN.
+            log_info(logger, "## PID: (%d) - Espacio asignado. Enviando SWAP_IN a Memoria.", pcb->pid);
+            t_buffer* buffer_peticion_swap = buffer_create();
+            buffer_add(buffer_peticion_swap, &pcb->pid, sizeof(uint32_t));
 
-        uint8_t header_respuesta_swap;
-        t_buffer* buffer_respuesta_swap = realizar_transaccion_con_memoria(HEADER_swap_in, buffer_peticion_swap, &header_respuesta_swap);
+            uint8_t header_respuesta_swap;
+            t_buffer* buffer_respuesta_swap = realizar_transaccion_con_memoria(HEADER_swap_in, buffer_peticion_swap, &header_respuesta_swap);
         
-        buffer_destroy(buffer_peticion_swap);
+            buffer_destroy(buffer_peticion_swap);
 
-        if (buffer_respuesta_swap != NULL && header_respuesta_swap == HEADER_manejo_exitoso) {
+        if (buffer_respuesta_swap != NULL && header_respuesta_swap == HEADER_manejo_exitoso){
             log_info(logger, "## PID: (%d) - Memoria confirmó SWAP_IN.", pcb->pid);
             
             // Si ambos pasos fueron exitosos, lo movemos a READY.
@@ -344,14 +338,13 @@ void cargar_procesos_susp_ready(t_planificadores *planificador)
             log_info(logger, "## PID: (%d) - Proceso des-suspendido y movido a READY.", pcb->pid);
 
             buffer_destroy(buffer_respuesta_swap);
-        } else {
-            log_error(logger, "## PID: (%d) - Memoria falló al realizar SWAP_IN. El proceso sigue en SUSP_READY.", pcb->pid);
-            if (buffer_respuesta_swap) buffer_destroy(buffer_respuesta_swap);
         }
-
-    } // Si no hay espacio, no hace nada y prueba en el siguiente ciclo.
-    
-    pthread_mutex_unlock(&planificador->mutex_susp);
+        }else{
+            log_debug(logger, "No hay más memoria para cargar procesos de SUSP_READY.");
+            break; 
+            }
+        } 
+     pthread_mutex_unlock(&planificador->mutex_susp);
 }
 
 // planificador largo plazo

@@ -43,6 +43,7 @@ typedef struct pcb{
     int cpu_socket; // socket de la CPU donde ejecuta
     uint32_t tiempo_inicio_ejecucion; //timestap cuando comienza a ejecutar
     char* dispositivo_io;
+    uint32_t tiempo_bloqueo_io;
 } t_pcb;
 
 typedef struct{

@@ -21,6 +21,7 @@ t_pcb* crear_pcb(uint32_t pid, const char* nombre_archivo_pseudocodigo, int tama
     pcb->cpu_socket = -1;
     pcb->tiempo_inicio_estado = temporal_gettime(temp);
     pcb->dispositivo_io = NULL;
+    pcb->tiempo_bloqueo_io = 0;
 
     log_info(logger, "PCB creado - PID: %d", pid);
     temporal_destroy(temp);

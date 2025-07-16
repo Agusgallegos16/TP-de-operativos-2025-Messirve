@@ -22,8 +22,6 @@ bool manejar_espacio_memoria(t_pcb* pcb);
 
 void liberar_recursos_io(t_pcb* pcb, t_io_manager* io_manager);
 
-void intentar_cargar_procesos_pendientes(t_planificadores* planificador);
-
 //syscalls memoria
 /**
  * @brief Maneja la syscall DUMP_MEMORY recibida desde la CPU.
@@ -35,14 +33,22 @@ void manejar_dump_memory(t_planificadores* planificador, t_io_manager* io_manage
 void bloquear_proceso(t_pcb* pcb, t_planificadores* planificador);
 
  //syscalls IO
+
+void* hilo_escuchar_dispositivo_io(void* arg);
+
 void manejar_IO(t_planificadores* planificador, t_io_manager* io_manager, t_pcb* pcb, char* nombre_dispositivo, uint32_t tiempo_ms);
 
 void finalizar_io (t_io_manager* io_manager, int pid, char* nombre_dispositivo);
 
-t_dispositivo_io* buscar_dispositivo(t_io_manager* io_manager, char* nombre, int socket_dispositivo);
+void manejar_desconexion_io(t_io_manager* io_manager, t_dispositivo_io* dispositivo_desconectado);
+
+t_dispositivo_io* buscar_dispositivo(t_io_manager* io_manager, char* nombre);
 
 void registrar_dispositivo_io(t_io_manager* io_manager, char* nombre_dispositivo, int socket_dispositivo);
+void destruir_dispositivo_io(t_dispositivo_io* dispositivo);
 
-void* hilo_escuchar_dispositivo_io(void* arg);
+void despachar_siguiente_en_cola_io(t_dispositivo_io* dispositivo);
+
+
 
 #endif
