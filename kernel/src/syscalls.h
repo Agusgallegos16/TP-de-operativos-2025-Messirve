@@ -1,7 +1,6 @@
 #ifndef SYSCALLS_H
 #define SYSCALLS_H
 #include "planificador.h"
-#include "atender_modulos.h"
 #include <commons/log.h>
 
 //syscalls cpu
@@ -40,7 +39,7 @@ void manejar_IO(t_planificadores* planificador, t_io_manager* io_manager, t_pcb*
 
 void finalizar_io (t_io_manager* io_manager, int pid, char* nombre_dispositivo);
 
-t_dispositivo_io* buscar_dispositivo(t_io_manager* io_manager, char* nombre);
+t_dispositivo_io* buscar_dispositivo(t_io_manager* io_manager, char* nombre, int socket_dispositivo);
 
 void registrar_dispositivo_io(t_io_manager* io_manager, char* nombre_dispositivo, int socket_dispositivo);
 

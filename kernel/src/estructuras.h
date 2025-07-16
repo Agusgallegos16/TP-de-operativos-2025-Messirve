@@ -114,12 +114,6 @@ typedef struct {
     uint32_t pc;
 } t_syscall_exit;
 
-typedef struct {
-    t_planificadores* planificadores;
-    t_io_manager* io_manager;
-    t_pcb* pcb;
-} t_contexto_syscall;
-
 typedef struct{
     int cpu_dispatch;
     int cpu_interrupt;
@@ -129,11 +123,17 @@ typedef struct{
 typedef struct {
     int socket_cliente;
     t_planificadores* planificador;
+    t_io_manager* io_manager;
 } t_args_conexion_cpu;
 
 typedef struct {
     int socket_cliente;
     t_io_manager* io_manager;
 } t_args_conexion_io;
+
+typedef struct {
+    t_planificadores* planificador;
+    t_io_manager* io_manager;
+} t_args_servidores;
 
 #endif

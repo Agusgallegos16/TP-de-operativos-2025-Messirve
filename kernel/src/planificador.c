@@ -101,7 +101,7 @@ void mover_a_ready(t_planificadores *planificador, t_pcb *pcb)
     sem_post(&planificador->semaforo_ready);
     
     if(strcmp(algoritmo, "SRT") == 0){
-        verificar_desalojo(planificador, pcb);
+        verificar_desalojo(planificador);
     }
 }
 
@@ -155,10 +155,6 @@ void mover_a_bloqued(t_planificadores *planificador, t_pcb *pcb, char *nombre_di
 
 void *hilo_planificador_corto_plazo(void *arg){
     t_planificadores *planificador = (t_planificadores *)arg;
-    if (planificador == NULL){
-        log_error(logger, "Planificador es NULL");
-        break;
-        }
     while (1){
         sem_wait(&planificador->semaforo_ready); // espera que haya procesos en ready
         pthread_mutex_lock(&planificador->mutex_cpu);
@@ -173,7 +169,7 @@ void *hilo_planificador_corto_plazo(void *arg){
         pthread_mutex_lock(&planificador->mutex_ready);
         t_pcb* pcb = queue_pop(planificador->cola_ready);
         pthread_mutex_unlock(&planificador->mutex_ready);
-         if (pcb == NULL) {
+         if (pcb == NULL){
              // Si la cola se vació en el último instante.
             continue;
         }
@@ -183,7 +179,8 @@ void *hilo_planificador_corto_plazo(void *arg){
         pthread_mutex_unlock(&planificador->mutex_execute);
 
         log_info(logger, "PCP: Despachando PID %d a CPU.", pcb->pid);
-        enviar_a_cpu(planificador, pcb, cpu_libre);
+        enviar_a_cpu(planificador, cpu_libre, pcb);
+    }
 }
 
 // Algoritmo srt y sjf
@@ -196,7 +193,10 @@ void insertar_ordenado_srt_o_sfj(t_planificadores *planificador, t_pcb *pcb){
     }
     list_add(lista_temporal, pcb);
     list_sort(lista_temporal, &comparador_sjf);
-    list_iterate(lista_temporal, (void*)queue_push, planificador->cola_ready);
+    for (int i = 0; i < list_size(lista_temporal); i++) {
+        t_pcb* pcb_ordenado = list_get(lista_temporal, i);
+        queue_push(planificador->cola_ready, pcb_ordenado);
+    }
     list_destroy(lista_temporal);
 }
 
@@ -389,12 +389,10 @@ void *hilo_planificador_largo_plazo(void *arg){
         pthread_mutex_unlock(&planificador->mutex_new);
 
         // consultar lugar a memoria
-        if (solicitar_espacio_a_memoria(pcb))
-        { // desencola el proceso de la cola new y lo manda a ready
+        if (solicitar_espacio_a_memoria(pcb)){ // desencola el proceso de la cola new y lo manda a ready
             pthread_mutex_lock(&planificador->mutex_new);
             pcb = queue_pop(planificador->cola_new);
             pthread_mutex_unlock(&planificador->mutex_new);
-            memoria_acepta = true;
             log_info(logger, "Memoria aceptó el proceso PID %d", pcb->pid);
             mover_a_ready(planificador, pcb);
         }else{ 

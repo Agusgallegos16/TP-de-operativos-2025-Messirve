@@ -22,9 +22,9 @@ t_log* iniciar_logger_kernel(t_config_kernel* config, char* nomArchivo, char* no
 void servidor_io(t_io_manager* io_manager);
 void atender_conexion_io(void* args);
 
-void servidor_dispatch(t_planificadores* planificador);
+void servidor_dispatch(void* arg);
 void servidor_interrupt(t_planificadores* planificador);
-void atender_conexion_dispatch(void* args);
+void* atender_conexion_dispatch(void* args);
 void atender_conexion_interrupt(void* args);
 
 

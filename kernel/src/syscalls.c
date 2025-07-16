@@ -303,7 +303,7 @@ t_dispositivo_io* buscar_dispositivo(t_io_manager* io_manager, char* nombre, int
 void registrar_dispositivo_io(t_io_manager* io_manager, char* nombre_dispositivo, int socket_dispositivo){
     pthread_mutex_lock(&io_manager->mutex);
     // Verificá que no exista ya
-    if (buscar_dispositivo(io_manager, nombre_dispositivo) != NULL) {
+    if (buscar_dispositivo(io_manager, nombre_dispositivo, socket_dispositivo) != NULL) {
         log_warning(logger, "El dispositivo IO '%s' ya estaba registrado.", nombre_dispositivo);
         pthread_mutex_unlock(&io_manager->mutex);
         close(socket_dispositivo); 

@@ -2,43 +2,25 @@
 
 //con cpu  
 
-bool enviar_a_cpu(t_planificadores* planificador, t_pcb* pcb){
-    
-    if(pcb == NULL) {
+bool enviar_a_cpu(t_planificadores* planificador, t_cpu_conectada* cpu, t_pcb* pcb){
+    if(pcb == NULL|| cpu == NULL){
         log_error(logger, "Se intento enviar PCB nulo a CPU");
         return false;
     }
+    //Asigna CPU al PCB y PCB al CPU
     pthread_mutex_lock(&planificador->mutex_cpu);
-    t_cpu_conectada* cpu = obtener_cpu_disponible(planificador);
-    uint32_t pid = pcb->pid;
-    uint32_t pc = pcb->programCounter;
-    
-    //verifica que haya cpus disponibles
-    if (cpu == NULL) {
-        pthread_mutex_unlock(&planificador->mutex_cpu);
-        log_warning(logger, "No hay CPUs disponibles. Reencolando PID %d", pcb->pid);
-        pthread_mutex_lock(&planificador->mutex_ready);
-        queue_push(planificador->cola_ready, pcb);
-        pthread_mutex_unlock(&planificador->mutex_ready);
-        sem_post(&planificador->semaforo_ready);
-        return false;
-    }
-    // asigna el socket al pcb
     cpu->disponible = false;
     cpu->pcb_asignado = pcb;
     pcb->cpu_socket = cpu->socket_dispatch;
     pthread_mutex_unlock(&planificador->mutex_cpu);
-
+    // enviar datos
     t_buffer* buffer = buffer_create();
-    buffer_add(buffer, &pid, sizeof(uint32_t));
-    buffer_add(buffer, &pc, sizeof(uint32_t));
+    buffer_add(buffer, &pcb->pid, sizeof(uint32_t));
+    buffer_add(buffer, &pcb->programCounter, sizeof(uint32_t));
     paquete_crear_y_enviar(cpu->socket_dispatch, HEADER_pcb, buffer);
-    if(buffer == NULL) {
-        log_error(logger, "Error al serializar PCB %d", pcb->pid);
-        liberar_cpu(planificador, cpu->socket_dispatch);
-        return false;
-    }
-    log_info(logger, "PID %d enviado a CPU (PC: %d, socket: %d)", pid, pc, cpu->socket_dispatch);
+
+    log_info(logger, "PID %d enviado a CPU %s (PC: %d, socket: %d)", pcb->pid, cpu->id, pcb->programCounter, cpu->socket_dispatch);
+    buffer_destroy(buffer);
     return true;
 }
 
@@ -52,13 +34,10 @@ t_cpu_conectada* obtener_cpu_disponible(t_planificadores* planificador){
     return NULL;
 }
 
-
 //cuando se conecta una nueva cpu
 void registrar_socket_cpu(t_planificadores* planificador, char* id_cpu, int socket_dispatch, int socket_interrupt){
     pthread_mutex_lock(&planificador->mutex_cpu);
-
     t_cpu_conectada* cpu_encontrada = NULL;
-
     // Buscar si ya existe una entrada para esta CPU
     for (int i = 0; i < list_size(planificador->cpus_conectadas); i++) {
         t_cpu_conectada* cpu = list_get(planificador->cpus_conectadas, i);
@@ -67,7 +46,6 @@ void registrar_socket_cpu(t_planificadores* planificador, char* id_cpu, int sock
             break;
         }
     }
-
     if (cpu_encontrada) {
         // La CPU ya estaba registrada, completamos el socket que falta
         if (socket_dispatch != -1) {
@@ -87,7 +65,6 @@ void registrar_socket_cpu(t_planificadores* planificador, char* id_cpu, int sock
         list_add(planificador->cpus_conectadas, nueva_cpu);
         log_info(logger, "Nueva CPU '%s' registrada.", id_cpu);
     }
-
     // Comprobamos si la CPU ya tiene ambos sockets para marcarla como completamente disponible
     for (int i = 0; i < list_size(planificador->cpus_conectadas); i++) {
         t_cpu_conectada* cpu = list_get(planificador->cpus_conectadas, i);
@@ -98,46 +75,6 @@ void registrar_socket_cpu(t_planificadores* planificador, char* id_cpu, int sock
     }
     pthread_mutex_unlock(&planificador->mutex_cpu);
 }
-
-bool registrar_cpu(t_planificadores* planificador, int socket_dispatch, int socket_interrupt, char* id) {
-
-       if(socket_dispatch <= 0 || socket_interrupt <= 0 || id == NULL || strlen(id) == 0) {
-        log_error(logger, "Parámetros inválidos al registrar CPU");
-        return false;
-    }
-    //crear estructura de CPU
-    t_cpu_conectada* cpu = malloc(sizeof(t_cpu_conectada));
-      if(cpu == NULL) {
-        log_error(logger, "Error de memoria al registrar CPU %s", id);
-        return false;
-    }
-    cpu->socket_dispatch = socket_dispatch;
-    cpu->socket_interrupt = socket_interrupt;
-    cpu->id = strdup(id);
-    cpu->disponible = true;
-    cpu->pcb_asignado = NULL;
-
-    pthread_mutex_lock(&planificador->mutex_cpu);
-    //verifica que no este registrada
-     for(int i = 0; i < list_size(planificador->cpus_conectadas); i++) {
-        t_cpu_conectada* existente = list_get(planificador->cpus_conectadas, i);
-        if(existente->socket_dispatch == socket_dispatch || 
-           strcmp(existente->id, id) == 0) {
-            log_warning(logger, "CPU ya registrada: %s (socket %d)", id, socket_dispatch);
-            free(cpu->id);
-            free(cpu);
-            pthread_mutex_unlock(&planificador->mutex_cpu);
-            return false;
-        }
-    }
-    //se registra la CPU
-    list_add(planificador->cpus_conectadas, cpu); 
-    pthread_mutex_unlock(&planificador->mutex_cpu);
-    
-    log_info(logger, "CPU registrada - ID: %s, Dispatch: %d, Interrupt: %d", id, socket_dispatch, socket_interrupt);
-    return true;
-}
-
 
 //si se desconecta una cpu
 bool eliminar_cpu(t_planificadores* planificador, int socket_dispatch){
@@ -177,7 +114,7 @@ bool liberar_cpu(t_planificadores* planificador, int socket_dispatch){
     bool encontrada = false;
     for (int i = 0; i < list_size(planificador->cpus_conectadas); i++) {
         t_cpu_conectada* cpu = list_get(planificador->cpus_conectadas, i);
-        if (cpu->socket_dispatch == socket_dispatch) {
+        if (cpu->socket_dispatch == socket_dispatch){
             cpu->disponible = true;
             cpu->pcb_asignado = NULL;
             encontrada = true;
@@ -247,17 +184,14 @@ bool solicitar_espacio_a_memoria(t_pcb* pcb){
 
 
 t_buffer* realizar_transaccion_con_memoria(t_header header_peticion, t_buffer* buffer_peticion, uint8_t* header_respuesta){
-    
     // 1. CONECTAR
     int socket_memoria = conectar_a_servidor(config_kernel->puerto_memoria, config_kernel->ip_memoria, logger, "MEMORIA", "KERNEL");
     if (socket_memoria == -1) {
         log_error(logger, "No se pudo conectar con Memoria para realizar una transacción.");
         return NULL;
     }
-
     // 2. ENVIAR PETICIÓN
     paquete_crear_y_enviar(socket_memoria, header_peticion, buffer_peticion);
-
     // 3. ESPERAR RESPUESTA
     t_buffer* buffer_respuesta = buffer_create();
     if (paquete_recibir(socket_memoria, header_respuesta, &buffer_respuesta) == -1) {
@@ -266,10 +200,8 @@ t_buffer* realizar_transaccion_con_memoria(t_header header_peticion, t_buffer* b
         close(socket_memoria);
         return NULL;
     }
-
     // 4. CERRAR
     close(socket_memoria);
 
     return buffer_respuesta;
 }
-

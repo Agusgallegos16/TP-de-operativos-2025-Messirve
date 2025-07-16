@@ -2,41 +2,13 @@
 t_log* logger;
 t_config_kernel* config_kernel;
 
-/*
-int conectar_a_memoria(t_config_kernel* config, t_log* logger){
-char* puerto_memoria = config->puerto_memoria;
-    char* ip_memoria = config->ip_memoria;
-    int socket_memoria = conectar_a_servidor(puerto_memoria, ip_memoria, logger, "Memoria", "Kernel");
-    return socket_memoria;
-    }
-
-int conectar_a_dispatch_cpu(t_config_kernel* config, t_log* logger){
-    char* puerto_dispatch_cpu = config->puerto_escucha_dispatch;
-    int servidor_dispatch_cpu = iniciar_servidor(puerto_dispatch_cpu);
-    log_info(logger, "Kernel esperando conexion con CPU dispatch....");
-    int socket_dispatch = esperar_atender_cliente(servidor_dispatch_cpu, logger, "CPU");
-    return socket_dispatch;
-}
-
-int conectar_a_interrupt_cpu(t_config_kernel* config, t_log* logger){
-    char* puerto_interrupt_cpu = config->puerto_escucha_interrupt;
-    int servidor_interrupt_cpu = iniciar_servidor(puerto_interrupt_cpu);
-    log_info(logger, "Kernel esperando conexion con CPU interrupt...");
-    int socket_interrupt = esperar_atender_cliente(servidor_interrupt_cpu, logger, "CPU");
-    return socket_interrupt;
-}
-
-int conectar_a_IO(t_config_kernel* config, t_log* logger){
-    char* puerto_io = config->puerto_escucha_io;
-    int servidor_io = iniciar_servidor(puerto_io);
-    log_info(logger, "Kernel esperando conexion con IO...");
-    int socket_io = esperar_atender_cliente(servidor_io, logger, "IO");
-    return socket_io;
-}
-*/
 void lanzar_hilos_conexion(t_planificadores* planificador, t_io_manager* io_manager){
+    t_args_servidores* args = malloc(sizeof(t_args_servidores));
+    args->planificador = planificador;
+    args->io_manager = io_manager;
+
     pthread_t hilo_servidor_dispatch;
-    pthread_create(&hilo_servidor_dispatch, NULL, (void*)servidor_dispatch, (void*)planificador);
+    pthread_create(&hilo_servidor_dispatch, NULL, (void*)servidor_dispatch, (void*)args);
     pthread_detach(hilo_servidor_dispatch);
 
     pthread_t hilo_servidor_interrupt;
@@ -48,45 +20,6 @@ void lanzar_hilos_conexion(t_planificadores* planificador, t_io_manager* io_mana
     pthread_detach(hilo_servidor_io);
 }
 
-t_config_kernel* cargar_configuracion(char* path) {
-    
-    t_config* config_file = config_create(path);
-    t_config_kernel* config = malloc(sizeof(t_config_kernel));
-    
-    // Cargar valores
-    config->ip_memoria = strdup(config_get_string_value(config_file, "IP_MEMORIA"));
-    config->puerto_memoria = strdup(config_get_string_value(config_file, "PUERTO_MEMORIA"));
-    config->puerto_escucha_dispatch = strdup(config_get_string_value(config_file, "PUERTO_ESCUCHA_DISPATCH"));
-    config->puerto_escucha_interrupt = strdup(config_get_string_value(config_file, "PUERTO_ESCUCHA_INTERRUPT"));
-    config->puerto_escucha_io = strdup(config_get_string_value(config_file, "PUERTO_ESCUCHA_IO"));
-    config->algoritmo_corto_plazo = strdup(config_get_string_value(config_file, "ALGORITMO_CORTO_PLAZO"));
-    config->algoritmo_ingreso_a_ready = strdup(config_get_string_value(config_file, "ALGORITMO_INGRESO_A_READY"));
-    config->estimacion_inicial = config_get_int_value(config_file, "ESTIMACION_INICIAL");
-    config->alfa = config_get_double_value(config_file, "ALFA");
-    config->tiempo_suspension = config_get_int_value(config_file, "TIEMPO_SUSPENSION");
-    config->log_level = strdup(config_get_string_value(config_file, "LOG_LEVEL"));
-
-    config_destroy(config_file);
-    return config;
-}
-
-void liberar_configuracion(t_config_kernel* config) {
-    free(config->ip_memoria);
-    free(config->puerto_memoria);
-    free(config->puerto_escucha_dispatch);
-    free(config->puerto_escucha_interrupt);
-    free(config->puerto_escucha_io);
-    free(config->algoritmo_corto_plazo);
-    free(config->algoritmo_ingreso_a_ready);
-    free(config->log_level);
-    free(config);
-}
-
-t_log *iniciar_logger_kernel(t_config_kernel* config, char* nomArchivo, char* nomModulo){
-    char *nivel= config->log_level;
-  	t_log *nuevo_logger=log_create (nomArchivo, nomModulo, true, log_level_from_string(nivel));
-    return nuevo_logger;
-}
 
 //Hilo IO
 void atender_conexion_io(void* args){
@@ -131,27 +64,94 @@ void servidor_io(t_io_manager* io_manager){
 }
 
 // Hilo que atiende a una nueva conexión en el puerto DISPATCH
-void atender_conexion_dispatch(void* args){
+void* atender_conexion_dispatch(void* args){
     t_args_conexion_cpu* argumentos = (t_args_conexion_cpu*)args;
     int socket_dispatch = argumentos->socket_cliente;
     t_planificadores* planificador = argumentos->planificador;
+    t_io_manager* io_manager = argumentos->io_manager;
     free(argumentos);
 
     // Handshake: Recibir el ID de la CPU
-    uint8_t header;
-    t_buffer* buffer;
-    paquete_recibir(socket_dispatch, &header, &buffer);
-    if (header == HEADER_HANDSHAKE_CPU) {
-        char* id_cpu = malloc(buffer->size);
-        buffer_read(buffer, id_cpu, buffer->size);
+    uint8_t header_handshake;
+    t_buffer* buffer_handshake;
+    paquete_recibir(socket_dispatch, &header_handshake, &buffer_handshake);
+    if(header_handshake == HEADER_HANDSHAKE_CPU) {
+        char* id_cpu = malloc(buffer_handshake->size);
+        buffer_read(buffer_handshake, id_cpu, buffer_handshake->size);
         log_info(logger, "Recibido ID '%s' en conexión DISPATCH.", id_cpu);
         registrar_socket_cpu(planificador, id_cpu, socket_dispatch, -1);
         free(id_cpu);
+        buffer_destroy(buffer_handshake);
     } else {
-        log_warning(logger, "Header inesperado (%d) tras handshake de CPU.", header);
+        log_warning(logger, "Fallo el handshake para CPU id (%d) ", socket_dispatch);
+        close(socket_dispatch);
+        return NULL;
     }
-    buffer_destroy(buffer);
+    while(1){
+        uint8_t header;
+        t_buffer* buffer = buffer_create();
+        if (paquete_recibir(socket_dispatch, &header, &buffer) <= 0){
+            log_error(logger, "Se perdió la conexión con una CPU (socket %d).", socket_dispatch);
+            eliminar_cpu(planificador, socket_dispatch); 
+            break; 
+        }
+        switch(header){
+            case HEADER_instruccion_INIT_PROC:{
+                t_syscall_init_proc datos;
+                buffer_read(buffer, &datos, sizeof(t_syscall_init_proc));
+                t_pcb* pcb = buscar_pcb_global(planificador, io_manager, datos.pid);
+                pcb->programCounter = datos.pc;
+                manejar_init_proc(datos.path, datos.tamanio, pcb->pid, planificador);
+                break;
+            }
+            case HEADER_instruccion_EXIT: {
+                t_syscall_exit datos;
+                buffer_read(buffer, &datos, sizeof(t_syscall_exit));
+                t_pcb* pcb = buscar_pcb_global(planificador, io_manager, datos.pid);
+                pcb->programCounter = datos.pc;
+                manejar_syscall_exit(planificador, io_manager, pcb);
+                break;
+            }
+            case HEADER_instruccion_IO: {
+                t_syscall_io datos;
+                buffer_read(buffer, &datos, sizeof(t_syscall_io));
+                t_pcb* pcb = buscar_pcb_global(planificador, io_manager, datos.pid);
+                pcb->programCounter = datos.pc;
+                actualizar_burst_estimado(pcb, datos.tiempo_bloqueo, false);
+                manejar_IO(planificador, io_manager, pcb, datos.nombre_dispositivo, datos.tiempo_bloqueo);
+                break;
+            }
+            case HEADER_instruccion_DUMP_MEMORY: {
+                t_syscall_exit datos;
+                buffer_read(buffer, &datos, sizeof(t_syscall_exit));
+                t_pcb* pcb = buscar_pcb_global(planificador, io_manager, datos.pid);
+                pcb->programCounter = datos.pc;
+                manejar_dump_memory(planificador, io_manager, pcb);
+                break;
+            }
+            case HEADER_interrupcion_desalojar: {//decirle a mica que cambie esta a dispatch 
+                uint32_t pid;
+                uint32_t pc;
+                uint32_t tiempo_ejecutado;
+                buffer_read(buffer, &pid, sizeof(uint32_t));
+                buffer_read(buffer, &pc, sizeof(uint32_t));
+                buffer_read(buffer, &tiempo_ejecutado, sizeof(uint32_t)); // decirle a mica que me lo pase
+                t_pcb* pcb = buscar_pcb_global(planificador, io_manager,  pid);
+                pcb->programCounter = pc;
+                actualizar_burst_estimado(pcb, tiempo_ejecutado, true);
+                liberar_cpu(planificador, pcb->cpu_socket);
+                mover_a_ready(planificador, pcb);
+                break;
+            }
+            default:
+                log_error(logger, "Syscall desconocida: %d", header);
+                break;
+        }
+        buffer_destroy(buffer);
+    }
+    return NULL;
 }
+
 
 // Hilo que atiende a una nueva conexión en el puerto INTERRUPT
 void atender_conexion_interrupt(void* args){
@@ -159,7 +159,6 @@ void atender_conexion_interrupt(void* args){
     int socket_interrupt = argumentos->socket_cliente;
     t_planificadores* planificador = argumentos->planificador;
     free(argumentos);
-
     // Handshake: Recibir el ID de la CPU
     uint8_t header;
     t_buffer* buffer;
@@ -168,16 +167,20 @@ void atender_conexion_interrupt(void* args){
         char* id_cpu = malloc(buffer->size);
         buffer_read(buffer, id_cpu, buffer->size);
         log_info(logger, "Recibido ID '%s' en conexión INTERRUPT.", id_cpu);
-        registrar_socket_cpu(planificador, id_cpu, socket_interrupt, -1);
+        registrar_socket_cpu(planificador, id_cpu, -1, socket_interrupt);
         free(id_cpu);
     } else {
         log_warning(logger, "Header inesperado (%d) tras handshake de CPU.", header);
+        close(socket_interrupt);
     }
     buffer_destroy(buffer);
 }
 
 //hilos servidores CPU
-void servidor_dispatch(t_planificadores* planificador){
+void servidor_dispatch(void* arg){
+    t_args_servidores* argumentos = (t_args_servidores*)arg;
+    t_planificadores* planificador = argumentos->planificador;
+    t_io_manager* io_manager = argumentos->io_manager;
     int socket_servidor = iniciar_servidor(config_kernel->puerto_escucha_dispatch);
     log_info(logger, "Kernel esperando conexiones de CPU en puerto DISPATCH..."); 
     while(1) {
@@ -186,13 +189,15 @@ void servidor_dispatch(t_planificadores* planificador){
             t_args_conexion_cpu* args = malloc(sizeof(t_args_conexion_cpu));
             args->socket_cliente = socket_dispatch;
             args->planificador = planificador;
+            args->io_manager = io_manager;
 
             pthread_t hilo_atencion;
-            pthread_create(&hilo_atencion, NULL, (void*)atender_conexion_dispatch, (void*)args);
+            pthread_create(&hilo_atencion, NULL, atender_conexion_dispatch, (void*)args);
             pthread_detach(hilo_atencion);
         }
     }
 }
+
 void servidor_interrupt(t_planificadores* planificador){
     int socket_servidor = iniciar_servidor(config_kernel->puerto_escucha_interrupt);
     log_info(logger, "Kernel esperando conexiones de CPU en puerto INTERRUPT...");
@@ -209,4 +214,44 @@ void servidor_interrupt(t_planificadores* planificador){
             pthread_detach(hilo_atencion);
         }
     }
+}
+
+t_config_kernel* cargar_configuracion(char* path) {
+    
+    t_config* config_file = config_create(path);
+    t_config_kernel* config = malloc(sizeof(t_config_kernel));
+    
+    // Cargar valores
+    config->ip_memoria = strdup(config_get_string_value(config_file, "IP_MEMORIA"));
+    config->puerto_memoria = strdup(config_get_string_value(config_file, "PUERTO_MEMORIA"));
+    config->puerto_escucha_dispatch = strdup(config_get_string_value(config_file, "PUERTO_ESCUCHA_DISPATCH"));
+    config->puerto_escucha_interrupt = strdup(config_get_string_value(config_file, "PUERTO_ESCUCHA_INTERRUPT"));
+    config->puerto_escucha_io = strdup(config_get_string_value(config_file, "PUERTO_ESCUCHA_IO"));
+    config->algoritmo_corto_plazo = strdup(config_get_string_value(config_file, "ALGORITMO_CORTO_PLAZO"));
+    config->algoritmo_ingreso_a_ready = strdup(config_get_string_value(config_file, "ALGORITMO_INGRESO_A_READY"));
+    config->estimacion_inicial = config_get_int_value(config_file, "ESTIMACION_INICIAL");
+    config->alfa = config_get_double_value(config_file, "ALFA");
+    config->tiempo_suspension = config_get_int_value(config_file, "TIEMPO_SUSPENSION");
+    config->log_level = strdup(config_get_string_value(config_file, "LOG_LEVEL"));
+
+    config_destroy(config_file);
+    return config;
+}
+
+void liberar_configuracion(t_config_kernel* config) {
+    free(config->ip_memoria);
+    free(config->puerto_memoria);
+    free(config->puerto_escucha_dispatch);
+    free(config->puerto_escucha_interrupt);
+    free(config->puerto_escucha_io);
+    free(config->algoritmo_corto_plazo);
+    free(config->algoritmo_ingreso_a_ready);
+    free(config->log_level);
+    free(config);
+}
+
+t_log *iniciar_logger_kernel(t_config_kernel* config, char* nomArchivo, char* nomModulo){
+    char *nivel= config->log_level;
+  	t_log *nuevo_logger=log_create (nomArchivo, nomModulo, true, log_level_from_string(nivel));
+    return nuevo_logger;
 }

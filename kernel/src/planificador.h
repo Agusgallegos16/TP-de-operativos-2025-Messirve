@@ -15,7 +15,8 @@ void mover_a_bloqued(t_planificadores* planificador, t_pcb* pcb, char* nombre_di
  //algoritmo srt y sjf
 void insertar_ordenado_srt_o_sfj(t_planificadores* planificador, t_pcb* pcb);
 void actualizar_burst_estimado(t_pcb* pcb, uint32_t tiempo_real, bool fue_desalojado);
-void verificar_desalojo(t_planificadores* planificador, t_pcb* nuevo);
+bool comparador_sjf(void* pcb1_void, void* pcb2_void);
+void verificar_desalojo(t_planificadores* planificador);
 
 //planificador de medio plazo
 void* hilo_planificador_mediano_plazo(void* arg);
