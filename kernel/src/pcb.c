@@ -73,19 +73,19 @@ t_pcb* buscar_pcb_en_cola(t_queue* cola, int pid){
 t_pcb* buscar_pcb_global(t_planificadores* planificador, t_io_manager* io_manager, int pid){
     t_pcb* pcb_encontrado = NULL;
 
-    // 1. Buscar en EXECUTE
+    // Buscar en EXECUTE
     pthread_mutex_lock(&planificador->mutex_execute);
     pcb_encontrado = buscar_pcb_en_lista(planificador->procesos_en_ejecucion, pid);
     pthread_mutex_unlock(&planificador->mutex_execute);
     if (pcb_encontrado) return pcb_encontrado;
 
-    // 2. Buscar en READY
+    // Buscar en READY
     pthread_mutex_lock(&planificador->mutex_ready);
     pcb_encontrado = buscar_pcb_en_cola(planificador->cola_ready, pid);
     pthread_mutex_unlock(&planificador->mutex_ready);
     if (pcb_encontrado) return pcb_encontrado;
 
-    // 3. Buscar en colas de BLOCKED de todos los dispositivos de IO
+    // Buscar en colas de BLOCKED de todos los dispositivos de IO
     pthread_mutex_lock(&io_manager->mutex);
     for (int i = 0; i < list_size(io_manager->dispositivos); i++) {
         t_dispositivo_io* disp = list_get(io_manager->dispositivos, i);
@@ -99,7 +99,7 @@ t_pcb* buscar_pcb_global(t_planificadores* planificador, t_io_manager* io_manage
     }
     pthread_mutex_unlock(&io_manager->mutex);
     
-    // 4. Buscar en colas de SUSPENDED
+    // Buscar en colas de SUSPENDED
     pthread_mutex_lock(&planificador->mutex_susp);
     pcb_encontrado = buscar_pcb_en_cola(planificador->cola_susp_blocked, pid);
     if (!pcb_encontrado) {
@@ -108,19 +108,19 @@ t_pcb* buscar_pcb_global(t_planificadores* planificador, t_io_manager* io_manage
     pthread_mutex_unlock(&planificador->mutex_susp);
     if (pcb_encontrado) return pcb_encontrado;
     
-    // 5. Buscar en NEW
+    // Buscar en NEW
     pthread_mutex_lock(&planificador->mutex_new);
     pcb_encontrado = buscar_pcb_en_cola(planificador->cola_new, pid);
     pthread_mutex_unlock(&planificador->mutex_new);
     if (pcb_encontrado) return pcb_encontrado;
 
-    // 6. Buscar en EXIT (útil por si se necesita justo antes de liberarlo)
+    // Buscar en EXIT (útil por si se necesita justo antes de liberarlo)
     pthread_mutex_lock(&planificador->mutex_exit);
     pcb_encontrado = buscar_pcb_en_cola(planificador->cola_exit, pid);
     pthread_mutex_unlock(&planificador->mutex_exit);
     if (pcb_encontrado) return pcb_encontrado;
 
-    // Si llegamos hasta acá, no está en ningún lado.
+    // Si llega hasta acá, no está en ningún lado.
     log_warning(logger, "No se pudo encontrar el PCB con PID: %d", pid);
     return NULL;
 }
@@ -145,31 +145,30 @@ void actualizar_metricas_pcb(t_pcb* pcb, t_estado nuevo_estado){
     t_temporal* temp = temporal_create();
     uint64_t ahora = temporal_gettime(temp);
     uint64_t tiempo_en_estado = ahora - pcb->tiempo_inicio_estado;
+    char* clave_estado_anterior = estado_a_string(pcb->estado);
     pthread_mutex_lock(&pcb->mutex_pcb);
-
+    
     //actualizar metricas de tiempo
-    char clave_tiempo[50];
-    uint64_t* tiempo_acumulado = dictionary_get(pcb->metricas_tiempo, clave_tiempo);
+    uint64_t* tiempo_acumulado = dictionary_get(pcb->metricas_tiempo, clave_estado_anterior);
     if(tiempo_acumulado == NULL) {
         tiempo_acumulado = malloc(sizeof(uint64_t));
         *tiempo_acumulado = 0;
-        dictionary_put(pcb->metricas_tiempo, clave_tiempo, tiempo_acumulado);
+        dictionary_put(pcb->metricas_tiempo, clave_estado_anterior, tiempo_acumulado);
     }
     *tiempo_acumulado += tiempo_en_estado;
 
     //actualizar metricas de estado
-    char clave_contador[50];
-    uint32_t* contador = dictionary_get(pcb->metricas_estado, clave_contador);
-    if(contador == NULL) {
+    char* clave_nuevo_estado = estado_a_string(nuevo_estado);
+    uint32_t* contador = dictionary_get(pcb->metricas_estado, clave_nuevo_estado);
+     if(contador == NULL) {
         contador = malloc(sizeof(uint32_t));
         *contador = 0;
-        dictionary_put(pcb->metricas_estado, clave_contador, contador);
+        dictionary_put(pcb->metricas_estado, clave_nuevo_estado, contador);
     }
     (*contador)++;
-
     //log y actualizar estado
     log_info(logger, "## PID: %d - Cambio de estado: %s a %s", pcb->pid, estado_a_string(pcb->estado), estado_a_string(nuevo_estado));
-     pcb->estado = nuevo_estado;
-     pcb->tiempo_inicio_estado = ahora;
-     pthread_mutex_unlock(&pcb->mutex_pcb);
+    pcb->estado = nuevo_estado;
+    pcb->tiempo_inicio_estado = ahora;
+    pthread_mutex_unlock(&pcb->mutex_pcb);
 }

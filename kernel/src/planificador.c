@@ -106,10 +106,8 @@ void mover_a_ready(t_planificadores *planificador, t_pcb *pcb)
 }
 
 
-void mover_a_bloqued(t_planificadores *planificador, t_pcb *pcb, char *nombre_dispositivo)
-{
-    if (pcb == NULL || nombre_dispositivo == NULL || planificador == NULL)
-    {
+void mover_a_bloqued(t_planificadores *planificador, t_pcb *pcb, char *nombre_dispositivo){
+    if (pcb == NULL || nombre_dispositivo == NULL || planificador == NULL){
         log_error(logger, "Intento de bloquear proceso inválido");
         return;
     }
@@ -206,19 +204,16 @@ bool comparador_sjf(void* pcb1_void, void* pcb2_void){
     return pcb1->burst_restante <= pcb2->burst_restante;
 }
 
-void actualizar_burst_estimado(t_pcb *pcb, uint32_t tiempo_real, bool fue_desalojado){
+void actualizar_burst_estimado(t_pcb* pcb, uint32_t tiempo_real_ejecutado, bool fue_desalojado){
     float alpha = config_kernel->alfa;
-    if (fue_desalojado)
-    {
-        pcb->burst_estimado = alpha * tiempo_real + (1 - alpha) * pcb->burst_estimado;
-        pcb->burst_restante = pcb->burst_estimado - tiempo_real;
-    }
-    else
-    {
-        pcb->burst_estimado = alpha * tiempo_real + (1 - alpha) * pcb->burst_estimado;
+    if (fue_desalojado) {
+        pcb->burst_restante -= tiempo_real_ejecutado;
+        log_info(logger, "## PID: %d - Desalojado. Ráfaga restante: %.2f ms", pcb->pid, pcb->burst_restante);
+    } else {
+        pcb->burst_estimado = (alpha * tiempo_real_ejecutado) + ((1 - alpha) * pcb->burst_estimado);
         pcb->burst_restante = 0;
+        log_info(logger, "## PID: %d - Ráfaga finalizada. Nueva estimación: %.2f ms", pcb->pid, pcb->burst_estimado);
     }
-    log_debug(logger, "Proceso %d - Nueva rafaga estimada: %.2f - Restante %.2f", pcb->pid, pcb->burst_estimado, pcb->burst_restante);
 }
 
 void verificar_desalojo(t_planificadores* planificador){
