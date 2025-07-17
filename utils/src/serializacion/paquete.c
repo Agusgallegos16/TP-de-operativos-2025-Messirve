@@ -14,7 +14,6 @@ static void paquete_enviar(int toSocket, void *streamToSend, uint32_t bufferSize
     
     // Chequeo que se haya enviado bien el stream
     if (bytesSent == -1) {
-        log_debug(logger, "\e[0;31m__stream_send: Error en el envío del buffer [%s]\e[0m\n", strerror(errno));
     }
 
     return;
@@ -67,7 +66,6 @@ void stream_recv_buffer(int fromSocket, t_buffer *destBuffer)
     
     // Chequeo que el size del buffer se haya recibido correctamente
     if (msgBytes == -1) {
-        log_debug(logger, "\e[0;31mstream_recv_buffer: Error en la recepción del buffer [%s]\e[0m\n", strerror(errno));
     } 
     else if (destBuffer->size > 0) {
         // Recibo el stream del buffer
@@ -95,7 +93,6 @@ int stream_recv_header(int fromSocket, uint8_t* header)
     
     // Chequeo que se haya recibido el header o codigo de operacion correctamente
     if (msgBytes == -1) {
-        log_debug(logger, "\e[0;31mstream_recv_buffer: Error en la recepción del header [%s]\e[0m\n", strerror(errno));
     }
     
     return msgBytes;
