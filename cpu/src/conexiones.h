@@ -1,7 +1,6 @@
 #ifndef CONEXIONES_H
 #define CONEXIONES_H
 #include <utils/common-utils.h>
-#include <protocols/protocolo.h>
 #include <serializacion/paquete.h>
 #include "estructuras.h"
 

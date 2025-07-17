@@ -10,7 +10,6 @@
 #include <sys/socket.h>
 // Bibliotecas internas
 #include "buffer.h"
-#include <protocols/protocolo.h>
 
 typedef struct {
     uint32_t pid;
