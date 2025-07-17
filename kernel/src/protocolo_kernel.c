@@ -215,7 +215,7 @@ void gestionar_proceso_inicial(int argc, char* argv[], t_planificadores* planifi
     // Validar que se pasaron los argumentos necesarios
     if (argc < 3) {
         // Usamos el logger si ya está inicializado, sino printf.
-        log_error(logger, "Error: Faltan argumentos. Uso: %s [archivo_pseudocodigo] [tamanio_proceso]", argv[0]);
+        log_error(logger, "Error: Faltan argumentos. Uso: [archivo_pseudocodigo] [tamanio_proceso]");
         exit(EXIT_FAILURE);
     }
     // Leer los argumentos de la línea de comandos

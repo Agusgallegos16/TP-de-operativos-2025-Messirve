@@ -1,5 +1,11 @@
 #include "main.h"
 
+volatile sig_atomic_t g_shutdown_flag = 0;
+void handle_shutdown_signal(int signum){
+    g_shutdown_flag = 1;
+    log_info(logger, "\nSeñal de finalización recibida. Terminando el Kernel de forma ordenada...");
+}
+
 int main(int argc, char* argv[]){
 
     //inicializaciones
@@ -7,6 +13,8 @@ int main(int argc, char* argv[]){
     config_kernel = cargar_configuracion("kernel.config");
 
     logger = iniciar_logger_kernel(config_kernel, "kernel.log", "kernel");
+
+    signal(SIGINT, handle_shutdown_signal);
 
     t_planificadores* planificador = inicializar_planificadores();
 
@@ -20,9 +28,11 @@ int main(int argc, char* argv[]){
 
     lanzar_hilos_planificador(planificador, io_manager);
     
-    while(1){
+    while(!g_shutdown_flag){
         sleep(5);
     }
+
+    log_info(logger, "Iniciando finalización del Kernel...");
 
     liberar_io_manager(io_manager);
 
@@ -31,6 +41,8 @@ int main(int argc, char* argv[]){
  	log_destroy(logger);
 
     liberar_configuracion(config_kernel);
+
+    printf("Kernel finalizado correctamente.\n");
 
     return 0;
 }
