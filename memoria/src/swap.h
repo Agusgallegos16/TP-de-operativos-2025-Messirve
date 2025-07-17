@@ -8,8 +8,8 @@
 
 
 void inicializar_swap();
-void bajar_a_swap(t_proceso_memoria* proceso, uint32_t pagina);
-void subir_desde_swap(uint32_t pid, uint32_t pagina);
+int suspender_proceso_mutex (uint32_t pid);
+int subir_proceso_desde_swap_mutex(uint32_t pid);
 void eliminar_paginas_de_proceso_en_swap(uint32_t pid);
 void liberar_swap();
 
