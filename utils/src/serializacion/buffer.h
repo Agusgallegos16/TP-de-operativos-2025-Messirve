@@ -22,7 +22,6 @@
 #include <netinet/in.h>
 #include <sys/socket.h>
 #include <sys/types.h>
-#include <protocols/protocolo.h>
 
 typedef struct {
     uint32_t size; // Tamaño 
