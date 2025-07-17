@@ -174,11 +174,6 @@ void bajar_a_swap(t_proceso_memoria* proceso, uint32_t pagina){ // tiene condici
 }
 
 
-static bool coincide_con_pid_y_pagina(void* elem) {
-    t_pagina_swap* entrada = (t_pagina_swap*) elem;
-    return entrada->pid == pid_buscado && entrada->pagina_proceso == pagina_buscada;
-}
-
 // usar con mutex
 static t_pagina_swap* buscar_pagina_en_swap(uint32_t pid, uint32_t pagina) {
     
@@ -234,7 +229,7 @@ void subir_desde_swap(uint32_t pid, uint32_t pagina){
 
     void* buffer = malloc(config_memoria.tam_pagina);
     if (buffer == NULL){
-        log_error(logger_memoria, "## Error al alocar memoria para buffer de lectura en swap")
+        log_error(logger_memoria, "## Error al alocar memoria para buffer de lectura en swap");
         // mutex paginas_en_swap unlock
         // mutex leer_o_escribir_swap unlock
         return;

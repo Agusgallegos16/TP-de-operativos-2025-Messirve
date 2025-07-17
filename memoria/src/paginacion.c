@@ -107,7 +107,7 @@ void asignar_frame_a_pagina_pid(uint32_t pid, uint32_t pagina, int frame){
 
     t_proceso_memoria* proceso = obtener_proceso_por_pid(pid);
     t_tabla* tabla = descubrir_tabla(proceso->tabla_raiz, pagina);
-    asignar_frame_a_pagina(tabla, pagina, frame);
+    asignar_frame_a_pagina_tabla(tabla, pagina, frame);
 
 }
 
