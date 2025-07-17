@@ -10,7 +10,7 @@ void liberar_planificadores(t_planificadores* planificador);
 //planificador de corto plazo
 void* hilo_planificador_corto_plazo (void* _);
 void mover_a_ready(t_planificadores* planificador, t_pcb* pcb);
-void mover_a_bloqued(t_planificadores* planificador, t_pcb* pcb, char* nombre_dispositivo);
+void mover_a_bloqued(t_planificadores *planificador, t_pcb *pcb);
 
  //algoritmo srt y sjf
 void insertar_ordenado_srt_o_sfj(t_planificadores* planificador, t_pcb* pcb);

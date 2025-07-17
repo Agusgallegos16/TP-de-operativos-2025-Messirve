@@ -45,7 +45,7 @@ void manejar_desconexion_io(t_io_manager* io_manager, t_dispositivo_io* disposit
 t_dispositivo_io* buscar_dispositivo(t_io_manager* io_manager, char* nombre);
 
 void registrar_dispositivo_io(t_io_manager* io_manager, char* nombre_dispositivo, int socket_dispositivo);
-void destruir_dispositivo_io(t_dispositivo_io* dispositivo);
+void destruir_dispositivo_io(void* elemento);
 
 void despachar_siguiente_en_cola_io(t_dispositivo_io* dispositivo);
 

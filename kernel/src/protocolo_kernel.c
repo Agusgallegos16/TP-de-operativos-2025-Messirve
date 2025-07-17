@@ -151,6 +151,12 @@ bool enviar_interrupcion(t_planificadores* planificador, t_pcb* pcb) {
     return true;
 }
 
+void destruir_cpu_conectada(void* cpu_void) {
+    t_cpu_conectada* cpu = (t_cpu_conectada*)cpu_void;
+    free(cpu->id);
+    free(cpu);
+}
+
 // con memoria
 
 bool solicitar_espacio_a_memoria(t_pcb* pcb){

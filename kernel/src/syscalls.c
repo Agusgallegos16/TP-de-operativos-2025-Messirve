@@ -174,13 +174,15 @@ void manejar_IO(t_planificadores* planificador, t_io_manager* io_manager, t_pcb*
         manejar_syscall_exit(planificador, io_manager, pcb);
         return;
     }
-    if(pcb->dispositivo_io){
-        free(pcb->dispositivo_io);
-        pcb->dispositivo_io = strdup(nombre_dispositivo);
-    }
+
+    mover_a_bloqued(planificador, pcb); 
+    pthread_mutex_lock(&dispositivo->mutex);
+    if (pcb->dispositivo_io) free(pcb->dispositivo_io);
+    pcb->dispositivo_io = strdup(nombre_dispositivo);
     pcb->tiempo_bloqueo_io = tiempo_ms;
-    mover_a_bloqued(planificador, pcb, nombre_dispositivo); 
     list_add(dispositivo->cola_bloqueados, pcb);
+    pthread_mutex_unlock(&dispositivo->mutex);
+
     log_info(logger,"## PID: (%d) agregado a cola de IO '%s'", pcb->pid, nombre_dispositivo);
     
     despachar_siguiente_en_cola_io(dispositivo);
@@ -356,7 +358,8 @@ void manejar_desconexion_io(t_io_manager* io_manager, t_dispositivo_io* disposit
     pthread_mutex_unlock(&io_manager->mutex);
 }
 
-void destruir_dispositivo_io(t_dispositivo_io* dispositivo){
+void destruir_dispositivo_io(void* elemento){
+    t_dispositivo_io* dispositivo = (t_dispositivo_io*)elemento;
     if (dispositivo == NULL) return;
     close(dispositivo->socket);
     free(dispositivo->nombre);

@@ -57,9 +57,10 @@ void liberar_planificadores(t_planificadores* planificador) {
     queue_destroy_and_destroy_elements(planificador->cola_new, free);
     queue_destroy_and_destroy_elements(planificador->cola_exit, free);
 
-    list_destroy_and_destroy_elements(planificador->cpus_conectadas, free);
     list_destroy_and_destroy_elements(planificador->dispositivos, free);
     list_destroy_and_destroy_elements(planificador->procesos_en_ejecucion, free);
+    list_destroy_and_destroy_elements(planificador->cpus_conectadas, destruir_cpu_conectada);;
+
     // Mutexes
     pthread_mutex_destroy(&planificador->mutex_ready);
     pthread_mutex_destroy(&planificador->mutex_execute);
@@ -106,48 +107,26 @@ void mover_a_ready(t_planificadores *planificador, t_pcb *pcb)
 }
 
 
-void mover_a_bloqued(t_planificadores *planificador, t_pcb *pcb, char *nombre_dispositivo){
-    if (pcb == NULL || nombre_dispositivo == NULL || planificador == NULL){
+void mover_a_bloqued(t_planificadores *planificador, t_pcb *pcb){
+    if (pcb == NULL || planificador == NULL){
         log_error(logger, "Intento de bloquear proceso inválido");
-        return;
-    }
-    // busca el dispositivo
-    t_dispositivo_io *dispositivo = NULL;
-    pthread_mutex_lock(&dispositivo->mutex);
-    for (int i = 0; i < list_size(planificador->dispositivos); i++)
-    {
-        t_dispositivo_io *disp = list_get(planificador->dispositivos, i);
-        if (strcmp(disp->nombre, nombre_dispositivo) == 0)
-        {
-            dispositivo = disp;
-            break;
-        }
-    }
-    if (dispositivo == NULL)
-    {
-        pthread_mutex_unlock(&dispositivo->mutex);
-        log_error(logger, "Dispositivo %s no encontrado", nombre_dispositivo);
         return;
     }
     // Cambia de estado y registra
     int estado_anterior = pcb->estado;
     actualizar_metricas_pcb(pcb, BLOCKED);
-    pcb->dispositivo_io = strdup(nombre_dispositivo);
-    list_add(dispositivo->cola_bloqueados, pcb);
-    pthread_mutex_unlock(&dispositivo->mutex);
 
     // si el proceso estaba en execute lo quita de la lista
-    if (estado_anterior == EXECUTE)
-    {
+    if (estado_anterior == EXECUTE){
         pthread_mutex_lock(&planificador->mutex_execute);
         list_remove_element(planificador->procesos_en_ejecucion, pcb);
         pthread_mutex_unlock(&planificador->mutex_execute);
-    }
+    
     // Liberar CPU
-    if (pcb->cpu_socket != -1)
-    {
-        liberar_cpu(planificador, pcb->cpu_socket);
-        pcb->cpu_socket = -1;
+        if (pcb->cpu_socket != -1){
+            liberar_cpu(planificador, pcb->cpu_socket);
+            pcb->cpu_socket = -1;
+        }
     }
 }
 
@@ -488,7 +467,7 @@ t_io_manager* iniciar_io_manager(t_planificadores* planificador){
 void liberar_io_manager(t_io_manager* io_manager) {
     if (!io_manager) return;
     // Liberar la lista de dispositivos
-    list_destroy_and_destroy_elements(io_manager->dispositivos, free);
+    list_destroy_and_destroy_elements(io_manager->dispositivos, destruir_dispositivo_io);
     // Destruir el mutex
     pthread_mutex_destroy(&io_manager->mutex);
     // Liberar la estructura completa

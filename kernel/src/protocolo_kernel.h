@@ -14,6 +14,8 @@ bool liberar_cpu(t_planificadores* planificador, int socket_dispatch);
 
 bool enviar_interrupcion(t_planificadores* planificador, t_pcb* pcb);
 
+void destruir_cpu_conectada(void* cpu_void);
+
 bool solicitar_espacio_a_memoria(t_pcb* pcb);
 
 t_buffer* realizar_transaccion_con_memoria(t_header header_peticion, t_buffer* buffer_peticion, uint8_t* header_respuesta);
