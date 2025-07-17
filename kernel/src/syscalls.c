@@ -26,6 +26,7 @@ void manejar_syscall_exit(t_planificadores* planificador, t_io_manager* io_manag
 } 
 
 void registrar_metricas_finales(t_pcb* pcb){
+    pthread_mutex_lock(&pcb->mutex_pcb);
     uint32_t tiempo_new = dictionary_get_int(pcb->metricas_tiempo, "NEW");
     uint32_t tiempo_ready = dictionary_get_int(pcb->metricas_tiempo, "READY");
     uint32_t tiempo_exec = dictionary_get_int(pcb->metricas_tiempo, "EXECUTE");
@@ -49,6 +50,7 @@ void registrar_metricas_finales(t_pcb* pcb){
         dictionary_get_int(pcb->metricas_estado, "SUSP_READY"), tiempo_susp_ready,
         dictionary_get_int(pcb->metricas_estado, "SUSP_BLOCKED"), tiempo_susp_block,
         1, tiempo_exit);
+    pthread_mutex_unlock(&pcb->mutex_pcb);
 }
 
 uint32_t dictionary_get_int(t_dictionary* diccionario, const char* clave){

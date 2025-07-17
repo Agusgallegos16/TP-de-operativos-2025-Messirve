@@ -12,11 +12,11 @@ void lanzar_hilos_conexion(t_planificadores* planificador, t_io_manager* io_mana
     pthread_detach(hilo_servidor_dispatch);
 
     pthread_t hilo_servidor_interrupt;
-    pthread_create(&hilo_servidor_interrupt, NULL, (void*)servidor_interrupt, (void*)planificador);
+    pthread_create(&hilo_servidor_interrupt, NULL, (void*)servidor_interrupt, (void*)args);
     pthread_detach(hilo_servidor_interrupt);
 
     pthread_t hilo_servidor_io;
-    pthread_create(&hilo_servidor_io, NULL, (void*)servidor_io, (void*)io_manager);
+    pthread_create(&hilo_servidor_io, NULL, (void*)servidor_io, (void*)args);
     pthread_detach(hilo_servidor_io);
 }
 
@@ -45,7 +45,9 @@ void atender_conexion_io(void* args){
     buffer_destroy(buffer);
 }
 
-void servidor_io(t_io_manager* io_manager){
+void servidor_io(void* arg){
+    t_args_servidores* argumentos = (t_args_servidores*)arg;
+    t_io_manager* io_manager = argumentos->io_manager;
     int socket_servidor = iniciar_servidor(config_kernel->puerto_escucha_io);
     while(1) {
         // Fase 1: Validamos que quien se conecta es un módulo de I/O
@@ -198,7 +200,9 @@ void servidor_dispatch(void* arg){
     }
 }
 
-void servidor_interrupt(t_planificadores* planificador){
+void servidor_interrupt(void* arg){
+    t_args_servidores* argumentos = (t_args_servidores*)arg;
+    t_planificadores* planificador = argumentos->planificador;
     int socket_servidor = iniciar_servidor(config_kernel->puerto_escucha_interrupt);
     log_info(logger, "Kernel esperando conexiones de CPU en puerto INTERRUPT...");
     

@@ -84,7 +84,7 @@ void mover_a_ready(t_planificadores *planificador, t_pcb *pcb)
         log_error(logger, "Error al enviar PID a READY");
         return;
     }
-    if (pcb->burst_estimado == 0){
+    if (pcb->burst_restante == 0){
         pcb->burst_restante = pcb->burst_estimado;
     }
     char *algoritmo = config_kernel->algoritmo_corto_plazo;
@@ -105,7 +105,6 @@ void mover_a_ready(t_planificadores *planificador, t_pcb *pcb)
         verificar_desalojo(planificador);
     }
 }
-
 
 void mover_a_bloqued(t_planificadores *planificador, t_pcb *pcb){
     if (pcb == NULL || planificador == NULL){

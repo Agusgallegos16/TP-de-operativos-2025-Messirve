@@ -10,10 +10,12 @@ t_pcb* crear_pcb(uint32_t pid, const char* nombre_archivo_pseudocodigo, int tama
     pcb->estado = NEW;
     pcb->metricas_estado = dictionary_create();
     pcb->metricas_tiempo = dictionary_create();
-    for(t_estado estado = NEW; estado<=SUSP_READY; estado++){
+    for (t_estado estado = NEW; estado <= SUSP_READY; estado++) {
         char* clave = estado_a_string(estado);
-        dictionary_put(pcb->metricas_tiempo, clave, (void*)0);
-        dictionary_put(pcb->metricas_estado, clave, (void*)0);
+        uint32_t* contador_inicial = calloc(1, sizeof(uint32_t));
+        dictionary_put(pcb->metricas_estado, clave, contador_inicial);
+        uint64_t* tiempo_inicial = calloc(1, sizeof(uint64_t));
+        dictionary_put(pcb->metricas_tiempo, clave, tiempo_inicial);
     }
     pcb->burst_estimado = config_kernel->estimacion_inicial; 
     
