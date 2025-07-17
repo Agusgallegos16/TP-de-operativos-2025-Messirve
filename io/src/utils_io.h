@@ -2,6 +2,7 @@
 #define UTILS_IO_H
 
 #include <utils/common-utils.h>
+#include <signal.h>
 
 // Estructura para recibir las peticiones del Kernel a traves de syscall IO
 typedef struct {
@@ -34,5 +35,7 @@ void atender_kernel_io(int socket_kernel);
 void* hilo_simular_io(void* argumentos);
 
 void liberar_recursos(int socket_kernel);
+
+void handle_shutdown_signal(int signum);
 
 #endif

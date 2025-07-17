@@ -394,8 +394,7 @@ void mover_a_new(t_planificadores *planificador, t_pcb *pcb)
     log_info(logger, "## (%d) se crea el proceso - Estado: New", pcb->pid);
 }
 
-void mover_a_exit(t_planificadores *planificador, t_pcb *pcb)
-{
+void mover_a_exit(t_planificadores *planificador, t_pcb *pcb){
     if (pcb == NULL || planificador == NULL)
     {
         log_error(logger, "## (%d) - Parametros invalidos en exit", pcb->pid);

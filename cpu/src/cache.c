@@ -30,6 +30,12 @@ void entrada_cache_destruir(t_entrada_cache* entrada) {
     free(entrada);
 }
 
+void simular_retardo(){
+    if(cpu_config->retardo_cache > 0){
+        usleep(cpu_config->retardo_cache * 1000);
+    }
+}
+
 
 // ----- Operaciones Basicas -----
 
@@ -78,6 +84,8 @@ void cache_actualizar_modificado(int nro_pagina) {
 
 t_entrada_cache* cache_obtener_entrada(int pid, int nro_pagina) {
     
+    simular_retardo();
+
     if (cache->cantidad == 0) return NULL; // Caché vacía
     
     t_entrada_cache* encontrada = NULL;
@@ -180,11 +188,11 @@ bool fue_modificada (t_entrada_cache* victima){
     return false;
 }
 
-void actualizar_memoria (char* pagina, int direccion_fisica) {
+void actualizar_memoria (char* contenido, int direccion_fisica) {
     
     t_buffer *buffer_serializado = buffer_create();
     
-    buffer_add_string(buffer_serializado, pagina);
+    buffer_add_string(buffer_serializado, contenido);
     buffer_add(buffer_serializado, &direccion_fisica, sizeof(int));
 
     paquete_crear_y_enviar(sockets.memoria, HEADER_escritura_finalizada, buffer_serializado);
@@ -196,7 +204,7 @@ char* traer_pagina_de_memoria (int direccion_fisica){
     // mandar por socket la direccion y recibir el contenido (pagina)
     t_buffer *buffer_serializado = buffer_create();
     buffer_add(buffer_serializado, &direccion_fisica, sizeof(int));
-    paquete_crear_y_enviar(sockets.memoria, HEADER_solicitud_memoria_escritura, buffer_serializado);
+    paquete_crear_y_enviar(sockets.memoria, HEADER_solicitar_pagina, buffer_serializado);
     buffer_destroy(buffer_serializado);
 
     t_buffer* buffer = buffer_create();
@@ -223,6 +231,7 @@ void cache_desalojar_proceso (int pid){
     // destruye los elementos de la cache, no la cache
     list_clean_and_destroy_elements(cache->entradas,(void(*)(void*))entrada_cache_destruir);
     }
+
     list_iterator_destroy(iterator);
     log_info(logger, "Se eliminaron las entradas de la caché del proceso %d", pid);
 
@@ -447,30 +456,37 @@ t_entrada_cache* segundaVueltaClock(){
     return NULL;
 }
 
-void insertar_string_en_posicion(void** contenido, size_t posicion, char* nuevo_byte) {
+void insertar_string_en_posicion(char** contenido, size_t posicion, char* nuevo_byte) {
+    // Validaciones robustas
+    if (contenido == NULL || *contenido == NULL || nuevo_byte == NULL) {
+        log_warning(logger, "Error: Parámetros inválidos (NULL)");
+        return;
+    }
+
     char* datos_originales = (char*)(*contenido);
     size_t longitud_original = strlen(datos_originales);
     size_t longitud_nuevo = strlen(nuevo_byte);
 
-    if (posicion > longitud_original || nuevo_byte == NULL) {  // Validar
-        log_warning(logger, "Error: Posición o string inválido");
+    if (posicion > longitud_original) {
+        log_warning(logger, "Error: Posición de escritura fuera de rango");
         return;
     }
 
-    // Nuevo tamaño: original + nuevo - bytes sobrescritos (si los hay)
-    char* copia = malloc(longitud_original + longitud_nuevo + 1);
+    // Reservar memoria para el nuevo string
+    char* copia = malloc(longitud_original + longitud_nuevo + 1);  // +1 para '\0'
     if (copia == NULL) {
-        perror("Error en malloc");
+        log_error(logger, "Error: Fallo en malloc");
         return;
     }
 
     // Copiar parte inicial (antes de la posición)
     memcpy(copia, datos_originales, posicion);
-    // Copiar nuevo string
+    // Copiar nuevo string (sin su '\0')
     memcpy(copia + posicion, nuevo_byte, longitud_nuevo);
-    // Copiar parte final (después de la posición + longitud del nuevo string)
-    memcpy(copia + posicion + longitud_nuevo, datos_originales + posicion, longitud_original - posicion + 1);  // +1 para el '\0'
+    // Copiar parte final (incluyendo '\0' original)
+    memcpy(copia + posicion + longitud_nuevo, datos_originales + posicion, longitud_original - posicion + 1);
 
+    // Liberar memoria antigua y actualizar puntero
     free(*contenido);
     *contenido = copia;
 }

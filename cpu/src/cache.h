@@ -17,7 +17,7 @@ void entrada_cache_destruir(t_entrada_cache* entrada);
 // ----- Operaciones Básicas -----
 t_entrada_cache* cache_obtener_entrada(int pid, int nro_pagina);
 void* cache_traer_contenido(int pid, int nro_pagina, int direccion_fisica);
-void insertar_string_en_posicion(void** contenido, size_t posicion, char* nuevo_byte);
+void insertar_string_en_posicion(char** contenido, size_t posicion, char* nuevo_byte);
 
 // ----- Algoritmos de Reemplazo -----
 t_entrada_cache* cache_eliminar_victima_clock();

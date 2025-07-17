@@ -14,6 +14,3 @@ t_config* iniciar_config(char* file)
 	return nuevo_config;
 }
 
-void saludar(char* quien) {
-    printf("Hola desde %s!!\n", quien);
-}

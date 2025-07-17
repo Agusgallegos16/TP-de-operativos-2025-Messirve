@@ -20,4 +20,6 @@ bool solicitar_espacio_a_memoria(t_pcb* pcb);
 
 t_buffer* realizar_transaccion_con_memoria(t_header header_peticion, t_buffer* buffer_peticion, uint8_t* header_respuesta);
 
+void gestionar_proceso_inicial(int argc, char* argv[], t_planificadores* planificador);
+
 #endif

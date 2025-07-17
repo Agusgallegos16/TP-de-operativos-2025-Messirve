@@ -28,7 +28,7 @@ typedef struct entrada_cache {
     int nro_pagina;
     uint8_t bit_uso;
     uint8_t bit_modificado;
-    void* contenido;          
+    char* contenido;          
     size_t tam_pagina;
     int direccion_fisica;
 } t_entrada_cache;

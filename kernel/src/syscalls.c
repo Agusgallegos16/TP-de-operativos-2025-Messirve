@@ -79,7 +79,6 @@ bool manejar_espacio_memoria(t_pcb* pcb){
     
     buffer_destroy(buffer_respuesta);
     return exito;
-
 }
 
 void liberar_recursos_io(t_pcb* pcb, t_io_manager* io_manager){

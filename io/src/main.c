@@ -8,10 +8,10 @@ int main(int argc, char* argv[]) {
 
     config = iniciar_config("io.config");
     logger = iniciar_logger(config,"io.log","io");
+    signal(SIGINT, handle_shutdown_signal);
 
     // ======= Validar Argumentos =======
-    if(argc != 2)
-    {
+    if(argc != 2){
         log_error(logger, "Se espera: ./bin/io <nombre_dispositivo>");
         exit(EXIT_FAILURE);
     }
@@ -29,6 +29,8 @@ int main(int argc, char* argv[]) {
     atender_kernel_io(socket_kernel);
 
     liberar_recursos(socket_kernel);
+
+    log_info(logger, "Módulo I/O finalizado correctamente.");
     return 0;
    
 }

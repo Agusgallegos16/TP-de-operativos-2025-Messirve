@@ -1,6 +1,9 @@
 #include "utils_io.h"
+#include <signal.h>
+
 extern t_log* logger;
 extern t_config* config;
+volatile sig_atomic_t g_shutdown_flag = 0;
 
 int conectarse_con_kernel(t_log* logger,t_config* config, char* nombre_dispositivo){
     char* puerto_kernel = config_get_string_value(config, "PUERTO_KERNEL");
@@ -24,15 +27,19 @@ int conectarse_con_kernel(t_log* logger,t_config* config, char* nombre_dispositi
     return socket_kernel;
 }
 
+void handle_shutdown_signal(int signum) {
+    g_shutdown_flag = 1;
+}
+
 void atender_kernel_io(int socket_kernel){
-    while (1) {
+    while (!g_shutdown_flag) {
         log_info(logger, "Esperando mensaje de kernel");
         //recibe header y buffer
-        uint8_t header = stream_recv_header(socket_kernel);
+        uint8_t header;
         t_buffer* buffer = buffer_create();
-        stream_recv_buffer(socket_kernel, buffer);
+        paquete_recibir(socket_kernel, &header, &buffer);
 
-       switch(header){
+        switch(header){
         case HEADER_tiempo_io:{
             //desempaquetar datos
             uint32_t pid;
@@ -81,7 +88,7 @@ void* hilo_simular_io(void* argumentos){
     return NULL;
 }
 
-liberar_recursos(int socket_kernel){
+void liberar_recursos(int socket_kernel){
     if (logger) log_destroy(logger);
     if(config) config_destroy(config);
     if (socket_kernel != -1) close(socket_kernel);
