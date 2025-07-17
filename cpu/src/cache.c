@@ -3,19 +3,25 @@
 // ----- Inicializacion / Destruccion -----
 
 void cache_inicializar(int capacidad) {
+    cache = malloc(sizeof(t_cache));
+    if (cache == NULL) {
+        log_error(logger, "Fallo al inicializar caché");
+        exit(EXIT_FAILURE);
+    }
+
     cache->entradas = list_create();
     cache->capacidad = capacidad;
     cache->cantidad = 0;
 }
 
 void cache_destruir() {
-    if (cache == NULL) return;
+    if (cache == NULL);
     list_destroy_and_destroy_elements(cache->entradas, (void(*)(void*))entrada_cache_destruir);
     free(cache);
 }
 
 void entrada_cache_destruir(t_entrada_cache* entrada) {
-    if (entrada == NULL) return;
+    if (entrada == NULL);
 
     // Liberar el contenido de la página si existe
     if (entrada->contenido != NULL) {
@@ -70,7 +76,7 @@ void cache_actualizar_modificado(int nro_pagina) {
 }
 
 
-t_entrada_cache* cache_obtener_entrada(int pid, int nro_pagina, t_log* logger) {
+t_entrada_cache* cache_obtener_entrada(int pid, int nro_pagina) {
     
     if (cache->cantidad == 0) return NULL; // Caché vacía
     
@@ -100,7 +106,7 @@ t_entrada_cache* cache_obtener_entrada(int pid, int nro_pagina, t_log* logger) {
     return encontrada;
 }
 
-void* cache_traer_contenido(int pid, int nro_pagina, int direccion_fisica, t_log* logger) {
+void* cache_traer_contenido(int pid, int nro_pagina, int direccion_fisica) {
     t_entrada_cache* victima;
 
     if (cache->cantidad == cache->capacidad){

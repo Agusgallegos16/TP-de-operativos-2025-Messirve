@@ -3,6 +3,13 @@
 // ---- Inicialización/Destrucción ----
 
 void tlb_inicializar(int capacidad) {
+
+    tlb = malloc(sizeof(t_tlb));
+    if (tlb == NULL) {
+        log_error(logger, "Fallo al asignar memoria para la caché");
+        exit(EXIT_FAILURE);
+    }
+
     tlb->entradas = list_create();
     tlb->capacidad = capacidad;
     tlb->cantidad = 0;
@@ -15,7 +22,7 @@ void tlb_destruir() {
 
 // ---- Operaciones ----
 
-int tlb_obtener_entrada(int pid, int nro_pagina, t_log* logger) {
+int tlb_obtener_entrada(int pid, int nro_pagina) {
     t_list_iterator* iterator = list_iterator_create(tlb->entradas);
     int marco = -1;
 

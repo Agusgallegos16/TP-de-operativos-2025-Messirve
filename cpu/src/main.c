@@ -46,7 +46,7 @@ int main(int argc, char* argv[]) {
     sockets_inicializar(&sockets, socket_dispatch, socket_interrupt, socket_memoria);
     solicitar_informacion_memoria(&paginacion);
 
-    atender_peticiones_kernel(socket_dispatch, socket_interrupt, socket_memoria, logger);
+    atender_peticiones_kernel(socket_dispatch, socket_interrupt, socket_memoria);
 
 
 // ======= Liberar Estructuras ======

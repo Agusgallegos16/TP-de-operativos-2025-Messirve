@@ -8,6 +8,6 @@
 #include <serializacion/serializar.h>
 #include "interrupciones.h"
 
-void atender_peticiones_kernel(int socket_kernel, int socket_interrupt, int socket_memoria, t_log* logger);
+void atender_peticiones_kernel(int socket_kernel, int socket_interrupt, int socket_memoria);
 
 #endif

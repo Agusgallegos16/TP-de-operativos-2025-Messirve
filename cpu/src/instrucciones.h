@@ -40,7 +40,6 @@ typedef struct {
 } argsINIT_PROC;
 
 
-
 argsWRITE* deserializar_write(t_buffer* buffer);
 argsREAD* deserializar_read(t_buffer* buffer);
 argsGOTO* deserializar_goto(t_buffer* buffer);

@@ -1,6 +1,6 @@
 #include "interrupciones.h"
 
-bool chequear_interrupcion(int socket_interrupt, t_log* logger) {
+bool chequear_interrupcion(int socket_interrupt) {
     uint8_t header;
     // no uso funciones de buffer para usar el flag msg_dontwait
     int resultado = recv(socket_interrupt, &header, sizeof(header), MSG_DONTWAIT);
@@ -29,7 +29,7 @@ bool chequear_interrupcion(int socket_interrupt, t_log* logger) {
 }
 
 
-void desalojar_proceso(t_pcb* pcb, t_log* logger) {
+void desalojar_proceso(t_pcb* pcb) {
     
     log_info(logger, "Desalojando proceso PID %d", pcb->pid);
 
@@ -39,13 +39,13 @@ void desalojar_proceso(t_pcb* pcb, t_log* logger) {
     // 2. Escribir en memoria las páginas modificadas de la cache y limpiarlas
     cache_desalojar_proceso(pcb->pid);
 
-    // 3. Enviar PCB actualizada al Kernel (tambien deberia contener motivo de la interrupcion)
-    enviar_pcb(pcb,logger);
+    // 3. Enviar PCB actualizada al Kernel
+    enviar_pcb(pcb);
 }
 
 // ====== Funciones Auxiliares ======
 
-void enviar_pcb(t_pcb* pcb, t_log* logger){
+void enviar_pcb(t_pcb* pcb){
     
     t_buffer* buffer = serializar_pcb(pcb);
     paquete_crear_y_enviar(sockets.kernel_interrupt, HEADER_interrupcion_desalojar, buffer->stream);

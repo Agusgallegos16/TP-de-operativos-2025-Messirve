@@ -15,7 +15,7 @@ void tlb_destruir();
 
 
 // ---- Operaciones Básicas ----
-int tlb_obtener_entrada(int pid, int nro_pagina, t_log* logger);
+int tlb_obtener_entrada(int pid, int nro_pagina);
 void tlb_insertar_entrada(int nuevoPid, int nuevoNro_pagina, int nuevoMarco);
 void tlb_desalojar_proceso();
 void tlb_actualizar_uso(int nro_pagina);

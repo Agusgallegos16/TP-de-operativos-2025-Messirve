@@ -2,7 +2,7 @@
 #include "cicloInstruccion.h"
 
 
-void atender_peticiones_kernel(int socket_kernel, int socket_interrupt, int socket_memoria, t_log* logger){
+void atender_peticiones_kernel(int socket_kernel, int socket_interrupt, int socket_memoria){
 
     bool interrupcion = true;
 
@@ -19,10 +19,10 @@ void atender_peticiones_kernel(int socket_kernel, int socket_interrupt, int sock
         while (!terminarEjecucion) {
 
             // FASE Check Interrupt: verifico si kernel envio interrupcion
-            if (chequear_interrupcion(socket_interrupt, logger)) {
+            if (chequear_interrupcion(socket_interrupt)) {
 
                 // limpiar TLB y caché, devolver PCB a Kernel
-                desalojar_proceso(pcb, logger);
+                desalojar_proceso(pcb);
                 terminarEjecucion = true;
                 continue;
             }
@@ -31,7 +31,7 @@ void atender_peticiones_kernel(int socket_kernel, int socket_interrupt, int sock
             header = buscar_proxima_instruccion(pcb, socket_memoria);
 
             // FASE Execute: instrucciones y syscalls, incremento el PC
-            terminarEjecucion = ejecutar_siguiente_instruccion(header, pcb, socket_memoria, logger, socket_kernel);
+            terminarEjecucion = ejecutar_siguiente_instruccion(header, pcb, socket_memoria, socket_kernel);
         }
 
     }

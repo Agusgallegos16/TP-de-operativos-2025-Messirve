@@ -7,6 +7,9 @@ t_pcb* recibir_instruccion_kernel(int socket){
     t_pcb* pcb = deserializar_pcb(buffer);
 
     buffer_destroy(buffer);
+    if(pcb == NULL){
+        log_error(logger, "PCB desde kernel NULL");
+    }
 
     return pcb;
 }
@@ -21,13 +24,16 @@ uint8_t buscar_proxima_instruccion(t_pcb* pcb, int socket_memoria){
     // Recibo el header indicando proxima instruccion
     uint8_t header;
     stream_recv_header(socket_memoria, &header);
-
+    if (header < 0){
+        log_error(logger, "Header de instruccion no valido");
+    }
+    
     return header;
 }
     
 
 
-bool ejecutar_siguiente_instruccion(uint8_t header, t_pcb* pcb, int socket_memoria, t_log* logger, int socket_kernel){
+bool ejecutar_siguiente_instruccion(uint8_t header, t_pcb* pcb, int socket_memoria, int socket_kernel){
     
     t_buffer *buffer;
     switch (header)
@@ -159,10 +165,10 @@ bool ejecutar_siguiente_instruccion(uint8_t header, t_pcb* pcb, int socket_memor
     
 
         default:
+            log_error(logger, "Llego una instruccion desconocida");
             
             return true;
 
-    // logear un error de header incorrecto (no es una instruccion)
     }
     return false;
     

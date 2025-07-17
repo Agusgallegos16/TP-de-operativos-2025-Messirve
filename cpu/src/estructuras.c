@@ -4,12 +4,26 @@ t_config_cpu* cpu_config = NULL;
 t_cache* cache = NULL;
 t_tlb* tlb = NULL;
 t_log* logger = NULL;
-t_paginacion paginacion;
-t_sockets sockets;
+
+t_paginacion paginacion = {
+    .tam_pagina = -1,
+    .cant_niveles = -1,
+    .cant_entradas = -1
+};
+
+t_sockets sockets = {
+    .kernel_dispatch = -1,
+    .kernel_interrupt = -1,
+    .memoria = -1
+};
 
 t_config_cpu* cargar_configuracion(t_config* config_file) {
     
     t_config_cpu* config = malloc(sizeof(t_config_cpu));
+    if (config == NULL){
+        log_error(logger, "config global es null");
+    }
+    
     
     config->ip_memoria = strdup(config_get_string_value(config_file, "IP_MEMORIA"));
     config->puerto_memoria = strdup(config_get_string_value(config_file, "PUERTO_MEMORIA"));
@@ -58,6 +72,10 @@ void solicitar_informacion_memoria(t_paginacion* paginacion){
 
     paquete_crear_y_enviar_vacio(sockets.memoria, HEADER_solicitud_info_paginacion);
 
+    if (sockets.memoria <= 0) {
+        log_error(logger, "Socket de memoria no inicializado");
+    }
+
     uint8_t tamanio_pagina;
     uint8_t cantidad_entradas;
     uint8_t cantidad_niveles;
@@ -98,6 +116,10 @@ t_log* iniciar_logger_cpu(t_config* config, const char* id_cpu) {
     t_log_level log_level = log_level_from_string(nivel);
     
     t_log* nuevo_logger = log_create(nomArchivo, nomModulo, true, log_level);
+
+    if(nuevo_logger == NULL){
+        log_error(logger, "El nuevo logger es NULL");
+    }
     
     
     return nuevo_logger;

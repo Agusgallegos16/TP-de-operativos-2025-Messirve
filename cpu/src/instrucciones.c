@@ -73,14 +73,14 @@ void ejecutar_write(argsWRITE* args, t_log* logger, t_pcb* pcb) {
     int desplazamiento = args->direccion % paginacion.tam_pagina;
     int marco;
 
-    t_entrada_cache* entrada = cache_obtener_entrada(pcb->pid,nro_pagina,logger);
+    t_entrada_cache* entrada = cache_obtener_entrada(pcb->pid,nro_pagina);
     if (entrada == NULL){
-        marco = tlb_obtener_entrada(pcb->pid,nro_pagina,logger);
+        marco = tlb_obtener_entrada(pcb->pid,nro_pagina);
         if (marco == -1){
             marco = mmu_calcular_direccion(args->direccion, pcb->pid, nro_pagina);
             tlb_insertar_entrada(pcb->pid, nro_pagina, marco);
         }
-        cache_traer_contenido(pcb->pid, nro_pagina, marco, logger);
+        cache_traer_contenido(pcb->pid, nro_pagina, marco);
     }
     int direccion_fisica = marco + desplazamiento;
 
@@ -106,14 +106,14 @@ void ejecutar_read(argsREAD* args, t_log* logger, t_pcb* pcb){
     int desplazamiento = args->direccion % paginacion.tam_pagina;
     int marco;
     
-    t_entrada_cache* entrada = cache_obtener_entrada(pcb->pid,nro_pagina,logger);
+    t_entrada_cache* entrada = cache_obtener_entrada(pcb->pid,nro_pagina);
     if (entrada == NULL){
-        marco = tlb_obtener_entrada(pcb->pid,nro_pagina,logger);
+        marco = tlb_obtener_entrada(pcb->pid,nro_pagina);
         if (marco == -1){
             marco = mmu_calcular_direccion(args->direccion, pcb->pid, nro_pagina);
             tlb_insertar_entrada(pcb->pid, nro_pagina, marco);
         }
-        cache_traer_contenido(pcb->pid, nro_pagina, marco, logger);
+        cache_traer_contenido(pcb->pid, nro_pagina, marco);
     }
     
     char* cadena = malloc(args->size);
@@ -167,16 +167,16 @@ void ejecutar_init_proc(argsINIT_PROC* args, t_pcb* pcb){
 
 void ejecutar_dump_memory(t_pcb* pcb){
 
-t_buffer* buffer = serializar_pcb(pcb);
-paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_DUMP_MEMORY, buffer->stream);
+    t_buffer* buffer = serializar_pcb(pcb);
+    paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_DUMP_MEMORY, buffer->stream);
 
 }
 
 
 void ejecutar_exit(t_pcb* pcb){
 
-t_buffer* buffer = serializar_pcb(pcb);
-paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_EXIT, buffer->stream);
+    t_buffer* buffer = serializar_pcb(pcb);
+    paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_EXIT, buffer->stream);
 
 }
 

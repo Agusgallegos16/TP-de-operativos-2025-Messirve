@@ -14,7 +14,7 @@ t_pcb* recibir_instruccion_kernel(int socket);
 
 uint8_t buscar_proxima_instruccion(t_pcb* pcb, int socket_memoria);
 
-bool ejecutar_siguiente_instruccion(uint8_t header, t_pcb* pcb, int socket_memoria, t_log* logger, int socket_kernel);
+bool ejecutar_siguiente_instruccion(uint8_t header, t_pcb* pcb, int socket_memoria, int socket_kernel);
 
 
 #endif
