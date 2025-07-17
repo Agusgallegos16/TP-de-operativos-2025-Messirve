@@ -1,7 +1,7 @@
 #include "main.h"
 
 t_log* logger_memoria = NULL;
-pthread_mutex_t mutex_memoria;
+pthread_mutex_t mutex_frames;
 pthread_mutex_t mutex_swap;
 
 int main(int argc, char* argv[]) {
