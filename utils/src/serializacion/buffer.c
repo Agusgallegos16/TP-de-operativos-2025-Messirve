@@ -33,7 +33,7 @@ t_buffer *buffer_read(t_buffer *self, void *dest, int size)
 {
     // Chequeo que me hayan pasado un buffer correctamente
     if (self->stream == NULL || self->size == 0) {
-        puts("\e[0;31mbuffer_unpack: Error en el desempaquetado del buffer\e[0m");
+        log_debug(logger, "\e[0;31mbuffer_unpack: Error en el desempaquetado del buffer\e[0m");
         exit(-1);
     }
     

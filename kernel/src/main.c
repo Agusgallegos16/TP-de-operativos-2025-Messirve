@@ -12,13 +12,14 @@ int main(int argc, char* argv[]){
 
     t_io_manager* io_manager = iniciar_io_manager(planificador);
 
+    gestionar_proceso_inicial(argc, argv, planificador);
+
     //conexion a modulos e hilos
     
     lanzar_hilos_conexion(planificador, io_manager);
 
     lanzar_hilos_planificador(planificador, io_manager);
     
-
     while(1){
         sleep(5);
     }

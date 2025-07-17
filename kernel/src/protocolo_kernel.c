@@ -188,7 +188,6 @@ bool solicitar_espacio_a_memoria(t_pcb* pcb){
     return exito;
 }
 
-
 t_buffer* realizar_transaccion_con_memoria(t_header header_peticion, t_buffer* buffer_peticion, uint8_t* header_respuesta){
     // 1. CONECTAR
     int socket_memoria = conectar_a_servidor(config_kernel->puerto_memoria, config_kernel->ip_memoria, logger, "MEMORIA", "KERNEL");
@@ -210,4 +209,28 @@ t_buffer* realizar_transaccion_con_memoria(t_header header_peticion, t_buffer* b
     close(socket_memoria);
 
     return buffer_respuesta;
+}
+
+void gestionar_proceso_inicial(int argc, char* argv[], t_planificadores* planificador) {
+    // Validar que se pasaron los argumentos necesarios
+    if (argc < 3) {
+        // Usamos el logger si ya está inicializado, sino printf.
+        log_error(logger, "Error: Faltan argumentos. Uso: %s [archivo_pseudocodigo] [tamanio_proceso]", argv[0]);
+        exit(EXIT_FAILURE);
+    }
+    // Leer los argumentos de la línea de comandos
+    char* path_pseudocodigo = argv[1];
+    int tamanio_proceso = atoi(argv[2]);
+
+    //  Crear el PCB inicial solo si el tamaño es mayor a 0, como indican las pruebas
+    if (tamanio_proceso > 0) {
+        log_info(logger, "Creando proceso inicial. Archivo: %s, Tamaño: %d", path_pseudocodigo, tamanio_proceso);
+        
+        t_pcb* pcb_inicial = crear_pcb(0, path_pseudocodigo, tamanio_proceso);
+        
+        // Mover el PCB a la cola NEW
+        mover_a_new(planificador, pcb_inicial);
+    } else {
+        log_debug(logger, "Proceso inicial con tamaño 0. No se crea PCB para memoria, se esperan creaciones por syscall.");
+    }
 }
