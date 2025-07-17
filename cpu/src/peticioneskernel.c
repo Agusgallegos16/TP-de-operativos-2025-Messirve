@@ -5,14 +5,16 @@
 void atender_peticiones_kernel(int socket_kernel, int socket_interrupt, int socket_memoria){
 
     bool interrupcion = true;
+    tiempoEjecucion = temporal_create ();
 
     while(interrupcion){
             
         // FASE Fetch: recibo PID y PC de la intruccion
         t_pcb* pcb = recibir_instruccion_kernel (socket_kernel);
 
-        //meter log en un if
-        log_info(logger,"PID: <%u> - FETCH - Program Counter: <%u>", pcb->pid, pcb->programCounter);
+        if(pcb != NULL){
+            log_info(logger,"PID: <%u> - FETCH - Program Counter: <%u>", pcb->pid, pcb->programCounter);
+        }
 
         uint8_t header;
         bool terminarEjecucion = false;
@@ -24,7 +26,6 @@ void atender_peticiones_kernel(int socket_kernel, int socket_interrupt, int sock
                 // limpiar TLB y caché, devolver PCB a Kernel
                 desalojar_proceso(pcb);
                 terminarEjecucion = true;
-                continue;
             }
 
             // FASE Decode: pido a memoria la instruccion que corresponde al pcb

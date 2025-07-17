@@ -1,6 +1,6 @@
 #include "conexiones.h"
 
-int conectar_a_kernel(const char* puerto, const char* ip, t_log* logger, char* id_cpu, const char* servidor) {
+int conectar_a_kernel(const char* puerto, const char* ip, char* id_cpu, const char* servidor) {
 
     struct addrinfo hints, *server_info;
     memset(&hints, 0, sizeof(hints));

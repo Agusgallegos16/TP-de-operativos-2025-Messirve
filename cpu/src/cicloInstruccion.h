@@ -5,7 +5,6 @@
 #include <serializacion/paquete.h>
 #include <serializacion/buffer.h>
 #include <utils/common-utils.h>
-#include <serializacion/serializar.h>
 #include "peticioneskernel.h"
 #include "instrucciones.h"
 

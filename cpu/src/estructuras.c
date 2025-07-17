@@ -4,6 +4,7 @@ t_config_cpu* cpu_config = NULL;
 t_cache* cache = NULL;
 t_tlb* tlb = NULL;
 t_log* logger = NULL;
+t_temporal* tiempoEjecucion = NULL;
 
 t_paginacion paginacion = {
     .tam_pagina = -1,
@@ -17,7 +18,7 @@ t_sockets sockets = {
     .memoria = -1
 };
 
-t_config_cpu* cargar_configuracion(t_config* config_file) {
+t_config_cpu* config_cargar(t_config* config_file) {
     
     t_config_cpu* config = malloc(sizeof(t_config_cpu));
     if (config == NULL){
@@ -123,4 +124,29 @@ t_log* iniciar_logger_cpu(t_config* config, const char* id_cpu) {
     
     
     return nuevo_logger;
+}
+
+t_pcb *deserializar_pcb(t_buffer *buffer) {
+    t_pcb *pcb = malloc(sizeof(t_pcb));
+
+    buffer_read(buffer, &(pcb->pid), sizeof(uint32_t));
+    buffer_read(buffer, &(pcb->programCounter), sizeof(uint32_t));
+    pcb->tiempo_inicio = temporal_gettime(tiempoEjecucion);
+
+    return pcb;
+}
+
+t_buffer* serializar_pcb(t_pcb *pcb) {
+
+    t_buffer* buffer = buffer_create();
+
+    buffer_add(buffer, &(pcb->pid), sizeof(uint32_t));
+    buffer_add(buffer, &(pcb->programCounter), sizeof(uint32_t));
+
+    int64_t tiempoActual = temporal_gettime(tiempoEjecucion);
+    int64_t tiempoEnEjecucion = tiempoActual - pcb->tiempo_inicio;
+
+    buffer_add(buffer, &tiempoEnEjecucion, sizeof(int64_t));
+
+    return buffer;
 }

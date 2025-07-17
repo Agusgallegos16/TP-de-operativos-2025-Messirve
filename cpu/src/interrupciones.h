@@ -4,12 +4,9 @@
 #include <serializacion/paquete.h>
 #include <serializacion/buffer.h>
 #include <utils/common-utils.h>
-#include <serializacion/serializar.h>
-#include <cicloInstruccion.h>
+#include "cicloInstruccion.h"
 #include <protocols/protocolo.h>
 #include "mmu.h"
-#include <serializacion/buffer.h>
-#include <serializacion/paquete.h>
 #include "estructuras.h"
 
 bool chequear_interrupcion(int socket_interrupt);

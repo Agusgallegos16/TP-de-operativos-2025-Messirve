@@ -70,17 +70,24 @@ typedef struct paginacion{
     uint8_t cant_entradas;
 } t_paginacion;
 
+typedef struct {
+    uint32_t pid;
+    uint32_t programCounter;
+    int64_t tiempo_inicio;
+} t_pcb;
 
-extern t_sockets sockets;
+
 extern t_config_cpu* cpu_config;
 extern t_cache* cache;
 extern t_tlb* tlb;
 extern t_log* logger;
+extern t_temporal* tiempoEjecucion;
 extern t_paginacion paginacion;
+extern t_sockets sockets;
 
 
-t_config_cpu* cargar_configuracion(t_config* config_file);
 
+t_config_cpu* config_cargar(t_config* config_file);
 void config_destruir();
 
 void sockets_inicializar(t_sockets *socks, int dispatch, int interrupt, int memoria);
@@ -88,5 +95,8 @@ void sockets_inicializar(t_sockets *socks, int dispatch, int interrupt, int memo
 void solicitar_informacion_memoria(t_paginacion* paginacion);
 
 t_log* iniciar_logger_cpu(t_config* config, const char* id_cpu);
+
+t_pcb* deserializar_pcb(t_buffer *buffer);
+t_buffer* serializar_pcb(t_pcb *pcb);
 
 #endif

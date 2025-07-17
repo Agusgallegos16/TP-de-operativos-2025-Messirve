@@ -48,6 +48,6 @@ void desalojar_proceso(t_pcb* pcb) {
 void enviar_pcb(t_pcb* pcb){
     
     t_buffer* buffer = serializar_pcb(pcb);
-    paquete_crear_y_enviar(sockets.kernel_interrupt, HEADER_interrupcion_desalojar, buffer->stream);
+    paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_interrupcion_desalojar, buffer->stream);
     buffer_destroy(buffer);
 }

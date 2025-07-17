@@ -19,7 +19,7 @@ int main(int argc, char* argv[]) {
 
     t_config* config_file = config_create("cpu.config");
 
-    cpu_config = cargar_configuracion(config_file);
+    cpu_config = config_cargar(config_file);
     logger = iniciar_logger_cpu(config_file, id_cpu);
 
     cache_inicializar(cpu_config->entradas_cache);
@@ -28,12 +28,12 @@ int main(int argc, char* argv[]) {
 
 // ======= conexion CPU(cliente) - DISPATCH KERNEL(servidor) =========
 
-    int socket_dispatch = conectar_a_kernel(cpu_config->puerto_kernel_dispatch, cpu_config->ip_kernel, logger, id_cpu, "Dispatch");
+    int socket_dispatch = conectar_a_kernel(cpu_config->puerto_kernel_dispatch, cpu_config->ip_kernel, id_cpu, "Dispatch");
 
 
 // ======= conexion CPU(cliente) - INTERRUPT KERNEL(servidor) =========
 
-    int socket_interrupt = conectar_a_kernel(cpu_config->puerto_kernel_interrupt, cpu_config->ip_kernel, logger, id_cpu, "Interrupt");
+    int socket_interrupt = conectar_a_kernel(cpu_config->puerto_kernel_interrupt, cpu_config->ip_kernel, id_cpu, "Interrupt");
 
 
 // ======= conexion CPU(cliente) - MEMORIA(servidor) =========
