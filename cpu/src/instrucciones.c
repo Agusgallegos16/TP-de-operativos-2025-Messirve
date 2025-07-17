@@ -71,21 +71,43 @@ void ejecutar_write(argsWRITE* args, t_log* logger, t_pcb* pcb) {
 
     int nro_pagina = args->direccion / paginacion.tam_pagina;
     int desplazamiento = args->direccion % paginacion.tam_pagina;
-    int marco;
+    int marco = -1;
+    t_entrada_cache* entrada = NULL;
 
-    t_entrada_cache* entrada = cache_obtener_entrada(pcb->pid,nro_pagina);
-    if (entrada == NULL){
+    if(cpu_config->entradas_cache > 0){
+        entrada = cache_obtener_entrada(pcb->pid,nro_pagina);
+    }
+
+    if (entrada == NULL && tlb->entradas > 0){
         marco = tlb_obtener_entrada(pcb->pid,nro_pagina);
-        if (marco == -1){
-            marco = mmu_calcular_direccion(args->direccion, pcb->pid, nro_pagina);
-            tlb_insertar_entrada(pcb->pid, nro_pagina, marco);
+    }
+
+    if (marco == -1){
+        marco = mmu_calcular_direccion(args->direccion, pcb->pid, nro_pagina);
+        if (cpu_config->entradas_tlb > 0){
+            tlb_insertar_entrada(pcb->pid, nro_pagina, marco);    
         }
+    }
+    if(entrada == NULL && cpu_config->entradas_cache > 0){
         cache_traer_contenido(pcb->pid, nro_pagina, marco);
     }
-    int direccion_fisica = marco + desplazamiento;
 
-    // header_instruccion_write
-    cache_write(nro_pagina,desplazamiento,args->valor);
+    int direccion_fisica = marco + desplazamiento;
+    
+    if(cpu_config->entradas_cache > 0){
+        cache_write(nro_pagina,desplazamiento,args->valor);
+    }
+    else {
+        // directamente enviar escritura a memoria
+        char* nuevaPagina = traer_pagina_de_memoria(direccion_fisica);
+        if (nuevaPagina == NULL) {
+            log_error(logger, "Error al traer la página de memoria para escritura");
+            return;
+        }
+        insertar_string_en_posicion(&nuevaPagina, desplazamiento, args->valor);
+        actualizar_memoria(nuevaPagina,direccion_fisica);
+    }
+    
 
     log_info(logger, "PID: %d - Acción: ESCRIBIR - Dirección física: %u - Valor: %s", 
         pcb->pid, direccion_fisica, args->valor);
@@ -100,25 +122,41 @@ void ejecutar_read(argsREAD* args, t_log* logger, t_pcb* pcb){
 // a partir de la dirección lógica que se encuentra en el parámetro Dirección, de un tamaño
 // determinado por el parámetro Tamaño y lo imprime por pantalla y en el Log correspondiente.
 
-//pedir tamaño de pagina, cant de entradas y niveles
-
     int nro_pagina = args->direccion / paginacion.tam_pagina;
     int desplazamiento = args->direccion % paginacion.tam_pagina;
-    int marco;
+    int marco = -1;
+    t_entrada_cache* entrada = NULL;
     
-    t_entrada_cache* entrada = cache_obtener_entrada(pcb->pid,nro_pagina);
-    if (entrada == NULL){
+    if(cpu_config->entradas_cache > 0){
+        entrada = cache_obtener_entrada(pcb->pid,nro_pagina);
+    }
+
+    if (entrada == NULL && tlb->entradas > 0){
         marco = tlb_obtener_entrada(pcb->pid,nro_pagina);
-        if (marco == -1){
-            marco = mmu_calcular_direccion(args->direccion, pcb->pid, nro_pagina);
-            tlb_insertar_entrada(pcb->pid, nro_pagina, marco);
+    }
+
+    if (marco == -1){
+        marco = mmu_calcular_direccion(args->direccion, pcb->pid, nro_pagina);
+        if (cpu_config->entradas_tlb > 0){
+            tlb_insertar_entrada(pcb->pid, nro_pagina, marco);    
         }
+    }
+    if(entrada == NULL && cpu_config->entradas_cache > 0){
         cache_traer_contenido(pcb->pid, nro_pagina, marco);
     }
-    
-    char* cadena = malloc(args->size);
 
-    cache_read(nro_pagina, desplazamiento, args->size, cadena);
+    int direccion_fisica = marco + desplazamiento;
+
+    char* cadena = malloc(args->size);
+    
+    if(cpu_config->entradas_cache > 0){
+        cache_read(nro_pagina, desplazamiento, args->size, cadena);
+    }
+    else{
+        // pedir pagina a memoria
+        char* nuevaPagina = traer_pagina_de_memoria(direccion_fisica);
+        copiar_subcadena_pagina(nuevaPagina, desplazamiento, args->size, cadena, args->size);
+    }
 
     // Imprimir en pantalla
     printf("[READ] PID %d leyó de memoria: %s\n", pcb->pid, cadena);
@@ -206,4 +244,29 @@ char* solicitar_lectura_memoria(uint32_t direccion_fisica, uint32_t size) {
     buffer_destroy(buffer_respuesta);
 
     return datos;
+}
+
+
+
+void copiar_subcadena_pagina(const char* pagina, size_t desplazamiento, size_t tamaño, 
+                            char* buffer_salida, size_t buffer_size) {
+    // Validaciones
+    if (pagina == NULL || buffer_salida == NULL || buffer_size < tamaño + 1) {
+        log_error(logger, "Error en la lectura, parametros de copar_subcadena no validos");
+    }
+
+    if (desplazamiento >= paginacion.tam_pagina) {
+        log_error(logger, "Se quiere leer fuera de los limites de la pagina");
+    }
+
+    // Ajustar tamaño si excede la página
+    if (desplazamiento + tamaño > paginacion.tam_pagina) {
+        tamaño = paginacion.tam_pagina - desplazamiento;
+        log_warning(logger, "El tamaño de bloque a leer excede el tamanio de pagina");
+    }
+
+    // Copiar y asegurar terminador nulo
+    memcpy(buffer_salida, pagina + desplazamiento, tamaño);
+    buffer_salida[tamaño] = '\0';
+
 }
