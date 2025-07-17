@@ -63,9 +63,11 @@ t_tabla* crear_tabla_vacia(){
 }
 
 // devuelve la tabla en la que se encuentra la pagina indicada viajando de tabla en tabla desde la raiz, de no existir las crea. Al crear la tabla necesaria, crea todos los punteros a las demas subtablas pero apuntan a NULL, ademas, crea los punteros a entradas en la ultima tabla
-t_tabla* descubrir_tabla(t_tabla* raiz, uint32_t pagina){
+t_tabla* descubrir_tabla(t_proceso_memoria* proceso, t_tabla* raiz, uint32_t pagina){
 
     t_tabla* actual = raiz;
+    proceso->metricas->accesos_tablas++;
+
     for(int nivel=1; nivel< config_memoria.cantidad_niveles; nivel++){
 
         uint32_t idx = (pagina / potencia(config_memoria.entradas_por_tabla, config_memoria.cantidad_niveles - nivel)) % config_memoria.entradas_por_tabla;
@@ -77,14 +79,10 @@ t_tabla* descubrir_tabla(t_tabla* raiz, uint32_t pagina){
         if(actual->subtablas[idx] == NULL){
 
             actual->subtablas[idx] = crear_tabla_vacia();
-            actual = actual->subtablas[idx];
-            
-
         }
-        else{
-            actual = actual->subtablas[idx];
-        }
-
+        
+        actual = actual->subtablas[idx];
+        proceso->metricas->accesos_tablas++;
     }
 
     if(actual->entradas == NULL){
@@ -106,16 +104,16 @@ static void asignar_frame_a_pagina_tabla(t_tabla* tabla, uint32_t pagina, int fr
 void asignar_frame_a_pagina_pid(uint32_t pid, uint32_t pagina, int frame){
 
     t_proceso_memoria* proceso = obtener_proceso_por_pid(pid);
-    t_tabla* tabla = descubrir_tabla(proceso->tabla_raiz, pagina);
+    t_tabla* tabla = descubrir_tabla(proceso, proceso->tabla_raiz, pagina);
     asignar_frame_a_pagina_tabla(tabla, pagina, frame);
-
 }
 
-
 // destruye (libera memoria) la tabla del nivel indicado y todos sus niveles asociados asi como los datos en los frames asignados a sus paginas
-static void destruir_tabla(t_tabla* tabla, uint32_t nivel){ 
+static void destruir_tabla(t_proceso_memoria* proceso, t_tabla* tabla, uint32_t nivel){ 
 
     if (tabla == NULL) return;
+
+    proceso->metricas->accesos_tablas++;
 
     if (nivel == config_memoria.cantidad_niveles){
         if (tabla->entradas != NULL){
@@ -123,7 +121,7 @@ static void destruir_tabla(t_tabla* tabla, uint32_t nivel){
             for (int i = 0; i<config_memoria.entradas_por_tabla; i++){
 
                 if(tabla->entradas[i].validez == true){     // entradas[i].validez nunca va a ser null porque la inicializo siempre con calloc (0 (false)) 
-
+                    
                     liberar_frame(tabla->entradas[i].frame);   
 
                 }             
@@ -141,7 +139,8 @@ static void destruir_tabla(t_tabla* tabla, uint32_t nivel){
             for (int i=0; i < config_memoria.entradas_por_tabla; i++){
 
                 if (tabla->subtablas[i] != NULL){
-                    destruir_tabla(tabla->subtablas[i], nivel + 1);
+                    proceso->metricas->accesos_tablas++;
+                    destruir_tabla(proceso, tabla->subtablas[i], nivel + 1);
                 }
             
             }
@@ -191,7 +190,7 @@ static t_proceso_memoria* crear_proceso (uint32_t pid, int tamanio){
             exit(EXIT_FAILURE); // exit failure porque se verifica si hay frames suficientes antes de empezar a asignarlos, por lo que hay un error de sincronizacion
         }
         
-        asignar_frame_a_pagina_pid(proceso->pid, i, frame_libre);
+        asignar_frame_a_pagina_pid(pid, i, frame_libre);
     }
     // mutex frames unlock
 
@@ -234,7 +233,7 @@ t_proceso_memoria* obtener_proceso_por_pid(uint32_t pid){
 // devuelve el frame asignado a esa pagina, -1 si no tiene frame asignado
 int obtener_frame_de_pagina(t_proceso_memoria* proceso, uint32_t pagina){
 
-    t_tabla* tabla = descubrir_tabla(proceso->tabla_raiz, pagina);
+    t_tabla* tabla = descubrir_tabla(proceso, proceso->tabla_raiz, pagina);
     if (tabla->entradas[pagina % config_memoria.entradas_por_tabla].validez){
 
         return (int)(tabla->entradas[pagina % config_memoria.entradas_por_tabla].frame);
@@ -247,7 +246,7 @@ int obtener_frame_de_pagina(t_proceso_memoria* proceso, uint32_t pagina){
 // sobrecarga que permite cambiar el valor de validez
 int obtener_frame_de_pagina_y_sacar_validez(t_proceso_memoria* proceso, uint32_t pagina){
 
-    t_tabla* tabla = descubrir_tabla(proceso->tabla_raiz, pagina);
+    t_tabla* tabla = descubrir_tabla(proceso, proceso->tabla_raiz, pagina);
     if (tabla->entradas[pagina % config_memoria.entradas_por_tabla].validez){
         tabla->entradas[pagina % config_memoria.entradas_por_tabla].validez = false;
         return (int)(tabla->entradas[pagina % config_memoria.entradas_por_tabla].frame);
@@ -272,7 +271,7 @@ static void destruir_proceso(uint32_t pid){
 
     if(!proceso) return;
 
-    destruir_tabla(proceso->tabla_raiz, 1);
+    destruir_tabla(proceso, proceso->tabla_raiz, 1);
     uint32_t accesos_tablas = proceso->metricas->accesos_tablas;
     uint32_t instrucciones_solicitadas = proceso->metricas->instrucciones_solicitadas;
     uint32_t bajadas_a_swap = proceso->metricas->bajadas_a_swap;
@@ -303,10 +302,10 @@ void destruir_proceso_mutex(uint32_t pid){
 
 }
 
-void escribir_frame(int frame, void* datos){
+void escribir_frame(uint32_t pid, int frame, void* datos){
 
     uint32_t direccion_fisica = frame * config_memoria.tam_pagina;
-    escribir_memoria(direccion_fisica, datos);
+    escribir_memoria(pid, direccion_fisica, datos);
 }
 
 void liberar_bitmap_frames(){

@@ -56,19 +56,27 @@ void destruir_sincronizacion(void)
     pthread_mutex_destroy(&mutex_swap);
 }
 
-uint8_t* leer_memoria(uint32_t direccion_fisica) { // Falta hacer free a lo que retorna, devuelve uint8_t* osea que se puede recorrer byte por byte por aritmetica de punteros
+uint8_t* leer_memoria(uint32_t pid, uint32_t direccion_fisica){ // Falta hacer free a lo que retorna, devuelve uint8_t* osea que se puede recorrer byte por byte por aritmetica de punteros
     if (direccion_fisica + config_memoria.tam_pagina > config_memoria.tam_memoria) {
         log_error(logger_memoria, "## Acceso fuera de los límites de memoria");
+
         return NULL;
     }
 
     void* buffer = malloc(config_memoria.tam_pagina);      
     memcpy(buffer, memoria_principal + direccion_fisica, config_memoria.tam_pagina);
+
+    t_proceso_memoria* proceso = obtener_proceso_por_pid(pid);
+    proceso->metricas->lecturas++;
+
     return buffer;
 }
 
-void escribir_memoria(uint32_t direccion_fisica, void* datos) {
+void escribir_memoria(uint32_t pid, uint32_t direccion_fisica, void* datos) {
     memcpy(memoria_principal + direccion_fisica, datos, config_memoria.tam_pagina);
+
+    t_proceso_memoria* proceso = obtener_proceso_por_pid(pid);
+    proceso->metricas->escrituras++;
 
     log_info(logger_memoria, "## Se escribieron %d bytes en memoria en la direccion %d", config_memoria.tam_pagina, direccion_fisica);
 }

@@ -22,6 +22,8 @@ typedef struct {
     uint32_t lecturas;
     uint32_t escrituras;
 } t_metricas_memoria;
+//los accesos a tablas se suman en descubrir_tabla (1 por nivel) y destruir_tabla (1 por nivel)
+
 
 typedef struct {
     uint32_t pid;

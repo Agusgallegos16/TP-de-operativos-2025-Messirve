@@ -201,7 +201,7 @@ static int suspender_proceso(uint32_t pid){
         bajar_pagina_a_swap(proceso, pagina);
     }
 
-    
+    proceso->metricas->bajadas_a_swap++;
 
     log_info(logger_memoria, "## PID: %d - Proceso suspendido", proceso->pid);
 
@@ -310,7 +310,7 @@ static void subir_desde_swap(uint32_t pid, uint32_t pagina){
     }
     // mutex bitmap_swap + paginas_en_swap unlock
 
-    escribir_frame(frame, buffer);
+    escribir_frame(pid, frame, buffer);
     asignar_frame_a_pagina_pid(pid, pagina, frame);
 
     free(buffer);
@@ -330,6 +330,10 @@ static int subir_proceso_desde_swap(uint32_t pid){
         
         subir_desde_swap(pid, i);
     }    
+
+
+    proceso->metricas->subidas_a_memoria++;
+
 
     log_info(logger_memoria, "## PID: %d - Proceso restaurado desde SWAP", proceso->pid);
 
