@@ -7,12 +7,11 @@ void handle_shutdown_signal(int signum){
 }
 
 int main(int argc, char* argv[]){
-
+    
     //inicializaciones
-
-    config_kernel = cargar_configuracion("kernel.config");
-
-    logger = iniciar_logger_kernel(config_kernel, "kernel.log", "kernel");
+    if (!inicializar_modulos_principales(argc, argv)){
+        return EXIT_FAILURE;
+    }
 
     signal(SIGINT, handle_shutdown_signal);
 

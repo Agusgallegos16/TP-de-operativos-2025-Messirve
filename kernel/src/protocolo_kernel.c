@@ -215,12 +215,12 @@ void gestionar_proceso_inicial(int argc, char* argv[], t_planificadores* planifi
     // Validar que se pasaron los argumentos necesarios
     if (argc < 3) {
         // Usamos el logger si ya está inicializado, sino printf.
-        log_error(logger, "Error: Faltan argumentos. Uso: [archivo_pseudocodigo] [tamanio_proceso]");
+        log_error(logger, "Error: Faltan argumentos. Uso: [RUTA_CONFIG][archivo_pseudocodigo] [tamanio_proceso]");
         exit(EXIT_FAILURE);
     }
     // Leer los argumentos de la línea de comandos
-    char* path_pseudocodigo = argv[1];
-    int tamanio_proceso = atoi(argv[2]);
+    char* path_pseudocodigo = argv[2];
+    int tamanio_proceso = atoi(argv[3]);
 
     //  Crear el PCB inicial solo si el tamaño es mayor a 0, como indican las pruebas
     if (tamanio_proceso > 0) {
