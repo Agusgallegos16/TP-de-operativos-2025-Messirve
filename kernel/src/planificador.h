@@ -21,7 +21,7 @@ void verificar_desalojo(t_planificadores* planificador);
 //planificador de medio plazo
 void* hilo_planificador_mediano_plazo(void* arg);
 void verificar_procesos_blocked(t_io_manager* io_manager, t_planificadores* planificador);
-void suspender_proceso(t_planificadores* planificador, t_pcb* pcb, t_dispositivo_io* disp);
+void suspender_proceso(t_planificadores *planificador, t_pcb *pcb, t_io_manager* io_manager);
 void cargar_procesos_susp_ready(t_planificadores* planificador);
 
 //planificador de largo plazo

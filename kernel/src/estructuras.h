@@ -82,6 +82,7 @@ typedef struct{
 
 typedef struct{
     t_list* dispositivos;
+    t_dictionary* colas_de_espera;
     pthread_mutex_t mutex;
     t_planificadores* planificador;
 }t_io_manager;
@@ -90,7 +91,6 @@ typedef struct{
     int socket;
     bool disponible;
     uint32_t pid_proceso_actual;
-    t_list* cola_bloqueados;
     pthread_mutex_t mutex;
     t_io_manager* io_manager;
 } t_dispositivo_io;

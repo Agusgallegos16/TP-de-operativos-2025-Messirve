@@ -85,19 +85,19 @@ t_pcb* buscar_pcb_global(t_planificadores* planificador, t_io_manager* io_manage
     pthread_mutex_unlock(&planificador->mutex_ready);
     if (pcb_encontrado) return pcb_encontrado;
 
-    // Buscar en colas de BLOCKED de todos los dispositivos de IO
+    // Buscar en colas de BLOCKED 
     pthread_mutex_lock(&io_manager->mutex);
-    for (int i = 0; i < list_size(io_manager->dispositivos); i++) {
-        t_dispositivo_io* disp = list_get(io_manager->dispositivos, i);
-        pthread_mutex_lock(&disp->mutex);
-        pcb_encontrado = buscar_pcb_en_lista(disp->cola_bloqueados, pid);
-        pthread_mutex_unlock(&disp->mutex);
+    t_list* todas_las_colas_io = dictionary_elements(io_manager->colas_de_espera);
+    for (int i = 0; i < list_size(todas_las_colas_io); i++) {
+        t_queue* cola_actual = list_get(todas_las_colas_io, i);
+        pcb_encontrado = buscar_pcb_en_cola(cola_actual, pid);
         if (pcb_encontrado) {
-            pthread_mutex_unlock(&io_manager->mutex);
-            return pcb_encontrado;
+            break; // Si lo encontramos, salimos del bucle
         }
     }
+    list_destroy(todas_las_colas_io);
     pthread_mutex_unlock(&io_manager->mutex);
+    if (pcb_encontrado) return pcb_encontrado;
     
     // Buscar en colas de SUSPENDED
     pthread_mutex_lock(&planificador->mutex_susp);
@@ -171,4 +171,11 @@ void actualizar_metricas_pcb(t_pcb* pcb, t_estado nuevo_estado){
     pcb->estado = nuevo_estado;
     pcb->tiempo_inicio_estado = ahora;
     pthread_mutex_unlock(&pcb->mutex_pcb);
+}
+
+void remover_pcb_de_cola(t_queue* cola, t_pcb* pcb_a_remover) {
+    bool _es_el_pcb(void* elemento) {
+        return (t_pcb*)elemento == pcb_a_remover;
+    }
+    list_remove_by_condition(cola->elements, _es_el_pcb);
 }

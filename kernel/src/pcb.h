@@ -14,6 +14,8 @@ t_pcb* buscar_pcb_en_cola(t_queue* cola, int pid);
 
 t_pcb* buscar_pcb_global(t_planificadores* planificador, t_io_manager* io_manager, int pid);
 
+void remover_pcb_de_cola(t_queue* cola, t_pcb* pcb_a_remover);
+
 /**
  * @brief Convierte un t_estado a string.
  */

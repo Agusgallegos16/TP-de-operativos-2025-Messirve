@@ -238,32 +238,45 @@ void verificar_procesos_blocked(t_io_manager *io_manager, t_planificadores *plan
     // verificar procesos blocked para suspender
     pthread_mutex_lock(&io_manager->mutex);
     t_temporal* ahora = temporal_create();
-    for (int i = 0; i < list_size(io_manager->dispositivos); i++){
-        t_dispositivo_io *disp = list_get(io_manager->dispositivos, i);
-        pthread_mutex_lock(&disp->mutex);
+    t_list* lista_de_colas = dictionary_elements(io_manager->colas_de_espera);
 
-        for (int j = 0; j < list_size(disp->cola_bloqueados); j++){
-            t_pcb *pcb = list_get(disp->cola_bloqueados, j);
+    for (int i = 0; i < list_size(lista_de_colas); i++){
+        t_queue* cola_actual = list_get(lista_de_colas, i);
+        
+        // Usamos una lista temporal para no modificar la cola mientras la recorremos
+        t_list* pcb_en_cola = list_create();
+        list_add_all(pcb_en_cola, cola_actual->elements);
+
+        for (int j = 0; j < list_size(pcb_en_cola); j++){
+            t_pcb *pcb = list_get(pcb_en_cola, j);
             uint64_t tiempo_blocked = temporal_gettime(ahora) - pcb->tiempo_inicio_estado;
 
             if (tiempo_blocked > config_kernel->tiempo_suspension){
-                suspender_proceso(planificador, pcb, disp);
+                suspender_proceso(planificador, pcb, io_manager);
                 j--;
             }
         }
-        pthread_mutex_unlock(&disp->mutex);
+        list_destroy(pcb_en_cola);
     }
+    list_destroy(lista_de_colas);
     temporal_destroy(ahora);
     pthread_mutex_unlock(&io_manager->mutex);
 }
 
-void suspender_proceso(t_planificadores *planificador, t_pcb *pcb, t_dispositivo_io *disp){
+void suspender_proceso(t_planificadores *planificador, t_pcb *pcb, t_io_manager* io_manager){
     actualizar_metricas_pcb(pcb, SUSP_BLOCKED);
+    if (pcb->dispositivo_io != NULL) {
+       t_queue* cola_del_dispositivo = dictionary_get(io_manager->colas_de_espera, pcb->dispositivo_io);
+       if (cola_del_dispositivo){
+           // Necesitamos una función para remover un elemento específico de una cola
+           remover_pcb_de_cola(cola_del_dispositivo, pcb);
+       }
+    }
     // mover a cola susp
     pthread_mutex_lock(&planificador->mutex_susp);
     queue_push(planificador->cola_susp_blocked, pcb);
     pthread_mutex_unlock(&planificador->mutex_susp);
-    list_remove_element(disp->cola_bloqueados, pcb);
+    
     // Swap out
     log_info(logger, "## PID: (%d) - Iniciando suspensión. Enviando SWAP_OUT a Memoria.", pcb->pid);
     
@@ -458,6 +471,7 @@ void *esperar_enter_largo_plazo(void *arg){
 t_io_manager* iniciar_io_manager(t_planificadores* planificador){
     t_io_manager* io_manager = malloc(sizeof(t_io_manager));
     io_manager->dispositivos = list_create();
+    io_manager->colas_de_espera = dictionary_create();
     pthread_mutex_init(&io_manager->mutex, NULL);
     io_manager->planificador = planificador;
     return io_manager;

@@ -27,26 +27,23 @@ char* generar_path_log(const char* path_config) {
 
 bool inicializar_modulos_principales(int argc, char* argv[]) {
     if (argc < 2) {
-        // No podemos usar el logger aún, así que usamos printf.
         printf("Error: Faltan argumentos. Uso: %s [RUTA_CONFIG] [...\n", argv[0]);
         return false;
     }
-
     char* path_config = argv[1];
     config_kernel = cargar_configuracion(path_config);
     if (config_kernel == NULL) {
         printf("Error al cargar la configuración desde %s\n", path_config);
         return false;
     }
-
     char* path_log = generar_path_log(path_config);
+    remove(path_log);
     logger = iniciar_logger_kernel(config_kernel, path_log, "kernel");
     if (logger == NULL) {
         printf("Error al iniciar el logger en %s\n", path_log);
         free(path_log);
         return false;
     }
-    
     
     free(path_log);
     return true;
