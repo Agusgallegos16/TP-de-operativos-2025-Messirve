@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <libgen.h>  // Para basename()
 
 
 typedef struct {
@@ -94,7 +95,7 @@ void sockets_inicializar(t_sockets *socks, int dispatch, int interrupt, int memo
 
 void solicitar_informacion_memoria(t_paginacion* paginacion);
 
-char* generar_path_log(const char* path_config, const char* id_cpu);
+char* generar_path_log(const char* path_config);
 
 t_log* iniciar_logger_cpu(t_config* config, const char* id_cpu);
 

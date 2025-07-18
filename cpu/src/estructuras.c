@@ -97,11 +97,27 @@ void solicitar_informacion_memoria(t_paginacion* paginacion){
 
 }
 
-char* generar_path_log(const char* path_config, const char* id_cpu) {
-    char path_log[256];
-    // Crea un nombre como "CPU-cpu-1.log" para que cada instancia tenga su log
-    snprintf(path_log, sizeof(path_log), "CPU-%s.log", id_cpu);
-    return strdup(path_log);
+char* generar_path_log(const char* path_config) {
+    // Copiamos el path para no modificar el original
+    char* config_path_copy = strdup(path_config);
+
+    // Obtenemos solo el nombre del archivo (ej: "kernel_fifo.config")
+    char* base_name = basename(config_path_copy);
+
+    // Buscamos la extensión para quitarla
+    char* dot = strrchr(base_name, '.');
+    if (dot != NULL) {
+        *dot = '\0'; // Cortamos el string en el punto
+    }
+
+    // Creamos el nuevo path para el log
+    // Asumimos que los logs se guardan en el directorio actual.
+    char* path_log = malloc(strlen(base_name) + 5); // +5 por ".log" y '\0'
+    sprintf(path_log, "%s.log", base_name);
+
+    free(config_path_copy); // Liberamos la copia que creamos
+
+    return path_log; // Devolvemos el nuevo path, que deberá ser liberado después
 }
 
 bool inicializar_configuracion_logger(int argc, char* argv[]){
@@ -124,10 +140,17 @@ bool inicializar_configuracion_logger(int argc, char* argv[]){
     cpu_config = config_cargar(config_file);
 
     // Generamos y borramos el log anterior
-    char* path_log = generar_path_log(path_config, id_cpu);
+    char* path_log = generar_path_log(path_config);
     remove(path_log);
     
-    logger = iniciar_logger_cpu(config_file, id_cpu);
+    char identificador[32];  // Asegúrate de que tenga suficiente espacio
+
+    sprintf(identificador, "CPU-%s", id_cpu);    
+    char* nivel = config_get_string_value(config_file, "LOG_LEVEL");
+    t_log_level log_level = log_level_from_string(nivel);
+
+
+    logger = log_create(path_log, identificador, true, log_level);
     
     free(path_log);
     config_destroy(config_file);
@@ -146,9 +169,7 @@ t_log* iniciar_logger_cpu(t_config* config, const char* id_cpu) {
     char nomModulo[100];
     
     // Podemos hacer esto??
-    snprintf(nomArchivo, sizeof(nomArchivo), "CPU-%s.log", id_cpu);
-    snprintf(nomModulo, sizeof(nomModulo), "CPU-%s", id_cpu);
-
+    snprintf(nomArchivo, sizeof(nomArchivo), "%s.log", id_cpu);
     
     char* nivel = config_get_string_value(config, "LOG_LEVEL");
     t_log_level log_level = log_level_from_string(nivel);

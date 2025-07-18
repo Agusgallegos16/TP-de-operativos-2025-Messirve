@@ -152,7 +152,6 @@ t_entrada_cache* cache_eliminar_victima_clock() {
         }
     }
 
-    // SEGUIR!!!
     if (fue_modificada(victima)){
         actualizar_memoria(victima->contenido, victima->direccion_fisica);
     }

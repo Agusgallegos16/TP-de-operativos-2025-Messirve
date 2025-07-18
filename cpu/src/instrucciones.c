@@ -168,7 +168,7 @@ void ejecutar_read(argsREAD* args, t_log* logger, t_pcb* pcb){
 void ejecutar_goto(argsGOTO* args, t_pcb* pcb){
 
 // (Valor): Actualiza el PC o Program Counter del proceso al valor pasado por parámetro.
-    pcb->pid= args->direccion;
+    pcb->programCounter= args->direccion;
 
 }
 
@@ -176,6 +176,8 @@ void ejecutar_goto(argsGOTO* args, t_pcb* pcb){
 void ejecutar_io(argsIO* args, t_pcb* pcb){
 
 // (Dispositivo, Tiempo)
+    pcb->programCounter++;
+
     t_buffer* buffer = buffer_create();
     buffer_add(buffer, &pcb->pid, sizeof(uint32_t));
     buffer_add(buffer,&pcb->programCounter,sizeof(uint32_t));
@@ -183,12 +185,14 @@ void ejecutar_io(argsIO* args, t_pcb* pcb){
     buffer_add(buffer,&args->tiempo,sizeof(uint32_t));
     paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_IO, buffer);
     
+
 }
 
 
 void ejecutar_init_proc(argsINIT_PROC* args, t_pcb* pcb){
 
 // (Archivo de instrucciones, Tamaño)
+    pcb->programCounter++;
 
     t_buffer* buffer = buffer_create();
     buffer_add(buffer, &pcb->pid, sizeof(uint32_t));
@@ -201,6 +205,8 @@ void ejecutar_init_proc(argsINIT_PROC* args, t_pcb* pcb){
 
 void ejecutar_dump_memory(t_pcb* pcb){
 
+    pcb->programCounter++;
+
     t_buffer* buffer = serializar_pcb(pcb);
     paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_DUMP_MEMORY, buffer->stream);
 
@@ -208,6 +214,8 @@ void ejecutar_dump_memory(t_pcb* pcb){
 
 
 void ejecutar_exit(t_pcb* pcb){
+
+    pcb->programCounter++;
 
     t_buffer* buffer = serializar_pcb(pcb);
     paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_EXIT, buffer->stream);
