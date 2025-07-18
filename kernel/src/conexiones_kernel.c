@@ -185,7 +185,7 @@ void servidor_dispatch(void* arg){
     t_io_manager* io_manager = argumentos->io_manager;
     int socket_servidor = iniciar_servidor(config_kernel->puerto_escucha_dispatch);
     log_info(logger, "Kernel esperando conexiones de CPU en puerto DISPATCH..."); 
-    while(1) {
+    while(1){
         int socket_dispatch = esperar_atender_cliente(socket_servidor, logger, "CPU");
         if (socket_dispatch != -1){
             t_args_conexion_cpu* args = malloc(sizeof(t_args_conexion_cpu));

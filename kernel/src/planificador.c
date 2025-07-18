@@ -287,7 +287,7 @@ void suspender_proceso(t_planificadores *planificador, t_pcb *pcb, t_io_manager*
 
     buffer_destroy(buffer_peticion);
 
-    if (buffer_respuesta != NULL && header_respuesta == HEADER_manejo_exitoso) {
+    if (buffer_respuesta != NULL && header_respuesta == HEADER_swap_out_exitoso) {
         log_info(logger, "## PID: (%d) - Memoria confirmó SWAP_OUT. Proceso suspendido.", pcb->pid);
         buffer_destroy(buffer_respuesta);
     } else {
@@ -315,7 +315,7 @@ void cargar_procesos_susp_ready(t_planificadores *planificador){
         
             buffer_destroy(buffer_peticion_swap);
 
-        if (buffer_respuesta_swap != NULL && header_respuesta_swap == HEADER_manejo_exitoso){
+        if (buffer_respuesta_swap != NULL && header_respuesta_swap == HEADER_swap_in_exitoso){
             log_info(logger, "## PID: (%d) - Memoria confirmó SWAP_IN.", pcb->pid);
             
             // Si ambos pasos fueron exitosos, lo movemos a READY.
