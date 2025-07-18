@@ -20,6 +20,7 @@ void tlb_destruir() {
     free(tlb);
 }
 
+
 // ---- Operaciones ----
 
 int tlb_obtener_entrada(int pid, int nro_pagina) {

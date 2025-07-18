@@ -39,6 +39,8 @@ int conectar_a_kernel(const char* puerto, const char* ip, char* id_cpu, const ch
 
     if(respuesta != HANDSHAKE_OK_CONTINUE){
         log_info(logger, "Handshake fallido con Kernel %s", servidor);
+        close(socket_cliente);
+
         return -1;
     }
 

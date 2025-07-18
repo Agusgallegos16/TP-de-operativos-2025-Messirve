@@ -15,18 +15,24 @@ void cache_inicializar(int capacidad) {
 }
 
 void cache_destruir() {
-    if (cache == NULL);
+    if (cache == NULL){
+        return;
+    }
     list_destroy_and_destroy_elements(cache->entradas, (void(*)(void*))entrada_cache_destruir);
+    list_iterator_destroy(cache->iterador_auxiliar);
     free(cache);
 }
 
 void entrada_cache_destruir(t_entrada_cache* entrada) {
-    if (entrada == NULL);
+    if (entrada == NULL){
+        return;
+    }
 
     // Liberar el contenido de la página si existe
     if (entrada->contenido != NULL) {
         free(entrada->contenido);
     }
+    
     free(entrada);
 }
 
