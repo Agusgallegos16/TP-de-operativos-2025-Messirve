@@ -9,8 +9,7 @@ void atender_peticiones_kernel(){
 
     while(interrupcion){
             
-        // FASE Fetch: recibo PID y PC de la intruccion
-        t_pcb* pcb = recibir_instruccion_kernel ();
+        t_pcb* pcb = recibir_instruccion_kernel();
 
         if(pcb != NULL){
             log_info(logger,"PID: <%u> - FETCH - Program Counter: <%u>", pcb->pid, pcb->programCounter);
@@ -20,6 +19,13 @@ void atender_peticiones_kernel(){
         bool terminarEjecucion = false;
         while (!terminarEjecucion) {
 
+            // FASE Fetch: recibo instruccion de memoria
+            // FASE Decode: pido a memoria la instruccion que corresponde al pcb
+            header = buscar_proxima_instruccion(pcb);
+
+            // FASE Execute: instrucciones y syscalls, incremento el PC
+            terminarEjecucion = ejecutar_siguiente_instruccion(header,pcb);
+
             // FASE Check Interrupt: verifico si kernel envio interrupcion
             if (chequear_interrupcion()) {
 
@@ -28,11 +34,6 @@ void atender_peticiones_kernel(){
                 terminarEjecucion = true;
             }
 
-            // FASE Decode: pido a memoria la instruccion que corresponde al pcb
-            header = buscar_proxima_instruccion(pcb);
-
-            // FASE Execute: instrucciones y syscalls, incremento el PC
-            terminarEjecucion = ejecutar_siguiente_instruccion(header, pcb);
         }
 
     }

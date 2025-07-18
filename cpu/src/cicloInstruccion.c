@@ -17,7 +17,9 @@ t_pcb* recibir_instruccion_kernel(){
 uint8_t buscar_proxima_instruccion(t_pcb* pcb){
 
     // Envio PCB a Memoria
-    t_buffer *buffer_serializado = serializar_pcb(pcb);
+    t_buffer* buffer_serializado = buffer_create();
+    buffer_add(buffer_serializado,&pcb->pid, sizeof(uint32_t));
+    buffer_add(buffer_serializado,&pcb->programCounter, sizeof(uint32_t));
     paquete_crear_y_enviar(sockets.memoria, HEADER_pcb_a_ejecutar, buffer_serializado);
     buffer_destroy(buffer_serializado);
 
