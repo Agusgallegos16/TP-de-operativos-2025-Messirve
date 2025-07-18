@@ -300,7 +300,6 @@ void atender_clientes_memoria(int socket_servidor){
             if (recv(socket_cliente, &handshake_recibido, sizeof(t_handshake), MSG_WAITALL) <= 0) {
                 log_error(logger_memoria, "## Error en handshake o cliente desconectado prematuramente");
                 close(socket_cliente);
-                return;
             }
 
 
@@ -336,8 +335,7 @@ void atender_clientes_memoria(int socket_servidor){
 
             }
 
-            close(socket_cliente); 
-            return;            
+            close(socket_cliente);           
         }
     }
 }
