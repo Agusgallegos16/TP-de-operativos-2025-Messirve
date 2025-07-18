@@ -319,8 +319,6 @@ void atender_clientes_memoria(int socket_servidor){
 
                 pthread_create(&hilo, NULL, (void*) atender_kernel_memoria, (void*) socket_cliente_ptr);
                 pthread_detach(hilo);
-
-                return;
                 
             }
 
@@ -336,7 +334,6 @@ void atender_clientes_memoria(int socket_servidor){
                 pthread_create(&hilo, NULL, (void*) atender_cpu_memoria, (void*) socket_cliente_ptr);
                 pthread_detach(hilo);
 
-                return;
             }
 
             close(socket_cliente); 

@@ -26,7 +26,7 @@ char* generar_path_log(const char* path_config) {
 }
 
 bool inicializar_modulos_principales(int argc, char* argv[]) {
-    if (argc < 2) {
+    if (argc < 3) {
         printf("Error: Faltan argumentos. Uso: %s [RUTA_CONFIG] [...\n", argv[0]);
         return false;
     }

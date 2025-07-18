@@ -17,6 +17,7 @@ void atender_conexion_io(void* args);
 
 void servidor_dispatch(void* arg);
 void servidor_interrupt(void* arg);
+
 void* atender_conexion_dispatch(void* args);
 void atender_conexion_interrupt(void* args);
 

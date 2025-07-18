@@ -131,13 +131,13 @@ void* atender_conexion_dispatch(void* args){
                 manejar_dump_memory(planificador, io_manager, pcb);
                 break;
             }
-            case HEADER_interrupcion_desalojar: {//decirle a mica que cambie esta a dispatch 
+            case HEADER_interrupcion_desalojar: {
                 uint32_t pid;
                 uint32_t pc;
                 uint32_t tiempo_ejecutado;
                 buffer_read(buffer, &pid, sizeof(uint32_t));
                 buffer_read(buffer, &pc, sizeof(uint32_t));
-                buffer_read(buffer, &tiempo_ejecutado, sizeof(uint32_t)); // decirle a mica que me lo pase
+                buffer_read(buffer, &tiempo_ejecutado, sizeof(uint32_t)); 
                 t_pcb* pcb = buscar_pcb_global(planificador, io_manager,  pid);
                 pcb->programCounter = pc;
                 actualizar_burst_estimado(pcb, tiempo_ejecutado, true);
