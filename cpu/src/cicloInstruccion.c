@@ -5,13 +5,15 @@ t_pcb* recibir_instruccion_kernel(){
     t_buffer* buffer = buffer_create();
     uint8_t header;
     stream_recv_header(sockets.kernel_dispatch, &header);
-    stream_recv_buffer (sockets.kernel_dispatch, buffer);
+    stream_recv_buffer(sockets.kernel_dispatch, buffer);
     
     if(header == HEADER_pcb){
         log_debug(logger,"Llego el PCB para ejecutar");
     }else{
         log_error(logger, "No llego el PCB para ejecutar");
+        return NULL;
     }
+
     t_pcb* pcb = deserializar_pcb(buffer);
 
     buffer_destroy(buffer);
@@ -172,6 +174,7 @@ bool ejecutar_siguiente_instruccion(uint8_t header, t_pcb* pcb){
     
 
         default:
+
             log_error(logger, "Llego una instruccion desconocida");
             
             return true;

@@ -17,6 +17,8 @@ int conectar_a_kernel(const char* puerto, const char* ip, char* id_cpu, const ch
     if(connect(socket_cliente, server_info->ai_addr, server_info->ai_addrlen ) != 0 )
     {
         log_error(logger, "No se pudo conectar a Kernel %s", servidor);
+        freeaddrinfo(server_info);
+
         return -1;
     }
 

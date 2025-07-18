@@ -28,9 +28,12 @@ void atender_peticiones_kernel(){
             // FASE Execute: instrucciones y syscalls, incremento el PC
             terminarEjecucion = ejecutar_siguiente_instruccion(header,pcb);
 
+            log_debug(logger, "Chequeando interrupciones...");
+
             // FASE Check Interrupt: verifico si kernel envio interrupcion
             if (chequear_interrupcion()) {
 
+                log_debug(logger, "Llego una interrupcion, desalojando proceso...");
                 // limpiar TLB y caché, devolver PCB a Kernel
                 desalojar_proceso(pcb);
                 terminarEjecucion = true;

@@ -197,6 +197,7 @@ t_log* iniciar_logger_cpu(t_config* config, const char* id_cpu) {
 }
 
 t_pcb *deserializar_pcb(t_buffer *buffer) {
+    
     t_pcb *pcb = malloc(sizeof(t_pcb));
 
     buffer_read(buffer, &(pcb->pid), sizeof(uint32_t));
