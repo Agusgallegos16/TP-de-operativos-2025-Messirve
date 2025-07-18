@@ -76,7 +76,7 @@ void* atender_cpu_memoria(void* socket_cliente_ptr){
     while(1){
 
         uint8_t header = 0;
-        t_buffer* buffer;
+        t_buffer* buffer = NULL;
         int paquete = paquete_recibir(socket_cliente, &header, &buffer);
         if (paquete == 0) {
             log_info(logger_memoria, "el cliente se desconecto");
@@ -95,6 +95,7 @@ void* atender_cpu_memoria(void* socket_cliente_ptr){
             t_buffer* buffer_respuesta = buffer_create();
             buffer_add(buffer_respuesta, &frame, sizeof(int));
             paquete_crear_y_enviar(socket_cliente, HEADER_OK, buffer_respuesta);
+            buffer_destroy(buffer_respuesta);
         }
         else if (header == HEADER_pcb_a_ejecutar){
             
@@ -131,6 +132,7 @@ void* atender_cpu_memoria(void* socket_cliente_ptr){
             buffer_add(buffer_respuesta, bytes_leidos, cantidad_de_bytes);
             paquete_crear_y_enviar(socket_cliente, HEADER_OK, buffer_respuesta);
             free(bytes_leidos);
+            buffer_destroy(buffer_respuesta);
         }
         else if (header == HEADER_solicitud_memoria_escritura){
 
@@ -164,6 +166,7 @@ void* atender_cpu_memoria(void* socket_cliente_ptr){
             buffer_add(buffer_respuesta, bytes_leidos, config_memoria.tam_pagina);
             paquete_crear_y_enviar(socket_cliente, HEADER_OK, buffer_respuesta);
             free(bytes_leidos);
+            buffer_destroy(buffer_respuesta);
         }
         else if (header == HEADER_actualizar_pagina_completa){
 
@@ -186,9 +189,9 @@ void* atender_cpu_memoria(void* socket_cliente_ptr){
         }
 
         buffer_destroy(buffer);
-
     }
 
+    close(socket_cliente);
     return NULL;
 }
 
@@ -199,7 +202,7 @@ void* atender_kernel_memoria(void* socket_cliente_ptr){
     free(socket_cliente_ptr);
 
     uint8_t header = 0;
-    t_buffer* buffer;
+    t_buffer* buffer = NULL;
     int paquete = paquete_recibir(socket_cliente, &header, &buffer);
     if (paquete == 0) {
         log_debug(logger_memoria, "Kernel se desconectó antes");
@@ -280,6 +283,7 @@ void* atender_kernel_memoria(void* socket_cliente_ptr){
     }
 
     buffer_destroy(buffer);
+    close(socket_cliente);
     return NULL;
 }
 
@@ -333,9 +337,7 @@ void atender_clientes_memoria(int socket_servidor){
                 pthread_create(&hilo, NULL, (void*) atender_cpu_memoria, (void*) socket_cliente_ptr);
                 pthread_detach(hilo);
 
-            }
-
-            close(socket_cliente);           
+            }           
         }
     }
 }
