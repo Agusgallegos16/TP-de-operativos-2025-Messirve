@@ -36,7 +36,6 @@ int esperar_atender_cliente(int socket_servidor, t_log* logger, const char* nomb
     
     if(socket_cliente!=-1)
     {
-        log_info(logger, "Conectada con %s", nombreModulo); //Buscar la forma de poner a quien se esta conectando. 
 
         //recibir y validar handshake
         t_handshake handshake_recibido;
@@ -50,7 +49,6 @@ int esperar_atender_cliente(int socket_servidor, t_log* logger, const char* nomb
             (handshake_recibido == HANDSHAKE_interrupt && strcmp(nombreModulo, "Interrupt") == 0) ||
             (handshake_recibido == HANDSHAKE_io && strcmp(nombreModulo, "IO") == 0)
         ) {
-            log_info(logger, "Handshake recibido de %s", nombreModulo);
             t_handshake respuesta = HANDSHAKE_OK_CONTINUE;
             send(socket_cliente, &respuesta, sizeof(t_handshake), 0);
 
@@ -61,7 +59,6 @@ int esperar_atender_cliente(int socket_servidor, t_log* logger, const char* nomb
             //close(socket_cliente); // Cerrás el socket cuando terminás
             return socket_cliente;
         }   else {
-            log_error(logger, "Handshake invalido de %s", nombreModulo);
             close(socket_cliente);  //cerramos la conexion si el handshake es invalido
 
             return -1;
