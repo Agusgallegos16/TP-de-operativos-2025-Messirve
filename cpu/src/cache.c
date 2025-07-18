@@ -195,7 +195,7 @@ void actualizar_memoria (char* contenido, int direccion_fisica) {
     buffer_add_string(buffer_serializado, contenido);
     buffer_add(buffer_serializado, &direccion_fisica, sizeof(int));
 
-    paquete_crear_y_enviar(sockets.memoria, HEADER_escritura_finalizada, buffer_serializado);
+    paquete_crear_y_enviar(sockets.memoria, HEADER_actualizar_pagina_completa, buffer_serializado);
     buffer_destroy(buffer_serializado);
 }
 
@@ -204,7 +204,7 @@ char* traer_pagina_de_memoria (int direccion_fisica){
     // mandar por socket la direccion y recibir el contenido (pagina)
     t_buffer *buffer_serializado = buffer_create();
     buffer_add(buffer_serializado, &direccion_fisica, sizeof(int));
-    paquete_crear_y_enviar(sockets.memoria, HEADER_solicitar_pagina, buffer_serializado);
+    paquete_crear_y_enviar(sockets.memoria, HEADER_solicitud_pagina, buffer_serializado);
     buffer_destroy(buffer_serializado);
 
     t_buffer* buffer = buffer_create();
@@ -237,23 +237,43 @@ void cache_desalojar_proceso (int pid){
 
 }
 
+char* cache_read(int nro_pagina, int desplazamiento, int size) {
 
-void cache_read (int nro_pagina, int desplazamiento, int size, char* cadena){
-    
+    if (size <= 0) {
+        log_error(logger, "Error en cache_read, tamanio < 0");
+        return NULL;
+    }
+
     cache_actualizar_uso(nro_pagina);
-    
+
     t_list_iterator* iterator = list_iterator_create(cache->entradas);
+    char* datos_leidos = NULL;
 
-    while(list_iterator_has_next(iterator)) {
+    while (list_iterator_has_next(iterator)) {
         t_entrada_cache* entrada = list_iterator_next(iterator);
+        if (nro_pagina == entrada->nro_pagina) {
+            
+            if (desplazamiento + size > entrada->tam_pagina) {
+                log_error(logger, "Error en cache_read, excede el tamanio de pagina");
+                break;
+            }
 
-        if (nro_pagina == entrada->nro_pagina){    
-            cadena = entrada->contenido + desplazamiento;
+            // Reservar memoria para la copia
+            datos_leidos = malloc(size + 1);  // +1 para '\0'
+            if (datos_leidos == NULL) {
+                log_error(logger, "Error en cache_read, fallo en malloc");
+                break;
+            }
 
+            // Copiar los datos
+            memcpy(datos_leidos, entrada->contenido + desplazamiento, size);
+            datos_leidos[size] = '\0';
+            break;
         }
     }
-    list_iterator_destroy(iterator);
 
+    list_iterator_destroy(iterator);
+    return datos_leidos;  // NULL si no se encontró la página o hubo error
 }
 
 

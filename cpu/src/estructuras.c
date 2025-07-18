@@ -145,6 +145,7 @@ t_log* iniciar_logger_cpu(t_config* config, const char* id_cpu) {
     char nomArchivo[256];
     char nomModulo[100];
     
+    // Podemos hacer esto??
     snprintf(nomArchivo, sizeof(nomArchivo), "CPU-%s.log", id_cpu);
     snprintf(nomModulo, sizeof(nomModulo), "CPU-%s", id_cpu);
 

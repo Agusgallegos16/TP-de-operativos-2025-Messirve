@@ -7,6 +7,6 @@
 #include <utils/common-utils.h>
 #include "interrupciones.h"
 
-void atender_peticiones_kernel(int socket_kernel, int socket_interrupt, int socket_memoria);
+void atender_peticiones_kernel();
 
 #endif

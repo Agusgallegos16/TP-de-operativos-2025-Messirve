@@ -38,7 +38,7 @@ char* traer_pagina_de_memoria(int direccion_fisica);
 void cache_desalojar_proceso(int pid);
 
 // ----- Operaciones de Lectura/Escritura -----
-void cache_read(int nro_pagina, int desplazamiento, int size, char* cadena);
+char* cache_read(int nro_pagina, int desplazamiento, int size);
 void cache_write(int nro_pagina, int desplazamiento, char* datos);
 void cache_agregar_entrada(int nro_pagina, char* datos, int pid, int dirFisica);
 

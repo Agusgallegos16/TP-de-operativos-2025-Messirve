@@ -9,11 +9,11 @@
 #include "instrucciones.h"
 
 
-t_pcb* recibir_instruccion_kernel(int socket);
+t_pcb* recibir_instruccion_kernel();
 
-uint8_t buscar_proxima_instruccion(t_pcb* pcb, int socket_memoria);
+uint8_t buscar_proxima_instruccion(t_pcb* pcb);
 
-bool ejecutar_siguiente_instruccion(uint8_t header, t_pcb* pcb, int socket_memoria, int socket_kernel);
+bool ejecutar_siguiente_instruccion(uint8_t header, t_pcb* pcb);
 
 
 #endif

@@ -6,7 +6,7 @@ int main(int argc, char* argv[]) {
 // ======= Validacion de Argumentos =======
 
     // Depende del nivel de multiprogramacion que use kernel
-    // REVISAR
+
     if(!inicializar_configuracion_logger(argc, argv)){
         exit(EXIT_FAILURE);
     }
@@ -46,7 +46,6 @@ int main(int argc, char* argv[]) {
     tlb_destruir();
     cache_destruir();
     config_destruir();
-    config_destroy(config_file);
     log_destroy(logger);
 
     return 0;

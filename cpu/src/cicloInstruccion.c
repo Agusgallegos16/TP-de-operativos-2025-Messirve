@@ -1,9 +1,9 @@
 #include "cicloInstruccion.h"
 
-t_pcb* recibir_instruccion_kernel(int socket){
+t_pcb* recibir_instruccion_kernel(){
 
     t_buffer* buffer = buffer_create();
-    stream_recv_buffer (socket, buffer);
+    stream_recv_buffer (sockets.kernel_dispatch, buffer);
     t_pcb* pcb = deserializar_pcb(buffer);
 
     buffer_destroy(buffer);
@@ -14,16 +14,16 @@ t_pcb* recibir_instruccion_kernel(int socket){
     return pcb;
 }
 
-uint8_t buscar_proxima_instruccion(t_pcb* pcb, int socket_memoria){
+uint8_t buscar_proxima_instruccion(t_pcb* pcb){
 
     // Envio PCB a Memoria
     t_buffer *buffer_serializado = serializar_pcb(pcb);
-    paquete_crear_y_enviar(socket_memoria, HEADER_pcb_a_ejecutar, buffer_serializado);
+    paquete_crear_y_enviar(sockets.memoria, HEADER_pcb_a_ejecutar, buffer_serializado);
     buffer_destroy(buffer_serializado);
 
     // Recibo el header indicando proxima instruccion
     uint8_t header;
-    stream_recv_header(socket_memoria, &header);
+    stream_recv_header(sockets.memoria, &header);
     if (header < 0){
         log_error(logger, "Header de instruccion no valido");
     }
@@ -33,7 +33,7 @@ uint8_t buscar_proxima_instruccion(t_pcb* pcb, int socket_memoria){
     
 
 
-bool ejecutar_siguiente_instruccion(uint8_t header, t_pcb* pcb, int socket_memoria, int socket_kernel){
+bool ejecutar_siguiente_instruccion(uint8_t header, t_pcb* pcb){
     
     t_buffer *buffer;
     switch (header)
@@ -41,7 +41,7 @@ bool ejecutar_siguiente_instruccion(uint8_t header, t_pcb* pcb, int socket_memor
 
         case HEADER_instruccion_NOOP:
 
-            stream_recv_empty_buffer(socket_memoria);
+            stream_recv_empty_buffer(sockets.memoria);
 
             log_info(logger," PID: %u - Ejecutando: NOOP", pcb->pid);
             ejecutar_noop();
@@ -54,7 +54,7 @@ bool ejecutar_siguiente_instruccion(uint8_t header, t_pcb* pcb, int socket_memor
         case HEADER_instruccion_WRITE:
  
             buffer = buffer_create();
-            stream_recv_buffer(socket_memoria, buffer);
+            stream_recv_buffer(sockets.memoria, buffer);
             argsWRITE* argsw = deserializar_write(buffer->stream);
 
             log_info(logger," PID: %u - Ejecutando: WRITE - Direccion: %u Valor: %s", pcb->pid, argsw->direccion, argsw->valor);
@@ -71,7 +71,7 @@ bool ejecutar_siguiente_instruccion(uint8_t header, t_pcb* pcb, int socket_memor
         case HEADER_instruccion_READ:
 
             buffer = buffer_create();
-            stream_recv_buffer(socket_memoria, buffer);
+            stream_recv_buffer(sockets.memoria, buffer);
             argsREAD* argsr = deserializar_read(buffer->stream);
 
             log_info(logger," PID: %u - Ejecutando: READ - Direccion: %u Size: %u" , pcb->pid, argsr->direccion, argsr->size);
@@ -89,7 +89,7 @@ bool ejecutar_siguiente_instruccion(uint8_t header, t_pcb* pcb, int socket_memor
         case HEADER_instruccion_GOTO:
 
             buffer = buffer_create();
-            stream_recv_buffer(socket_memoria, buffer);
+            stream_recv_buffer(sockets.memoria, buffer);
             argsGOTO* argsg = deserializar_goto(buffer->stream);
 
             log_info(logger," PID: %u - Ejecutando: GOTO - Direccion: %u", pcb->pid ,argsg->direccion);
@@ -105,7 +105,7 @@ bool ejecutar_siguiente_instruccion(uint8_t header, t_pcb* pcb, int socket_memor
         case HEADER_instruccion_IO:
 
             buffer = buffer_create();
-            stream_recv_buffer(socket_memoria, buffer);
+            stream_recv_buffer(sockets.memoria, buffer);
             argsIO* argsi = deserializar_io(buffer->stream);
 
             log_info(logger," PID: %u - Ejecutando: IO - Dispositivo: %s Tiempo: %u", pcb->pid, argsi->dispositivo, argsi->tiempo);
@@ -123,7 +123,7 @@ bool ejecutar_siguiente_instruccion(uint8_t header, t_pcb* pcb, int socket_memor
         case HEADER_instruccion_INIT_PROC:
 
             buffer = buffer_create();
-            stream_recv_buffer(socket_memoria, buffer);
+            stream_recv_buffer(sockets.memoria, buffer);
             argsINIT_PROC* args = deserializar_init_proc(buffer->stream);
 
             log_info(logger," PID: %u - Ejecutando: INIT PROC - Proceso: %s Tamanio: %u", pcb->pid, args->nombre_proceso, args->tamanio);
@@ -140,7 +140,7 @@ bool ejecutar_siguiente_instruccion(uint8_t header, t_pcb* pcb, int socket_memor
 
         case HEADER_instruccion_DUMP_MEMORY:
 
-            stream_recv_empty_buffer(socket_memoria);
+            stream_recv_empty_buffer(sockets.memoria);
 
             log_info(logger," PID: %u - Ejecutando: DUMP MEMORY", pcb->pid);
 
@@ -153,7 +153,7 @@ bool ejecutar_siguiente_instruccion(uint8_t header, t_pcb* pcb, int socket_memor
 
         case HEADER_instruccion_EXIT:
 
-            stream_recv_empty_buffer(socket_memoria);
+            stream_recv_empty_buffer(sockets.memoria);
 
             log_info(logger," PID: %u - Ejecutando: EXIT", pcb->pid);
 

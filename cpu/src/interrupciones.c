@@ -1,9 +1,9 @@
 #include "interrupciones.h"
 
-bool chequear_interrupcion(int socket_interrupt) {
+bool chequear_interrupcion() {
     uint8_t header;
     // no uso funciones de buffer para usar el flag msg_dontwait
-    int resultado = recv(socket_interrupt, &header, sizeof(header), MSG_DONTWAIT);
+    int resultado = recv(sockets.kernel_interrupt, &header, sizeof(header), MSG_DONTWAIT);
 
     if (resultado < 0) {
         if (errno == EAGAIN || errno == EWOULDBLOCK) {
@@ -42,6 +42,7 @@ void desalojar_proceso(t_pcb* pcb) {
     // 3. Enviar PCB actualizada al Kernel
     enviar_pcb(pcb);
 }
+
 
 // ====== Funciones Auxiliares ======
 

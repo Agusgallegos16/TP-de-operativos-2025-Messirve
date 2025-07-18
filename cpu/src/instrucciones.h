@@ -58,9 +58,8 @@ void ejecutar_init_proc(argsINIT_PROC* args,t_pcb* pcb);
 void ejecutar_dump_memory(t_pcb* pcb);
 void ejecutar_exit(t_pcb* pcb);
 
-char* solicitar_lectura_memoria(uint32_t direccion_fisica, uint32_t size);
-void copiar_subcadena_pagina(const char* pagina, size_t desplazamiento, size_t tamaño, 
-                            char* buffer_salida, size_t buffer_size);
+char* memoria_read (uint32_t direccion_fisica, uint32_t size);
+void memoria_write (uint32_t direccion_fisica, uint32_t size, char* valor);
 
 
 #endif

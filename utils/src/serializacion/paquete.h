@@ -53,7 +53,6 @@ enum header
     HEADER_solicitud_finalizacion_proceso,
     HEADER_solicitud_inicializacion_proceso,
     HEADER_solicitud_modificar_tamanio_archivo,
-    HEADER_solicitud_tabla_raiz,
     HEADER_tamanio_archivo_modificado,
     HEADER_solicitud_memoria_lectura,
     HEADER_memoria_confirmacion_lectura,
@@ -77,7 +76,9 @@ enum header
     HEADER_swap_in_fallido,
     HEADER_swap_out_exitoso,
     HEADER_swap_out_fallido,
-    HEADER_solicitar_pagina
+    HEADER_solicitud_pagina,
+    HEADER_solicitud_marco,
+    HEADER_actualizar_pagina_completa
 };
 typedef enum header t_header;
 

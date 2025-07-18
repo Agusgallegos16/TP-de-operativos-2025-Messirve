@@ -92,20 +92,13 @@ void ejecutar_write(argsWRITE* args, t_log* logger, t_pcb* pcb) {
         cache_traer_contenido(pcb->pid, nro_pagina, marco);
     }
 
-    int direccion_fisica = marco + desplazamiento;
+    uint32_t direccion_fisica = marco + desplazamiento;
     
     if(cpu_config->entradas_cache > 0){
         cache_write(nro_pagina,desplazamiento,args->valor);
     }
     else {
-        // directamente enviar escritura a memoria
-        char* nuevaPagina = traer_pagina_de_memoria(direccion_fisica);
-        if (nuevaPagina == NULL) {
-            log_error(logger, "Error al traer la página de memoria para escritura");
-            return;
-        }
-        insertar_string_en_posicion(&nuevaPagina, desplazamiento, args->valor);
-        actualizar_memoria(nuevaPagina,direccion_fisica);
+        memoria_write(direccion_fisica, sizeof(args->valor), args->valor);
     }
     
 
@@ -145,27 +138,22 @@ void ejecutar_read(argsREAD* args, t_log* logger, t_pcb* pcb){
         cache_traer_contenido(pcb->pid, nro_pagina, marco);
     }
 
-    int direccion_fisica = marco + desplazamiento;
+    uint32_t direccion_fisica = marco + desplazamiento;
 
-    char* cadena = malloc(args->size);
+    char* cadena = NULL;
     
     if(cpu_config->entradas_cache > 0){
-        cache_read(nro_pagina, desplazamiento, args->size, cadena);
+        cadena = cache_read(nro_pagina, desplazamiento, args->size);
     }
     else{
-        // pedir pagina a memoria
-        char* nuevaPagina = traer_pagina_de_memoria(direccion_fisica);
-        copiar_subcadena_pagina(nuevaPagina, desplazamiento, args->size, cadena, args->size);
+        cadena = memoria_read(direccion_fisica, args->size);
     }
 
-    // Imprimir en pantalla
     printf("[READ] PID %d leyó de memoria: %s\n", pcb->pid, cadena);
 
-    // Loggear
     log_info(logger, "PID: %d - Acción: LEER - Direccion Fisica: %u - Valor: %s", pcb->pid,
      entrada->direccion_fisica, cadena);
 
-    // Limpiar
     free(cadena);
 }
 
@@ -203,6 +191,7 @@ void ejecutar_init_proc(argsINIT_PROC* args, t_pcb* pcb){
     paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_INIT_PROC, buffer);
 }
 
+
 void ejecutar_dump_memory(t_pcb* pcb){
 
     t_buffer* buffer = serializar_pcb(pcb);
@@ -223,50 +212,54 @@ void ejecutar_exit(t_pcb* pcb){
 // ====== FUNCIONES AUXILIARES =======
 
 
-char* solicitar_lectura_memoria(uint32_t direccion_fisica, uint32_t size) {
-    // Crear el paquete para enviar a Memoria
-    t_buffer* buffer = buffer_create();
-    buffer_add(buffer, &direccion_fisica, sizeof(uint32_t));
-    buffer_add(buffer, &size, sizeof(uint32_t));
+char* memoria_read (uint32_t direccion_fisica, uint32_t size) {
     
-    paquete_crear_y_enviar(sockets.memoria, HEADER_solicitud_memoria_lectura, buffer);
+    // Crear solicitud a memoria, enviando direccion fisica y tamanio a leer
+    t_buffer* buffer_solicitud= buffer_create();
+    buffer_add (buffer_solicitud, &direccion_fisica, sizeof(uint32_t));
+    buffer_add (buffer_solicitud, &size, sizeof(uint32_t));
+    
+    paquete_crear_y_enviar(sockets.memoria, HEADER_solicitud_memoria_lectura, buffer_solicitud);
 
-    // Esperar la respuesta (payload con los datos)
+    // Esperar la respuesta
     uint8_t header;
     stream_recv_header(sockets.memoria, &header);
-
+    
+    if(header != HEADER_OK){
+        log_error(logger,"Memoria no pudo responder la solicitud de lectura");
+    }
+    
     t_buffer *buffer_respuesta = buffer_create();
     stream_recv_buffer(sockets.memoria, buffer_respuesta);
 
     char* datos = buffer_read_string(buffer_respuesta);
 
-    buffer_destroy(buffer);
+    buffer_destroy(buffer_solicitud);
     buffer_destroy(buffer_respuesta);
 
     return datos;
 }
 
+void memoria_write (uint32_t direccion_fisica, uint32_t size, char* valor) {
+    
+    // Crear solicitud a memoria, enviando direccion fisica y tamanio a leer
+    t_buffer* buffer_solicitud= buffer_create();
+    buffer_add (buffer_solicitud, &direccion_fisica, sizeof(int));
+    buffer_add (buffer_solicitud, &size, sizeof(int));
+    buffer_add_string (buffer_solicitud, valor);
+    
+    paquete_crear_y_enviar(sockets.memoria, HEADER_solicitud_memoria_escritura, buffer_solicitud);
 
-
-void copiar_subcadena_pagina(const char* pagina, size_t desplazamiento, size_t tamaño, 
-                            char* buffer_salida, size_t buffer_size) {
-    // Validaciones
-    if (pagina == NULL || buffer_salida == NULL || buffer_size < tamaño + 1) {
-        log_error(logger, "Error en la lectura, parametros de copar_subcadena no validos");
+    // Esperar la respuesta para ver que todo anduvo bien
+    uint8_t header;
+    stream_recv_header(sockets.memoria,&header);
+    stream_recv_empty_buffer(sockets.memoria);
+    
+    if(header != HEADER_OK){
+        log_error(logger,"Memoria no pudo realizar la solicitud de escritura");
     }
-
-    if (desplazamiento >= paginacion.tam_pagina) {
-        log_error(logger, "Se quiere leer fuera de los limites de la pagina");
-    }
-
-    // Ajustar tamaño si excede la página
-    if (desplazamiento + tamaño > paginacion.tam_pagina) {
-        tamaño = paginacion.tam_pagina - desplazamiento;
-        log_warning(logger, "El tamaño de bloque a leer excede el tamanio de pagina");
-    }
-
-    // Copiar y asegurar terminador nulo
-    memcpy(buffer_salida, pagina + desplazamiento, tamaño);
-    buffer_salida[tamaño] = '\0';
+    
+    buffer_destroy(buffer_solicitud);
 
 }
+
