@@ -379,7 +379,6 @@ void *hilo_planificador_largo_plazo(void *arg){
             log_warning(logger, "Memoria sin espacio para el proceso PID %d. Esperando en NEW.", pcb->pid);
             sem_post(&planificador->semaforo_new);
             sleep(1);
-            
         }
     }
     return NULL;

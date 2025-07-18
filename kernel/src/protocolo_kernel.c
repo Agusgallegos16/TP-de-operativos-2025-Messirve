@@ -211,7 +211,7 @@ t_buffer* realizar_transaccion_con_memoria(t_header header_peticion, t_buffer* b
     return buffer_respuesta;
 }
 
-void gestionar_proceso_inicial(int argc, char* argv[], t_planificadores* planificador) {
+void gestionar_proceso_inicial(int argc, char* argv[], t_planificadores* planificador){
     // Validar que se pasaron los argumentos necesarios
     if (argc < 3) {
         // Usamos el logger si ya está inicializado, sino printf.

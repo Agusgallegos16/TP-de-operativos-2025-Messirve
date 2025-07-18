@@ -78,7 +78,8 @@ enum header
     HEADER_swap_out_fallido,
     HEADER_solicitud_pagina,
     HEADER_solicitud_marco,
-    HEADER_actualizar_pagina_completa
+    HEADER_actualizar_pagina_completa,
+    HEADER_manejo_exitoso
 };
 typedef enum header t_header;
 

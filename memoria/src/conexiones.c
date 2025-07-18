@@ -15,7 +15,7 @@ void* atender_cpu_memoria(void* socket_cliente_ptr){
             log_info(logger_memoria, "el cliente se desconecto");
             break; 
         } 
-        if (header == HEADER_solicitar_pagina) { 
+        if (header == HEADER_solicitud_pagina) { 
             
 
 
@@ -110,7 +110,7 @@ void* atender_kernel_memoria(void* socket_cliente_ptr){
 
         destruir_proceso_mutex(pid);
 
-        paquete_crear_y_enviar_vacio(socket_cliente, HEADER_dump_exitoso);
+        paquete_crear_y_enviar_vacio(socket_cliente, HEADER_manejo_exitoso);
     }
     else {
         log_warning(logger_memoria, "Operación desconocida.");
