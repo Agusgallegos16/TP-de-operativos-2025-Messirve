@@ -1,10 +1,10 @@
 #include "mmu.h"
 
-int mmu_calcular_direccion(int dir_logica, int pid, int nro_pagina){
+int mmu_calcular_direccion(uint32_t dir_logica, uint32_t pid, uint32_t nro_pagina){
 
     t_buffer* pedido = buffer_create();
-    buffer_add(pedido,&pid,sizeof(int));
-    buffer_add(pedido,&nro_pagina, sizeof(int));
+    buffer_add(pedido,&pid,sizeof(uint32_t));
+    buffer_add(pedido,&nro_pagina, sizeof(uint32_t));
     paquete_crear_y_enviar(sockets.memoria, HEADER_solicitud_marco, pedido);
 
     // Recibir el marco
@@ -14,6 +14,7 @@ int mmu_calcular_direccion(int dir_logica, int pid, int nro_pagina){
     
     if(headerRespuesta != HEADER_OK){
         log_error(logger,"Fallo en MMU al traducir una direccion");
+        return -1;
     }
     stream_recv_buffer(sockets.memoria, respuesta);
     int marco;

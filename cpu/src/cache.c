@@ -204,7 +204,7 @@ char* traer_pagina_de_memoria (int direccion_fisica){
     // mandar por socket la direccion y recibir el contenido (pagina)
     t_buffer *buffer_serializado = buffer_create();
     buffer_add(buffer_serializado, &direccion_fisica, sizeof(int));
-    paquete_crear_y_enviar(sockets.memoria, HEADER_solicitud_pagina, buffer_serializado);
+    paquete_crear_y_enviar(sockets.memoria, HEADER_leer_pagina_completa, buffer_serializado);
     buffer_destroy(buffer_serializado);
 
     t_buffer* buffer = buffer_create();
