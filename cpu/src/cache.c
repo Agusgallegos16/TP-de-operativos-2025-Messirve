@@ -214,6 +214,8 @@ char* traer_pagina_de_memoria (int direccion_fisica){
 
     t_buffer* buffer = buffer_create();
     uint8_t headerRespuesta;
+    stream_recv_header(sockets.memoria, &headerRespuesta);
+    
     if(headerRespuesta != HEADER_OK){
         log_error(logger, "Memoria no envio la pagina para agregar a cache");
     }
