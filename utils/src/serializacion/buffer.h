@@ -22,7 +22,7 @@
 #include <netinet/in.h>
 #include <sys/socket.h>
 #include <sys/types.h>
-
+#include <libgen.h>
 typedef struct {
     uint32_t size; // Tamaño 
     uint32_t offset; // Desplazamiento dentro del payload
