@@ -87,7 +87,11 @@ void solicitar_informacion_memoria(t_paginacion* paginacion){
 
 
     uint8_t headerRespuesta;
-    stream_recv_header(sockets.memoria, &headerRespuesta);
+    int header = stream_recv_header(sockets.memoria, &headerRespuesta);
+    if(header < 0){
+        log_debug(logger,"Se recibio un header en la solicitud de informacion a memoria INVALIDO");
+        return;
+    }
     t_buffer *respuesta = buffer_create();
     stream_recv_buffer(sockets.memoria,respuesta);
 
@@ -166,6 +170,7 @@ bool inicializar_configuracion_logger(int argc, char* argv[]){
     
     free(path_log);
     config_destroy(config_file);
+    
     return true;
 }
 
