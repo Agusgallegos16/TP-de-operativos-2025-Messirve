@@ -7,13 +7,11 @@ int main(int argc, char* argv[]) {
 
     // Depende del nivel de multiprogramacion que use kernel
     // REVISAR
-    if(argc < 2)
-    {
-        fprintf(stderr, "Error: Se espera: ./bin/cpu <id_cpu>\n");
+    if(!inicializar_configuracion_logger(argc, argv)){
         exit(EXIT_FAILURE);
     }
-    char* id_cpu = argv[1]; // Identificador Numerico
 
+    char* id_cpu = argv[2]; // Identificador Numerico
 
 // ====== Inicializacion de Estructuras ======
 

@@ -94,9 +94,14 @@ void sockets_inicializar(t_sockets *socks, int dispatch, int interrupt, int memo
 
 void solicitar_informacion_memoria(t_paginacion* paginacion);
 
+char* generar_path_log(const char* path_config, const char* id_cpu);
+
 t_log* iniciar_logger_cpu(t_config* config, const char* id_cpu);
 
+bool inicializar_configuracion_logger(int argc, char* argv[]);
+
 t_pcb* deserializar_pcb(t_buffer *buffer);
+
 t_buffer* serializar_pcb(t_pcb *pcb);
 
 #endif

@@ -97,6 +97,42 @@ void solicitar_informacion_memoria(t_paginacion* paginacion){
 
 }
 
+char* generar_path_log(const char* path_config, const char* id_cpu) {
+    char path_log[256];
+    // Crea un nombre como "CPU-cpu-1.log" para que cada instancia tenga su log
+    snprintf(path_log, sizeof(path_log), "CPU-%s.log", id_cpu);
+    return strdup(path_log);
+}
+
+bool inicializar_configuracion_logger(int argc, char* argv[]){
+    if (argc < 3) {
+        printf("Error: Faltan argumentos. Uso: %s [RUTA_CONFIG] [ID_CPU]\n", argv[0]);
+        return false;
+    }
+
+    char* path_config = argv[1];
+    char* id_cpu = argv[2];
+
+    t_config* config_file = config_create(path_config);
+    if (config_file == NULL) {
+        perror("Error al cargar archivo de configuración");
+        printf("Ruta intentada: %s\n", path_config);
+        return false;
+    }
+
+    // Usamos tu función `config_cargar` que ya tenías
+    cpu_config = config_cargar(config_file);
+
+    // Generamos y borramos el log anterior
+    char* path_log = generar_path_log(path_config, id_cpu);
+    remove(path_log);
+    
+    logger = iniciar_logger_cpu(config_file, id_cpu);
+    
+    free(path_log);
+    config_destroy(config_file);
+    return true;
+}
 
 t_log* iniciar_logger_cpu(t_config* config, const char* id_cpu) {
     
