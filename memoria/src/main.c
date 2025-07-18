@@ -31,15 +31,11 @@ int main(int argc, char* argv[]) {
     }
     
     atender_clientes_memoria(servidor_memoria);
-    //falta manejo de paquetes segun header en atender_cliente (dentro de esperar_atender_cliente_hilos)
-    //falta sincronizacion
-
-
-    //cerrar servidor
+    
     close(servidor_memoria);
 
     config_destroy(config);
-    //destruir procesos faltantes?
+    destruir_todos_los_procesos();
     liberar_memoria_principal_y_bitmap_frames(); //libera el malloc de memoria y el bitmap_frames
     destruir_sincronizacion();
     log_destroy(logger_memoria);

@@ -29,6 +29,7 @@ void destruir_proceso_mutex(uint32_t pid);
 void escribir_frame(uint32_t pid, int frame, void* datos);
 
 void liberar_bitmap_frames();
+void destruir_todos_los_procesos();
 void destruir_diccionario();
 // void restar_frames_libres(uint32_t cantidad);
 

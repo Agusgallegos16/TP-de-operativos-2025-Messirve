@@ -306,13 +306,35 @@ void destruir_proceso_mutex(uint32_t pid){
 void escribir_frame(uint32_t pid, int frame, void* datos){
 
     uint32_t direccion_fisica = frame * config_memoria.tam_pagina;
-    escribir_memoria(pid, direccion_fisica, datos);
+    escribir_memoria(pid, direccion_fisica, datos, config_memoria.tam_pagina);
 }
 
 void liberar_bitmap_frames(){
     bitarray_destroy(bitmap_frames);
     free(bitmap_memoria);
 }
+
+void destruir_todos_los_procesos() {
+
+    t_list* pids = dictionary_keys(pid_diccionario);
+
+    for (int i = 0; i < list_size(pids); i++) {
+        char* pid_str = list_get(pids, i);
+        uint32_t pid = atoi(pid_str);
+
+        t_proceso_memoria* proceso = dictionary_remove(pid_diccionario, pid_str);
+        if (proceso != NULL) {
+            destruir_proceso(pid);
+        }
+
+        free(pid_str);  
+    }
+
+    list_destroy(pids);
+
+    log_info(logger_memoria, "## Todos los procesos fueron eliminados");
+}
+
 
 void destruir_diccionario(){
     dictionary_destroy(pid_diccionario);
