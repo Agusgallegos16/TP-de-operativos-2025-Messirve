@@ -58,8 +58,8 @@ void ejecutar_init_proc(argsINIT_PROC* args,t_pcb* pcb);
 void ejecutar_dump_memory(t_pcb* pcb);
 void ejecutar_exit(t_pcb* pcb);
 
-char* memoria_read (uint32_t direccion_fisica, uint32_t size);
-void memoria_write (uint32_t direccion_fisica, uint32_t size, char* valor);
+char* memoria_read (uint32_t direccion_fisica, uint32_t size, uint32_t pid);
+int memoria_write (uint32_t direccion_fisica, uint32_t size, char* valor, uint32_t pid);
 
 
 #endif

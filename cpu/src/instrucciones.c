@@ -98,10 +98,13 @@ void ejecutar_write(argsWRITE* args, t_log* logger, t_pcb* pcb) {
         cache_write(nro_pagina,desplazamiento,args->valor);
     }
     else {
-        memoria_write(direccion_fisica, sizeof(args->valor), args->valor);
+        int exito = memoria_write(direccion_fisica, sizeof(args->valor), args->valor, pcb->pid);
+        if(exito<0){
+            log_error(logger, "No se pudo realizar la operacion de escritura");
+            return;
+        }
     }
     
-
     log_info(logger, "PID: %d - Acción: ESCRIBIR - Dirección física: %u - Valor: %s", 
         pcb->pid, direccion_fisica, args->valor);
 }
@@ -146,7 +149,11 @@ void ejecutar_read(argsREAD* args, t_log* logger, t_pcb* pcb){
         cadena = cache_read(nro_pagina, desplazamiento, args->size);
     }
     else{
-        cadena = memoria_read(direccion_fisica, args->size);
+        cadena = memoria_read(direccion_fisica, args->size, pcb->pid);
+        if (cadena == NULL){
+            log_error(logger, "No se pudo realizar la operacion de escritura");
+            return;
+        }
     }
 
     printf("[READ] PID %d leyó de memoria: %s\n", pcb->pid, cadena);
@@ -212,10 +219,16 @@ void ejecutar_exit(t_pcb* pcb){
 // ====== FUNCIONES AUXILIARES =======
 
 
-char* memoria_read (uint32_t direccion_fisica, uint32_t size) {
+char* memoria_read (uint32_t direccion_fisica, uint32_t size, uint32_t pid) {
+
+    if(paginacion.tam_pagina < size){
+        log_error(logger, "El tamanio de datos a escribir es mayor al tamanio de pagina");
+        return NULL;
+    }
     
     // Crear solicitud a memoria, enviando direccion fisica y tamanio a leer
     t_buffer* buffer_solicitud= buffer_create();
+    buffer_add (buffer_solicitud, &pid, sizeof(uint32_t));
     buffer_add (buffer_solicitud, &direccion_fisica, sizeof(uint32_t));
     buffer_add (buffer_solicitud, &size, sizeof(uint32_t));
     
@@ -240,12 +253,18 @@ char* memoria_read (uint32_t direccion_fisica, uint32_t size) {
     return datos;
 }
 
-void memoria_write (uint32_t direccion_fisica, uint32_t size, char* valor) {
-    
+int memoria_write (uint32_t direccion_fisica, uint32_t size, char* valor, uint32_t pid) {
+
+    if(paginacion.tam_pagina < size){
+        log_error(logger, "El tamanio de datos a escribir es mayor al tamanio de pagina");
+        return -1;
+    }
+
     // Crear solicitud a memoria, enviando direccion fisica y tamanio a leer
-    t_buffer* buffer_solicitud= buffer_create();
-    buffer_add (buffer_solicitud, &direccion_fisica, sizeof(int));
-    buffer_add (buffer_solicitud, &size, sizeof(int));
+    t_buffer* buffer_solicitud = buffer_create();
+    buffer_add (buffer_solicitud, &pid, sizeof(uint32_t));
+    buffer_add (buffer_solicitud, &direccion_fisica, sizeof(uint32_t));
+    buffer_add (buffer_solicitud, &size, sizeof(uint32_t));
     buffer_add_string (buffer_solicitud, valor);
     
     paquete_crear_y_enviar(sockets.memoria, HEADER_solicitud_memoria_escritura, buffer_solicitud);
@@ -260,6 +279,7 @@ void memoria_write (uint32_t direccion_fisica, uint32_t size, char* valor) {
     }
     
     buffer_destroy(buffer_solicitud);
-
+    
+    return 1;
 }
 
