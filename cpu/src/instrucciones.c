@@ -55,7 +55,7 @@ argsINIT_PROC* deserializar_init_proc(t_buffer* buffer) {
 // ====== FUNCIONES DE EJECUCION DE INSTRUCCIONES ======
 
 void ejecutar_noop(){
-    // no hace nada??
+    log_debug(logger, "...");
 }
 
 
@@ -84,17 +84,17 @@ void ejecutar_write(argsWRITE* args, t_log* logger, t_pcb* pcb) {
 
     if (marco == -1){
         marco = mmu_calcular_direccion(args->direccion, pcb->pid, nro_pagina);
-        if (cpu_config->entradas_tlb > 0){
+        if (cpu_config->entradas_tlb > 0 && marco>0){
             tlb_insertar_entrada(pcb->pid, nro_pagina, marco);    
         }
     }
-    if(entrada == NULL && cpu_config->entradas_cache > 0){
+    if(entrada == NULL && cpu_config->entradas_cache > 0 && marco>0){
         cache_traer_contenido(pcb->pid, nro_pagina, marco);
     }
 
     uint32_t direccion_fisica = marco + desplazamiento;
     
-    if(cpu_config->entradas_cache > 0){
+    if(cpu_config->entradas_cache > 0 && marco>0){
         cache_write(nro_pagina,desplazamiento,args->valor);
     }
     else {
@@ -133,11 +133,11 @@ void ejecutar_read(argsREAD* args, t_log* logger, t_pcb* pcb){
 
     if (marco == -1){
         marco = mmu_calcular_direccion(args->direccion, pcb->pid, nro_pagina);
-        if (cpu_config->entradas_tlb > 0){
+        if (cpu_config->entradas_tlb > 0 && marco > 0){
             tlb_insertar_entrada(pcb->pid, nro_pagina, marco);    
         }
     }
-    if(entrada == NULL && cpu_config->entradas_cache > 0){
+    if(entrada == NULL && cpu_config->entradas_cache > 0 && marco > 0){
         cache_traer_contenido(pcb->pid, nro_pagina, marco);
     }
 
@@ -145,7 +145,7 @@ void ejecutar_read(argsREAD* args, t_log* logger, t_pcb* pcb){
 
     char* cadena = NULL;
     
-    if(cpu_config->entradas_cache > 0){
+    if(cpu_config->entradas_cache > 0 && marco > 0){
         cadena = cache_read(nro_pagina, desplazamiento, args->size);
     }
     else{
@@ -167,8 +167,9 @@ void ejecutar_read(argsREAD* args, t_log* logger, t_pcb* pcb){
 
 void ejecutar_goto(argsGOTO* args, t_pcb* pcb){
 
-// (Valor): Actualiza el PC o Program Counter del proceso al valor pasado por parámetro.
+// (Valor): Actualiza el PC del proceso al valor pasado por parámetro.
     pcb->programCounter= args->direccion;
+    log_debug(logger, "Instruccion GOTO actualizo pc a %s",args->direccion);
 
 }
 
@@ -184,7 +185,8 @@ void ejecutar_io(argsIO* args, t_pcb* pcb){
     buffer_add_string(buffer, args->dispositivo);
     buffer_add(buffer,&args->tiempo,sizeof(uint32_t));
     paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_IO, buffer);
-    
+
+    log_debug(logger, "Instruccion IO envio Syscall de %s",args->dispositivo);
 
 }
 
@@ -200,6 +202,9 @@ void ejecutar_init_proc(argsINIT_PROC* args, t_pcb* pcb){
     buffer_add_string(buffer, args->nombre_proceso);
     buffer_add(buffer,&(args->tamanio),sizeof(uint32_t));
     paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_INIT_PROC, buffer);
+
+    log_debug(logger, "Instruccion INIT_PROC envio Syscall con archivo de instrucciones");
+
 }
 
 
@@ -210,6 +215,9 @@ void ejecutar_dump_memory(t_pcb* pcb){
     t_buffer* buffer = serializar_pcb(pcb);
     paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_DUMP_MEMORY, buffer->stream);
 
+    log_debug(logger, "Instruccion DUMP_MEMORY envio Syscall y aumento PC a %u", pcb->programCounter);
+
+
 }
 
 
@@ -219,6 +227,8 @@ void ejecutar_exit(t_pcb* pcb){
 
     t_buffer* buffer = serializar_pcb(pcb);
     paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_EXIT, buffer->stream);
+
+    log_debug(logger, "Instruccion EXIT envio Syscall y aumento PC a %u", pcb->programCounter);
 
 }
 

@@ -8,14 +8,13 @@ t_pcb* recibir_instruccion_kernel(){
     stream_recv_buffer (sockets.kernel_dispatch, buffer);
     
     if(header == HEADER_pcb){
-        log_debug(logger,"Llego pcb a cpu para ejecutar");
+        log_debug(logger,"Llego el PCB para ejecutar");
+    }else{
+        log_error(logger, "No llego el PCB para ejecutar");
     }
     t_pcb* pcb = deserializar_pcb(buffer);
 
     buffer_destroy(buffer);
-    if(pcb == NULL){
-        log_error(logger, "PCB desde kernel NULL");
-    }
 
     return pcb;
 }
