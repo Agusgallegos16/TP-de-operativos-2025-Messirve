@@ -24,17 +24,17 @@ typedef struct {
 } t_metricas_memoria;
 //los accesos a tablas se suman en descubrir_tabla (1 por nivel) y destruir_tabla (1 por nivel)
 
-typedef struct {
-    t_list* instrucciones; 
-    int puntero_instruccion_actual;
-} t_instrucciones_proceso;
+// typedef struct {
+//     t_list* instrucciones; 
+//     int puntero_instruccion_actual;
+// } t_instrucciones_proceso;
 typedef struct {
     uint32_t pid;
     uint32_t tamanio;
     uint32_t paginas_necesarias;
     t_tabla* tabla_raiz;
     t_metricas_memoria* metricas;
-    t_instrucciones_proceso* instrucciones;
+    // t_instrucciones_proceso* instrucciones;
 } t_proceso_memoria;
 
 typedef struct{

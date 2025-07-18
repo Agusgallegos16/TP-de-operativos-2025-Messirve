@@ -3,6 +3,10 @@
 
 static bool enviar_instruccion_y_parametros (int socket_cliente, char* instruccion){
 
+    if (instruccion == NULL){
+        return false;
+    }
+
     char** partes = string_split(instruccion, " ");
     char* nombre_instr = partes[0];
 
@@ -83,7 +87,19 @@ void* atender_cpu_memoria(void* socket_cliente_ptr){
             break; 
         } 
         
-        if (header == HEADER_solicitud_marco) {
+        if(header == HEADER_solicitud_info_paginacion){
+
+            t_buffer* buffer_respuesta = buffer_create();
+            uint32_t tam_pagina = config_memoria.tam_pagina;
+            uint32_t entradas_por_tabla = config_memoria.entradas_por_tabla;
+            uint32_t cantidad_niveles = config_memoria.cantidad_niveles;
+            buffer_add(buffer_respuesta, &tam_pagina, sizeof(uint32_t));
+            buffer_add(buffer_respuesta, &entradas_por_tabla, sizeof(uint32_t));
+            buffer_add(buffer_respuesta, &cantidad_niveles, sizeof(uint32_t));
+            paquete_crear_y_enviar(socket_cliente, HEADER_OK, buffer_respuesta);
+            buffer_destroy(buffer_respuesta);
+        }
+        else if (header == HEADER_solicitud_marco) {
             uint32_t pid;
             uint32_t pagina;
             buffer_read(buffer, &pid, sizeof(uint32_t));

@@ -196,8 +196,8 @@ static t_proceso_memoria* crear_proceso (uint32_t pid, uint32_t tamanio){
     }
     // mutex frames unlock
 
-    t_instrucciones_proceso* instrucciones = cargar_instrucciones(pid);
-    proceso->instrucciones = instrucciones;
+    // t_instrucciones_proceso* instrucciones = cargar_instrucciones(pid);
+    // proceso->instrucciones = instrucciones;
 
     char* pid_key = string_itoa(pid);
     dictionary_put(pid_diccionario, pid_key, proceso);
@@ -275,10 +275,10 @@ t_tabla* obtener_tabla_raiz (uint32_t pid){
     return proceso->tabla_raiz;
 }
 
-static void destruir_instrucciones(t_instrucciones_proceso* instrucciones) {
-    list_destroy_and_destroy_elements(instrucciones->instrucciones, free);
-    free(instrucciones);
-}
+// static void destruir_instrucciones(t_instrucciones_proceso* instrucciones) {
+//     list_destroy_and_destroy_elements(instrucciones->instrucciones, free);
+//     free(instrucciones);
+// }
 
 // libera toda la memoria asignada a un proceso, incluyendo su tabla de paginas y sus frames fisicos en memoria
 static void destruir_proceso(uint32_t pid){
@@ -297,7 +297,6 @@ static void destruir_proceso(uint32_t pid){
     uint32_t escrituras = proceso->metricas->escrituras;
 
     free(proceso->metricas);
-    destruir_instrucciones(proceso->instrucciones);
     free(proceso);
 
     eliminar_paginas_de_proceso_en_swap(pid); // libero el proceso del swap

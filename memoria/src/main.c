@@ -3,6 +3,7 @@
 t_log* logger_memoria = NULL;
 pthread_mutex_t mutex_frames;
 pthread_mutex_t mutex_swap;
+t_list* instrucciones;
 
 int main(int argc, char* argv[]) {
 
@@ -15,6 +16,7 @@ int main(int argc, char* argv[]) {
 
     t_config* config = iniciar_config(path_config);
     cargar_configuracion(config);
+    instrucciones = cargar_instrucciones();
 
     logger_memoria = iniciar_logger(config, path_log, "Memoria");
 
@@ -51,7 +53,9 @@ int main(int argc, char* argv[]) {
     config_destroy(config);
     destruir_todos_los_procesos();
     liberar_memoria_principal_y_bitmap_frames(); //libera el malloc de memoria y el bitmap_frames
+    liberar_swap();
     destruir_sincronizacion();
+    free(instrucciones);
 
     log_info(logger_memoria, "## Memoria finalizada correctamente");
     log_destroy(logger_memoria);

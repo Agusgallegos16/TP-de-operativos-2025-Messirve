@@ -383,5 +383,4 @@ void liberar_swap(){
     list_destroy_and_destroy_elements(paginas_en_swap, free);
     free(bitmap_buffer);
     close(fd_swap);
-
 }

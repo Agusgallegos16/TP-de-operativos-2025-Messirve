@@ -87,50 +87,61 @@ void destruir_sincronizacion(void)
     pthread_mutex_destroy(&mutex_swap);
 }
 
-t_instrucciones_proceso* cargar_instrucciones(uint32_t pid) {
+t_list* cargar_instrucciones() {
     char* path = config_memoria.path_instrucciones;
     FILE* file = fopen(path, "r");
     if (!file) {
-        log_error(logger_memoria, "No se pudo abrir archivo de instrucciones de PID: %d", pid);
+        log_error(logger_memoria, "No se pudo abrir archivo de instrucciones");
         free(path);
         return NULL;
     }
 
-    t_instrucciones_proceso* instrucciones = malloc(sizeof(t_instrucciones_proceso));
-    instrucciones->instrucciones = list_create();
-    instrucciones->puntero_instruccion_actual = 0;
+    t_list* instrucciones = list_create();
 
     char* linea = NULL;
     size_t len = 0;
     while (getline(&linea, &len, file) != -1) {
         string_trim(&linea);
-        list_add(instrucciones->instrucciones, strdup(linea));
+        list_add(instrucciones, strdup(linea));
     }
 
     free(linea);
     fclose(file);
     free(path);
 
-    log_info(logger_memoria, "PID %d: se cargaron %d instrucciones", pid, list_size(instrucciones->instrucciones));
+    log_info(logger_memoria, "Se cargaron %d instrucciones", list_size(instrucciones));
     return instrucciones;
 }
 
-static char* obtener_siguiente_instruccion(t_proceso_memoria* proceso) {
-    t_instrucciones_proceso* instrucciones = proceso->instrucciones;
-    if (instrucciones->puntero_instruccion_actual >= list_size(instrucciones->instrucciones)){
-        return NULL;
-    }
-    char* instruccion = list_get(instrucciones->instrucciones, instrucciones->puntero_instruccion_actual);
-    instrucciones->puntero_instruccion_actual++;
-    return instruccion;
-}
+// static char* obtener_siguiente_instruccion(t_instrucciones_proceso* instrucciones) {
+    
+//     if (instrucciones->puntero_instruccion_actual >= list_size(instrucciones->instrucciones)){
+//         return NULL;
+//     }
+//     char* instruccion = list_get(instrucciones->instrucciones, instrucciones->puntero_instruccion_actual);
+//     instrucciones->puntero_instruccion_actual++;
+//     return instruccion;
+// }
+
+// char* obtener_instruccion_pedida(uint32_t pid, uint32_t pc){
+
+//     t_proceso_memoria* proceso = obtener_proceso_por_pid(pid);
+//     instrucciones->puntero_instruccion_actual = pc;
+//     proceso->metricas->instrucciones_solicitadas++;
+//     return obtener_siguiente_instruccion (instrucciones);
+// }
 
 char* obtener_instruccion_pedida(uint32_t pid, uint32_t pc){
 
     t_proceso_memoria* proceso = obtener_proceso_por_pid(pid);
-    proceso->instrucciones->puntero_instruccion_actual = pc;
     proceso->metricas->instrucciones_solicitadas++;
-    return obtener_siguiente_instruccion (proceso);
+
+    if (pc > list_size(instrucciones)){
+        log_warning(logger_memoria, "## CPU intento acceder a una instruccion no disponible");
+        return NULL;
+    }
+
+    return list_get(instrucciones, pc);
 }
 
 // Falta hacer free a lo que retorna, devuelve uint8_t* osea que se puede recorrer byte por byte por aritmetica de punteros

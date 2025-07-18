@@ -7,5 +7,6 @@
 extern t_log* logger_memoria;
 extern pthread_mutex_t mutex_frames;
 extern pthread_mutex_t mutex_swap;
+extern t_list* instrucciones;
 
 #endif
