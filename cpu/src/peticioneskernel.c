@@ -8,6 +8,8 @@ void atender_peticiones_kernel(){
     tiempoEjecucion = temporal_create ();
 
     while(interrupcion){
+
+        log_debug(logger, "Esperando recibir un proceso desde kernel...");
             
         t_pcb* pcb = recibir_instruccion_kernel();
 

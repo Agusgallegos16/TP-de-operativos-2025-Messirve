@@ -66,9 +66,9 @@ typedef struct sockets{
 
 
 typedef struct paginacion{
-    uint8_t tam_pagina;
-    uint8_t cant_niveles;
-    uint8_t cant_entradas;
+    uint32_t tam_pagina;
+    uint32_t cant_niveles;
+    uint32_t cant_entradas;
 } t_paginacion;
 
 typedef struct {
