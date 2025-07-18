@@ -6,7 +6,12 @@ pthread_mutex_t mutex_swap;
 
 int main(int argc, char* argv[]) {
 
-    t_config* config = iniciar_config("memoria.config");
+    char* path_config;
+    if (!obtener_path_config(argc, argv, &path_config)) {
+        exit(EXIT_FAILURE);
+    }
+
+    t_config* config = iniciar_config(path_config);
     cargar_configuracion(config);
 
     logger_memoria = iniciar_logger(config, "memoria.log", "memoria");

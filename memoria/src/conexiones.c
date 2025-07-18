@@ -1,5 +1,72 @@
 #include "conexiones.h"
 
+
+static bool enviar_instruccion_y_parametros (int socket_cliente, char* instruccion){
+
+    char** partes = string_split(instruccion, " ");
+    char* nombre_instr = partes[0];
+
+    t_buffer* buffer_instruccion = buffer_create();
+    uint8_t header_respuesta;
+
+    if (strcmp(nombre_instr, "NOOP") == 0) {
+        header_respuesta = HEADER_instruccion_NOOP;
+    }
+    else if (strcmp(nombre_instr, "EXIT") == 0) {
+        header_respuesta = HEADER_instruccion_EXIT;
+    }
+    else if (strcmp(nombre_instr, "DUMP_MEMORY") == 0) {
+        header_respuesta = HEADER_instruccion_DUMP_MEMORY;
+    }
+    else if (strcmp(nombre_instr, "WRITE") == 0) {
+        header_respuesta = HEADER_instruccion_WRITE;
+        uint32_t direccion = atoi(partes[1]);
+        char* valor = partes[2];
+        buffer_add(buffer_instruccion, &direccion, sizeof(uint32_t));
+        buffer_add_string(buffer_instruccion, valor);
+    }
+    else if (strcmp(nombre_instr, "READ") == 0) {
+        header_respuesta = HEADER_instruccion_READ;
+        uint32_t direccion = atoi(partes[1]);
+        uint32_t size = atoi(partes[2]);
+        buffer_add(buffer_instruccion, &direccion, sizeof(uint32_t));
+        buffer_add(buffer_instruccion, &size, sizeof(uint32_t));
+    }
+    else if (strcmp(nombre_instr, "GOTO") == 0) {
+        header_respuesta = HEADER_instruccion_GOTO;
+        uint32_t direccion = atoi(partes[1]);
+        buffer_add(buffer_instruccion, &direccion, sizeof(uint32_t));
+    }
+    else if (strcmp(nombre_instr, "IO") == 0) {
+        header_respuesta = HEADER_instruccion_IO;
+        char* dispositivo = partes[1];
+        uint32_t tiempo = atoi(partes[2]);
+        buffer_add_string(buffer_instruccion, dispositivo);
+        buffer_add(buffer_instruccion, &tiempo, sizeof(uint32_t));
+    }
+    else if (strcmp(nombre_instr, "INIT_PROC") == 0) {
+        header_respuesta = HEADER_instruccion_INIT_PROC;
+        char* nombre_proceso = partes[1];
+        uint32_t tamanio = atoi(partes[2]);
+        buffer_add_string(buffer_instruccion, nombre_proceso);
+        buffer_add(buffer_instruccion, &tamanio, sizeof(uint32_t));
+    }
+    else {
+        // liberar memoria
+        string_array_destroy(partes);
+        buffer_destroy(buffer_instruccion);
+        return false;
+    }
+
+    // Enviar paquete a CPU
+    paquete_crear_y_enviar(socket_cliente, header_respuesta, buffer_instruccion);
+
+    string_array_destroy(partes);
+    buffer_destroy(buffer_instruccion);
+
+    return true;
+}
+
 void* atender_cpu_memoria(void* socket_cliente_ptr){
 
 
@@ -15,16 +82,107 @@ void* atender_cpu_memoria(void* socket_cliente_ptr){
             log_info(logger_memoria, "el cliente se desconecto");
             break; 
         } 
-        if (header == HEADER_solicitud_pagina) { 
+        
+        if (header == HEADER_solicitud_marco) {
+            uint32_t pid;
+            uint32_t pagina;
+            buffer_read(buffer, &pid, sizeof(uint32_t));
+            buffer_read(buffer, &pagina, sizeof(uint32_t));
+
+            usleep(config_memoria.retardo_memoria * 1000); // retardo memoria
+            int frame = obtener_frame_de_pagina_pid(pid, pagina);
+
+            t_buffer* buffer_respuesta = buffer_create();
+            buffer_add(buffer_respuesta, &frame, sizeof(int));
+            paquete_crear_y_enviar(socket_cliente, HEADER_OK, buffer_respuesta);
+        }
+        else if (header == HEADER_pcb_a_ejecutar){
             
+            uint32_t pid;
+            uint32_t pc;
+            buffer_read(buffer, &pid, sizeof(uint32_t));
+            buffer_read(buffer, &pc, sizeof(uint32_t));
 
+            usleep(config_memoria.retardo_memoria * 1000); // retardo memoria
+            char* instruccion = obtener_instruccion_pedida(pid, pc);
 
+            if (enviar_instruccion_y_parametros (socket_cliente, instruccion)){
+                log_info(logger_memoria, "## PID: %d - Obtener instrucción: %d - Instrucción: %s", pid, pc, instruccion);
+            }
+            else{
+                log_error(logger_memoria, "Instrucción inválida recibida: %s", instruccion);
+            }
+            
+            free(instruccion);
         }
-        else if (header == 2) {
-            // manejar_pedir_instruccion(paquete, socket_cliente);
+        else if(header ==  HEADER_solicitud_memoria_lectura){
+
+            uint32_t pid;
+            uint32_t direccion_fisica;
+            uint32_t cantidad_de_bytes;
+            buffer_read(buffer, &pid, sizeof(uint32_t));
+            buffer_read(buffer, &direccion_fisica, sizeof(uint32_t));
+            buffer_read(buffer, &cantidad_de_bytes, sizeof(uint32_t));
+
+            usleep(config_memoria.retardo_memoria * 1000); // retardo memoria
+            uint8_t* bytes_leidos = leer_memoria(pid, direccion_fisica, cantidad_de_bytes);
+
+            t_buffer* buffer_respuesta = buffer_create();
+            buffer_add(buffer_respuesta, bytes_leidos, cantidad_de_bytes);
+            paquete_crear_y_enviar(socket_cliente, HEADER_OK, buffer_respuesta);
+            free(bytes_leidos);
         }
-        else {
-            log_warning(logger_memoria, "Operación desconocida.");
+        else if (header == HEADER_solicitud_memoria_escritura){
+
+            uint32_t pid;
+            uint32_t direccion_fisica;
+            uint32_t cantidad_de_bytes;
+            void* datos = malloc(cantidad_de_bytes);
+            buffer_read(buffer, &pid, sizeof(uint32_t));
+            buffer_read(buffer, &direccion_fisica, sizeof(uint32_t));
+            buffer_read(buffer, &cantidad_de_bytes, sizeof(uint32_t));
+            buffer_read(buffer, datos, cantidad_de_bytes);
+
+            usleep(config_memoria.retardo_memoria * 1000); // retardo memoria
+            escribir_memoria(pid, direccion_fisica, datos, cantidad_de_bytes);
+
+            free(datos);
+
+            paquete_crear_y_enviar_vacio(socket_cliente, HEADER_OK);
+        }
+        else if (header == HEADER_leer_pagina_completa){
+
+            uint32_t pid;
+            uint32_t direccion_fisica;
+            buffer_read(buffer, &pid, sizeof(uint32_t));
+            buffer_read(buffer, &direccion_fisica, sizeof(uint32_t));
+
+            usleep(config_memoria.retardo_memoria * 1000); // retardo memoria
+            uint8_t* bytes_leidos = leer_memoria(pid, direccion_fisica, config_memoria.tam_pagina);
+
+            t_buffer* buffer_respuesta = buffer_create();
+            buffer_add(buffer_respuesta, bytes_leidos, config_memoria.tam_pagina);
+            paquete_crear_y_enviar(socket_cliente, HEADER_OK, buffer_respuesta);
+            free(bytes_leidos);
+        }
+        else if (header == HEADER_actualizar_pagina_completa){
+
+            uint32_t pid;
+            uint32_t direccion_fisica;
+            void* datos = malloc(config_memoria.tam_pagina);
+            buffer_read(buffer, &pid, sizeof(uint32_t));
+            buffer_read(buffer, &direccion_fisica, sizeof(uint32_t));
+            buffer_read(buffer, datos, config_memoria.tam_pagina);
+
+            usleep(config_memoria.retardo_memoria * 1000); // retardo memoria
+            escribir_memoria(pid, direccion_fisica, datos, config_memoria.tam_pagina);
+
+            free(datos);
+
+            paquete_crear_y_enviar_vacio(socket_cliente, HEADER_OK);
+        }
+        else{
+            log_debug(logger_memoria, "Operación desconocida.");
         }
 
         buffer_destroy(buffer);
@@ -33,6 +191,7 @@ void* atender_cpu_memoria(void* socket_cliente_ptr){
 
     return NULL;
 }
+
 
 void* atender_kernel_memoria(void* socket_cliente_ptr){
 
@@ -52,7 +211,8 @@ void* atender_kernel_memoria(void* socket_cliente_ptr){
         uint32_t tamanio;
         buffer_read(buffer, &pid, sizeof(uint32_t));
         buffer_read(buffer, &tamanio, sizeof(uint32_t));
-                    
+
+        // retardo ?     
         t_proceso_memoria* proceso = crear_proceso_mutex(pid, tamanio);
         if (proceso != NULL){
             paquete_crear_y_enviar_vacio(socket_cliente, HEADER_confirmacion_exitosa);
@@ -66,6 +226,7 @@ void* atender_kernel_memoria(void* socket_cliente_ptr){
         uint32_t pid;
         buffer_read(buffer, &pid, sizeof(uint32_t));
 
+        // retardo ?
         int r = memory_dump(pid);
 
         if (r >= 0){
@@ -76,10 +237,11 @@ void* atender_kernel_memoria(void* socket_cliente_ptr){
         }
     }
     else if (header == HEADER_swap_in) {
-                    
+     
         uint32_t pid;
         buffer_read(buffer, &pid, sizeof(uint32_t));
 
+        usleep(config_memoria.retardo_swap * 1000); // retardo swap
         int r = suspender_proceso_mutex(pid);
 
         if (r >= 0){
@@ -94,10 +256,11 @@ void* atender_kernel_memoria(void* socket_cliente_ptr){
         uint32_t pid;
         buffer_read(buffer, &pid, sizeof(uint32_t));
 
+        usleep(config_memoria.retardo_swap * 1000); // retardo swap
         int r = subir_proceso_desde_swap_mutex(pid);
 
         if (r >= 0){
-            paquete_crear_y_enviar_vacio(socket_cliente, HEADER_swap_out_exitoso);
+            paquete_crear_y_enviar_vacio(socket_cliente, HEADER_manejo_exitoso);
         }
         else{
             paquete_crear_y_enviar_vacio(socket_cliente, HEADER_swap_out_fallido);

@@ -187,6 +187,7 @@ static t_proceso_memoria* crear_proceso (uint32_t pid, uint32_t tamanio){
         int frame_libre = obtener_frame_libre(); 
         if (frame_libre == -1){
             log_error(logger_memoria, "## PID: %d - No hay frame libre para cierta pagina del proceso", pid);
+            free(proceso->metricas);
             free(proceso);
             return NULL; // exit failure porque se verifica si hay frames suficientes antes de empezar a asignarlos, por lo que hay un error de sincronizacion
         }
@@ -194,6 +195,9 @@ static t_proceso_memoria* crear_proceso (uint32_t pid, uint32_t tamanio){
         asignar_frame_a_pagina_pid(pid, i, frame_libre);
     }
     // mutex frames unlock
+
+    t_instrucciones_proceso* instrucciones = cargar_instrucciones(pid);
+    proceso->instrucciones = instrucciones;
 
     char* pid_key = string_itoa(pid);
     dictionary_put(pid_diccionario, pid_key, proceso);
@@ -244,6 +248,12 @@ int obtener_frame_de_pagina(t_proceso_memoria* proceso, uint32_t pagina){
     }
 }
 
+int obtener_frame_de_pagina_pid(uint32_t pid, uint32_t pagina){
+
+    t_proceso_memoria* proceso = obtener_proceso_por_pid(pid);
+    return obtener_frame_de_pagina(proceso, pagina);
+}
+
 // sobrecarga que permite cambiar el valor de validez
 int obtener_frame_de_pagina_y_sacar_validez(t_proceso_memoria* proceso, uint32_t pagina){
 
@@ -265,6 +275,11 @@ t_tabla* obtener_tabla_raiz (uint32_t pid){
     return proceso->tabla_raiz;
 }
 
+static void destruir_instrucciones(t_instrucciones_proceso* instrucciones) {
+    list_destroy_and_destroy_elements(instrucciones->instrucciones, free);
+    free(instrucciones);
+}
+
 // libera toda la memoria asignada a un proceso, incluyendo su tabla de paginas y sus frames fisicos en memoria
 static void destruir_proceso(uint32_t pid){
 
@@ -273,13 +288,16 @@ static void destruir_proceso(uint32_t pid){
     if(!proceso) return;
 
     destruir_tabla(proceso, proceso->tabla_raiz, 1);
+
     uint32_t accesos_tablas = proceso->metricas->accesos_tablas;
     uint32_t instrucciones_solicitadas = proceso->metricas->instrucciones_solicitadas;
     uint32_t bajadas_a_swap = proceso->metricas->bajadas_a_swap;
     uint32_t subidas_a_memoria = proceso->metricas->subidas_a_memoria;
     uint32_t lecturas = proceso->metricas->lecturas;
     uint32_t escrituras = proceso->metricas->escrituras;
+
     free(proceso->metricas);
+    destruir_instrucciones(proceso->instrucciones);
     free(proceso);
 
     eliminar_paginas_de_proceso_en_swap(pid); // libero el proceso del swap
@@ -309,11 +327,6 @@ void escribir_frame(uint32_t pid, int frame, void* datos){
     escribir_memoria(pid, direccion_fisica, datos, config_memoria.tam_pagina);
 }
 
-void liberar_bitmap_frames(){
-    bitarray_destroy(bitmap_frames);
-    free(bitmap_memoria);
-}
-
 void destruir_todos_los_procesos() {
 
     t_list* pids = dictionary_keys(pid_diccionario);
@@ -335,6 +348,10 @@ void destruir_todos_los_procesos() {
     log_info(logger_memoria, "## Todos los procesos fueron eliminados");
 }
 
+void liberar_bitmap_frames(){
+    bitarray_destroy(bitmap_frames);
+    free(bitmap_memoria);
+}
 
 void destruir_diccionario(){
     dictionary_destroy(pid_diccionario);

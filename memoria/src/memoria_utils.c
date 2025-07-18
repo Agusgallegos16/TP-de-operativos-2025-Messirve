@@ -4,6 +4,16 @@
 t_memoria_config config_memoria;
 void* memoria_principal = NULL;
 
+bool obtener_path_config(int argc, char* argv[], char** path_config) {
+    if (argc < 2) {
+        printf("Error: faltan argumentos. Uso: %s [RUTA_CONFIG]\n", argv[0]);
+        return false;
+    }
+
+    *path_config = argv[1];
+    return true;
+}
+
 void cargar_configuracion(t_config* config) {
 
     config_memoria.puerto_escucha     = strdup(config_get_string_value(config, "PUERTO_ESCUCHA"));
@@ -56,7 +66,55 @@ void destruir_sincronizacion(void)
     pthread_mutex_destroy(&mutex_swap);
 }
 
-uint8_t* leer_memoria(uint32_t pid, uint32_t direccion_fisica, uint32_t cantidad_de_bytes){ // Falta hacer free a lo que retorna, devuelve uint8_t* osea que se puede recorrer byte por byte por aritmetica de punteros
+t_instrucciones_proceso* cargar_instrucciones(uint32_t pid) {
+    char* path = config_memoria.path_instrucciones;
+    FILE* file = fopen(path, "r");
+    if (!file) {
+        log_error(logger_memoria, "No se pudo abrir archivo de instrucciones de PID: %d", pid);
+        free(path);
+        return NULL;
+    }
+
+    t_instrucciones_proceso* instrucciones = malloc(sizeof(t_instrucciones_proceso));
+    instrucciones->instrucciones = list_create();
+    instrucciones->puntero_instruccion_actual = 0;
+
+    char* linea = NULL;
+    size_t len = 0;
+    while (getline(&linea, &len, file) != -1) {
+        string_trim(&linea);
+        list_add(instrucciones->instrucciones, strdup(linea));
+    }
+
+    free(linea);
+    fclose(file);
+    free(path);
+
+    log_info(logger_memoria, "PID %d: se cargaron %d instrucciones", pid, list_size(instrucciones->instrucciones));
+    return instrucciones;
+}
+
+static char* obtener_siguiente_instruccion(t_proceso_memoria* proceso) {
+    t_instrucciones_proceso* instrucciones = proceso->instrucciones;
+    if (instrucciones->puntero_instruccion_actual >= list_size(instrucciones->instrucciones)){
+        return NULL;
+    }
+    char* instruccion = list_get(instrucciones->instrucciones, instrucciones->puntero_instruccion_actual);
+    instrucciones->puntero_instruccion_actual++;
+    return instruccion;
+}
+
+char* obtener_instruccion_pedida(uint32_t pid, uint32_t pc){
+
+    t_proceso_memoria* proceso = obtener_proceso_por_pid(pid);
+    proceso->instrucciones->puntero_instruccion_actual = pc;
+    proceso->metricas->instrucciones_solicitadas++;
+    return obtener_siguiente_instruccion (proceso);
+}
+
+// Falta hacer free a lo que retorna, devuelve uint8_t* osea que se puede recorrer byte por byte por aritmetica de punteros
+uint8_t* leer_memoria(uint32_t pid, uint32_t direccion_fisica, uint32_t cantidad_de_bytes){ 
+
     if (direccion_fisica + cantidad_de_bytes > config_memoria.tam_memoria) {
         log_error(logger_memoria, "## Acceso fuera de los límites de memoria");
 
@@ -68,21 +126,24 @@ uint8_t* leer_memoria(uint32_t pid, uint32_t direccion_fisica, uint32_t cantidad
 
     t_proceso_memoria* proceso = obtener_proceso_por_pid(pid);
     proceso->metricas->lecturas++;
+    log_info(logger_memoria, "## PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", pid, direccion_fisica, cantidad_de_bytes);
 
     return buffer;
 }
 
 void escribir_memoria(uint32_t pid, uint32_t direccion_fisica, void* datos, uint32_t cantidad_de_bytes) {
+
     memcpy(memoria_principal + direccion_fisica, datos, cantidad_de_bytes);
 
     t_proceso_memoria* proceso = obtener_proceso_por_pid(pid);
     proceso->metricas->escrituras++;
 
-    log_info(logger_memoria, "## Se escribieron %d bytes en memoria en la direccion %d", cantidad_de_bytes, direccion_fisica);
+    log_info(logger_memoria, "## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", pid, direccion_fisica, cantidad_de_bytes);
 }
 
 
 int memory_dump(uint32_t pid) {
+
     t_proceso_memoria* proceso = obtener_proceso_por_pid(pid);
     if (!proceso) {
         log_error(logger_memoria, "## PID: %d - Dump fallido: proceso no encontrado", pid);
@@ -129,7 +190,7 @@ int memory_dump(uint32_t pid) {
 
     fclose(dump_file);
 
-    log_info(logger_memoria, "## PID: %d - Memory dump completado exitosamente en %s", pid, filename);
+    log_info(logger_memoria, "## PID: %d - Memory Dump solicitado", pid);
 
     return 0;
 }
