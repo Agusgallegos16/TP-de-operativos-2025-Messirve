@@ -3,7 +3,13 @@
 t_pcb* recibir_instruccion_kernel(){
 
     t_buffer* buffer = buffer_create();
+    uint8_t header;
+    stream_recv_header(sockets.kernel_dispatch, &header);
     stream_recv_buffer (sockets.kernel_dispatch, buffer);
+    
+    if(header == HEADER_pcb){
+        log_debug(logger,"Llego pcb a cpu para ejecutar");
+    }
     t_pcb* pcb = deserializar_pcb(buffer);
 
     buffer_destroy(buffer);
