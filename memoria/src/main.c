@@ -11,16 +11,18 @@ int main(int argc, char* argv[]) {
         exit(EXIT_FAILURE);
     }
 
+    char* path_log = generar_path_log(path_config);
+
     t_config* config = iniciar_config(path_config);
     cargar_configuracion(config);
 
-    logger_memoria = iniciar_logger(config, "memoria.log", "memoria");
+    logger_memoria = iniciar_logger(config, path_log, "Memoria");
+
+    free(path_log);
 
     reservar_memoria_principal();
     inicializar_frames();
     inicializar_sincronizacion();
-
-
 
 // ======= conexion MEMORIA(servidor) - KERNEL(cliente) - CPU(cliente) =========
     
@@ -37,12 +39,21 @@ int main(int argc, char* argv[]) {
     
     atender_clientes_memoria(servidor_memoria);
     
+
+// ======= Finalizar Memoria =========  
+
+    log_info(logger_memoria, "## Cerrando servidor...");
+
     close(servidor_memoria);
+
+    log_info(logger_memoria, "## Finalizando memoria...");
 
     config_destroy(config);
     destruir_todos_los_procesos();
     liberar_memoria_principal_y_bitmap_frames(); //libera el malloc de memoria y el bitmap_frames
     destruir_sincronizacion();
+
+    log_info(logger_memoria, "## Memoria finalizada correctamente");
     log_destroy(logger_memoria);
     
     return 0;

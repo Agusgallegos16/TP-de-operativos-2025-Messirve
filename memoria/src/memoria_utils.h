@@ -31,6 +31,7 @@ extern void* memoria_principal;
 bool obtener_path_config(int argc, char* argv[], char** path_config);
 
 void cargar_configuracion(t_config* config);
+char* generar_path_log(const char* path_config);
 void reservar_memoria_principal();
 
 void liberar_memoria_principal_y_bitmap_frames();

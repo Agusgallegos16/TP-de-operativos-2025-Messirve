@@ -29,7 +29,28 @@ void cargar_configuracion(t_config* config) {
     config_memoria.path_instrucciones = strdup(config_get_string_value(config, "PATH_INSTRUCCIONES"));
 }
 
+char* generar_path_log(const char* path_config) {
+    // Copiamos el path para no modificar el original
+    char* config_path_copy = strdup(path_config);
 
+    // Obtenemos solo el nombre del archivo (ej: "memoria1.config")
+    char* base_name = basename(config_path_copy);
+
+    // Buscamos la extensión para quitarla
+    char* dot = strrchr(base_name, '.');
+    if (dot != NULL) {
+        *dot = '\0'; // Cortamos el string en el punto
+    }
+
+    // Creamos el nuevo path para el log
+    // Asumimos que los logs se guardan en el directorio actual.
+    char* path_log = malloc(strlen(base_name) + 5); // +5 por ".log" y '\0'
+    sprintf(path_log, "%s.log", base_name);
+
+    free(config_path_copy); // Liberamos la copia que creamos
+
+    return path_log; // Devolvemos el nuevo path, que deberá ser liberado después
+}
 
 //reserva la memoria principal
 void reservar_memoria_principal() {
