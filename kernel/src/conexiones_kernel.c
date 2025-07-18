@@ -34,8 +34,7 @@ void atender_conexion_io(void* args){
         
     // Usamos un header específico para el handshake de I/O
     if (header == HEADER_dispositivo_io) {
-        char* nombre_dispositivo = malloc(buffer->size);
-        buffer_read(buffer, nombre_dispositivo, buffer->size);
+        char* nombre_dispositivo = buffer_read_string(buffer);
         registrar_dispositivo_io(io_manager, nombre_dispositivo, socket_io_device);
         free(nombre_dispositivo);
     } else {

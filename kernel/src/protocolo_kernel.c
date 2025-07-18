@@ -221,16 +221,12 @@ void gestionar_proceso_inicial(int argc, char* argv[], t_planificadores* planifi
     // Leer los argumentos de la línea de comandos
     char* path_pseudocodigo = argv[2];
     int tamanio_proceso = atoi(argv[3]);
-
-    //  Crear el PCB inicial solo si el tamaño es mayor a 0, como indican las pruebas
-    if (tamanio_proceso > 0) {
-        log_info(logger, "Creando proceso inicial. Archivo: %s, Tamaño: %d", path_pseudocodigo, tamanio_proceso);
+    
+    log_info(logger, "Creando proceso inicial. Archivo: %s, Tamaño: %d", path_pseudocodigo, tamanio_proceso);
         
-        t_pcb* pcb_inicial = crear_pcb(0, path_pseudocodigo, tamanio_proceso);
+    t_pcb* pcb_inicial = crear_pcb(0, path_pseudocodigo, tamanio_proceso);
         
-        // Mover el PCB a la cola NEW
-        mover_a_new(planificador, pcb_inicial);
-    } else {
-        log_debug(logger, "Proceso inicial con tamaño 0. No se crea PCB para memoria, se esperan creaciones por syscall.");
-    }
+    // Mover el PCB a la cola NEW
+    mover_a_new(planificador, pcb_inicial);
 }
+
