@@ -85,16 +85,16 @@ void solicitar_informacion_memoria(t_paginacion* paginacion){
     uint32_t cantidad_entradas;
     uint32_t cantidad_niveles;
 
-    // Esperar la respuesta
-    uint8_t header;
-    stream_recv_header(sockets.memoria, &header);
-    t_buffer *respuesta = buffer_create();
 
     uint8_t headerRespuesta;
+    stream_recv_header(sockets.memoria, &headerRespuesta);
+    t_buffer *respuesta = buffer_create();
+    stream_recv_buffer(sockets.memoria,respuesta);
+
+
     if(headerRespuesta != HEADER_OK){
         log_debug(logger,"Informacion de memoria recibida");
     }
-    stream_recv_buffer(sockets.memoria, respuesta);
     
     buffer_read(respuesta, &tamanio_pagina, sizeof(uint32_t));
     buffer_read(respuesta, &cantidad_entradas, sizeof(uint32_t));
