@@ -15,11 +15,6 @@ int main(int argc, char* argv[]) {
 
 // ====== Inicializacion de Estructuras ======
 
-    t_config* config_file = config_create("cpu.config");
-
-    cpu_config = config_cargar(config_file);
-    logger = iniciar_logger_cpu(config_file, id_cpu);
-
     cache_inicializar(cpu_config->entradas_cache);
     tlb_inicializar(cpu_config->entradas_tlb);
 
