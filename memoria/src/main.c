@@ -16,11 +16,11 @@ int main(int argc, char* argv[]) {
 
     t_config* config = iniciar_config(path_config);
     cargar_configuracion(config);
-    instrucciones = cargar_instrucciones();
     
     logger_memoria = iniciar_logger(config, path_log, "Memoria");
-
     free(path_log);
+
+    instrucciones = cargar_instrucciones();
 
     reservar_memoria_principal();
     inicializar_frames();
