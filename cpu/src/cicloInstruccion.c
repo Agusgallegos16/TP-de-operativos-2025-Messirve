@@ -42,7 +42,7 @@ uint8_t buscar_proxima_instruccion(t_pcb* pcb){
 
 bool ejecutar_siguiente_instruccion(uint8_t header, t_pcb* pcb){
     
-    t_buffer *buffer;
+    t_buffer *buffer = NULL;
     switch (header)
     {        
 

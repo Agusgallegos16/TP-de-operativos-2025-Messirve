@@ -169,7 +169,7 @@ void ejecutar_goto(argsGOTO* args, t_pcb* pcb){
 
 // (Valor): Actualiza el PC del proceso al valor pasado por parámetro.
     pcb->programCounter= args->direccion;
-    log_debug(logger, "Instruccion GOTO actualizo pc a %s",args->direccion);
+    log_debug(logger, "Instruccion GOTO actualizo pc a %u",args->direccion);
 
 }
 
