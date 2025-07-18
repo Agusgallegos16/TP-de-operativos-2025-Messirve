@@ -85,29 +85,29 @@ void cache_actualizar_modificado(int nro_pagina) {
 t_entrada_cache* cache_obtener_entrada(int pid, int nro_pagina) {
     
     simular_retardo();
-
-    if (cache->cantidad == 0) return NULL; // Caché vacía
     
     t_entrada_cache* encontrada = NULL;
 
-    t_list_iterator* iterator = list_iterator_create(cache->entradas);
 
-    while(list_iterator_has_next(iterator)) {
-        t_entrada_cache* entrada = list_iterator_next(iterator);
-    
-        if (entrada->pid == pid && entrada->nro_pagina == nro_pagina) {
-            cache_actualizar_modificado(nro_pagina);
-            cache_actualizar_uso(nro_pagina);
-            encontrada = entrada;
+    if (cache->cantidad != 0){
+        t_list_iterator* iterator = list_iterator_create(cache->entradas);
 
-            log_info(logger, "PID: %d - CACHE HIT - Pagina: %d", pid, nro_pagina);
-            break;
+        while(list_iterator_has_next(iterator)) {
+            t_entrada_cache* entrada = list_iterator_next(iterator);
+        
+            if (entrada->pid == pid && entrada->nro_pagina == nro_pagina) {
+
+                cache_actualizar_modificado(nro_pagina);
+                cache_actualizar_uso(nro_pagina);
+                encontrada = entrada;
+
+                log_info(logger, "PID: %d - CACHE HIT - Pagina: %d", pid, nro_pagina);
+                break;
+            }
         }
-    }
-    list_iterator_destroy(iterator);
+    } 
 
     if (encontrada == NULL){
-
         log_info(logger, "PID: %d - CACHE MISS - Pagina: %d", pid, nro_pagina);
     }
     
@@ -119,9 +119,11 @@ void* cache_traer_contenido(int pid, int nro_pagina, int direccion_fisica) {
 
     if (cache->cantidad == cache->capacidad){
         if (strcmp(cpu_config->reemplazo_cache, "CLOCK")){
+            log_debug(logger,"Seleccionando victima de cache por CLOCK...");
             victima = cache_eliminar_victima_clock();
         }
         if (strcmp(cpu_config->reemplazo_cache, "CLOCK-M")){
+            log_debug(logger,"Seleccionando victima de cache por CLOCK-M...");
             victima = cache_eliminar_victima_clock_m();
         }
     }
@@ -155,6 +157,9 @@ t_entrada_cache* cache_eliminar_victima_clock() {
     if (fue_modificada(victima)){
         actualizar_memoria(victima->contenido, victima->direccion_fisica);
     }
+    else{
+        log_debug(logger,"La victima no fue modifica, no actualiza memoria");
+    }
 
     return victima;
 }
@@ -173,6 +178,7 @@ t_entrada_cache* cache_eliminar_victima_clock_m() {
     }
 
     if (fue_modificada(victima)){
+        log_debug(logger,"La victima fue modificada, actualizando memoria...");
         actualizar_memoria(victima->contenido, victima->direccion_fisica);
     }
 
@@ -207,9 +213,13 @@ char* traer_pagina_de_memoria (int direccion_fisica){
     buffer_destroy(buffer_serializado);
 
     t_buffer* buffer = buffer_create();
+    uint8_t headerRespuesta;
+    if(headerRespuesta != HEADER_OK){
+        log_error(logger, "Memoria no envio la pagina para agregar a cache");
+    }
+
     stream_recv_buffer (sockets.memoria, buffer);
-    char* pagina = malloc(buffer->size);
-    buffer_read(buffer,pagina,buffer->size);
+    char* pagina = buffer_read_string(buffer);
     
     return pagina;
 }
