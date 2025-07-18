@@ -92,7 +92,6 @@ t_list* cargar_instrucciones() {
     FILE* file = fopen(path, "r");
     if (!file) {
         log_error(logger_memoria, "No se pudo abrir archivo de instrucciones");
-        free(path);
         return NULL;
     }
 
@@ -107,7 +106,6 @@ t_list* cargar_instrucciones() {
 
     free(linea);
     fclose(file);
-    free(path);
 
     log_info(logger_memoria, "Se cargaron %d instrucciones", list_size(instrucciones));
     return instrucciones;
