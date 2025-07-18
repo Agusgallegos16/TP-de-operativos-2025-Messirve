@@ -46,6 +46,7 @@ int conectar_a_kernel(const char* puerto, const char* ip, char* id_cpu, const ch
     buffer_destroy(buffer_id);
 
     log_info(logger, "Handshake exitoso con Kernel %s.", servidor);
-    
+
+
     return socket_cliente;
 }

@@ -92,8 +92,10 @@ void solicitar_informacion_memoria(t_paginacion* paginacion){
     stream_recv_buffer(sockets.memoria,respuesta);
 
 
-    if(headerRespuesta != HEADER_OK){
+    if(headerRespuesta == HEADER_OK){
         log_debug(logger,"Informacion de memoria recibida");
+    }else{
+        log_debug(logger,"Informacion de memoria NO recibia");
     }
     
     buffer_read(respuesta, &tamanio_pagina, sizeof(uint32_t));
@@ -104,6 +106,7 @@ void solicitar_informacion_memoria(t_paginacion* paginacion){
     paginacion->cant_niveles = cantidad_niveles;
     paginacion->tam_pagina = tamanio_pagina;
 
+    buffer_destroy(respuesta);
 }
 
 char* generar_path_log(const char* path_config) {
