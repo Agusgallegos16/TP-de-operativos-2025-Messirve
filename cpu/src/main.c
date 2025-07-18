@@ -22,12 +22,13 @@ int main(int argc, char* argv[]) {
 // ======= conexion CPU(cliente) - DISPATCH KERNEL(servidor) =========
 
     int socket_dispatch = conectar_a_kernel(cpu_config->puerto_kernel_dispatch, cpu_config->ip_kernel, id_cpu, "Dispatch");
+    log_debug(logger,"Socket Dispatch: %d", socket_dispatch);
 
 
 // ======= conexion CPU(cliente) - INTERRUPT KERNEL(servidor) =========
 
     int socket_interrupt = conectar_a_kernel(cpu_config->puerto_kernel_interrupt, cpu_config->ip_kernel, id_cpu, "Interrupt");
-
+    log_debug(logger,"Socket Interrupt: %d", socket_interrupt);
 
 // ======= conexion CPU(cliente) - MEMORIA(servidor) =========
 
