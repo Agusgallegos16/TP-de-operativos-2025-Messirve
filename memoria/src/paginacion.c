@@ -155,7 +155,7 @@ static void destruir_tabla(t_proceso_memoria* proceso, t_tabla* tabla, uint32_t 
 }
 
 // crea un t_proceso_memoria* donde segun el tamanio indicado, se le asigna un frame de memoria a cada pagina del proceso, el bitmap del frame cambia a 1, no sube datos a memoria, solo asigna frames a las paginas, devuelve NULL si no se pudo crear el proceso
-static t_proceso_memoria* crear_proceso (uint32_t pid, int tamanio){ 
+static t_proceso_memoria* crear_proceso (uint32_t pid, uint32_t tamanio){ 
 
     int paginas_necesarias = (uint32_t) ceil((double)tamanio / config_memoria.tam_pagina);
     uint32_t cantidad_maxima_de_paginas = potencia(config_memoria.entradas_por_tabla, config_memoria.cantidad_niveles);
@@ -187,7 +187,8 @@ static t_proceso_memoria* crear_proceso (uint32_t pid, int tamanio){
         int frame_libre = obtener_frame_libre(); 
         if (frame_libre == -1){
             log_error(logger_memoria, "## PID: %d - No hay frame libre para cierta pagina del proceso", pid);
-            exit(EXIT_FAILURE); // exit failure porque se verifica si hay frames suficientes antes de empezar a asignarlos, por lo que hay un error de sincronizacion
+            free(proceso);
+            return NULL; // exit failure porque se verifica si hay frames suficientes antes de empezar a asignarlos, por lo que hay un error de sincronizacion
         }
         
         asignar_frame_a_pagina_pid(pid, i, frame_libre);
@@ -205,7 +206,7 @@ static t_proceso_memoria* crear_proceso (uint32_t pid, int tamanio){
 
 
 // crear_proceso pero seguro de que no haya condicion de carrera
-t_proceso_memoria* crear_proceso_mutex(uint32_t pid, int tamanio){
+t_proceso_memoria* crear_proceso_mutex(uint32_t pid, uint32_t tamanio){
 
     pthread_mutex_lock(&mutex_frames);
     t_proceso_memoria* proceso = crear_proceso(pid, tamanio);

@@ -31,7 +31,7 @@ int mmu_calcular_direccion(int dir_logica, int pid, int nro_pagina){
         uint8_t headerPedido;
         stream_recv_header(sockets.memoria, &headerPedido);
         
-        if(headerPedido == HEADER_OK ){
+        if(headerPedido == HEADER_OK){
             t_buffer *respuesta = buffer_create();
             stream_recv_buffer(sockets.memoria, respuesta);
             buffer_read(respuesta, actual, respuesta->size);

@@ -25,67 +25,6 @@ int iniciar_servidor(const char* puerto){
     return socket_servidor;
 }
 
-void* atender_cliente_memoria(void* args_void){
-
-    t_args_cliente* args = (t_args_cliente*) args_void;
-
-    int socket_cliente = args->socket_cliente;
-    t_log* logger = args->logger;
-   
-
-    free(args_void); // liberar la memoria reservada para los argumentos
-
-    //recibir y validar handshake
-    t_handshake handshake_recibido;
-    if (recv(socket_cliente, &handshake_recibido, sizeof(t_handshake), MSG_WAITALL) <= 0) {
-        log_error(logger, "Error en handshake o cliente desconectado prematuramente");
-        close(socket_cliente);
-        return NULL;
-    }
-
-    char* cliente_nombre = "Cliente sin identificar";
-
-    if (handshake_recibido == HANDSHAKE_kernel) {
-        cliente_nombre = "Kernel";
-        return NULL;
-    }
-
-    if (handshake_recibido == HANDSHAKE_cpu) {
-        cliente_nombre = "CPU";
-        return NULL;
-    }
-    
-    log_info(logger, "## %s Conectado - FD del socket: %d", cliente_nombre, socket_cliente);
-
-    t_handshake respuesta = HANDSHAKE_OK_CONTINUE;
-    send(socket_cliente, &respuesta, sizeof(t_handshake), 0);
-
-    while (1) {
-        uint8_t header = 0;
-        t_buffer* buffer;
-        int paquete = paquete_recibir(socket_cliente, &header, &buffer);
-        if (paquete == 0) {
-            log_info(logger, "el cliente se desconecto");
-            break; 
-        }
-
-        if (header == 1) { //depende que se envie en el header
-            // manejar_init_proc(paquete, socket_cliente);
-        }
-        else if (header == 2) {
-            // manejar_pedir_instruccion(paquete, socket_cliente);
-        }
-        else {
-            log_warning(logger, "Operación desconocida.");
-        }
-
-        buffer_destroy(buffer);
-    }   
-
-
-    close(socket_cliente); // Cerrás el socket cuando terminás
-    return NULL;
-}
 
 int esperar_atender_cliente(int socket_servidor, t_log* logger, const char* nombreModulo)
 {
@@ -133,34 +72,6 @@ int esperar_atender_cliente(int socket_servidor, t_log* logger, const char* nomb
 
 
 
-void esperar_atender_cliente_hilos(int socket_servidor, t_log* logger, const char* nombreServidor)
-{
-    struct sockaddr_in direccion_cliente;
-    socklen_t tamanio_direccion = sizeof(direccion_cliente);
-
-    //escuchar clientes siempre
-    while(1)
-    {
-        //aceptar conexiones entrante de memoria 
-        int socket_cliente = accept(socket_servidor, (struct sockaddr*)&direccion_cliente, &tamanio_direccion);
-        if(socket_cliente!=-1)
-        {
-            // log_info(logger, "Conectada con alguien"); | Buscar la forma de poner a quien se esta conectando. 
-            t_args_cliente* args = malloc(sizeof(t_args_cliente));
-            args->socket_cliente = socket_cliente;
-            args->logger = logger;
-
-
-            pthread_t hilo;
-            //es un puntero de socket cliente, se pasa al hilo para que se sepa que cliente debe atender el servidor
-            //al usar malloc cada hilo recibe su propio puntero independiente
-            int* socket_cliente_ptr = malloc(sizeof(int));
-            *socket_cliente_ptr = socket_cliente;   //lo copiamos a memoria dinamica
-            pthread_create(&hilo, NULL, (void*) atender_cliente_memoria, (void*) args);
-            pthread_detach(hilo);
-        }
-    }
-}
 
 int conectar_a_servidor(const char* puerto, const char* ip, t_log* logger, const char* nombreServidor, const char* nombreCliente) {
 

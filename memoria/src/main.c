@@ -30,7 +30,7 @@ int main(int argc, char* argv[]) {
         log_info(logger_memoria, "## Memoria esperando conexion...");
     }
     
-    esperar_atender_cliente_hilos(servidor_memoria, logger_memoria, "Memoria");
+    atender_clientes_memoria(servidor_memoria);
     //falta manejo de paquetes segun header en atender_cliente (dentro de esperar_atender_cliente_hilos)
     //falta sincronizacion
 

@@ -23,7 +23,7 @@ void cargar_configuracion(t_config* config) {
 
 //reserva la memoria principal
 void reservar_memoria_principal() {
-    int tamanio = config_memoria.tam_memoria;
+    uint32_t tamanio = config_memoria.tam_memoria;
     memoria_principal = malloc(tamanio);
     if (!memoria_principal) {
         perror("No se pudo reservar memoria principal");

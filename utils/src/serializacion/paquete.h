@@ -74,7 +74,9 @@ enum header
     HEADER_confirmacion_exitosa,
     HEADER_confirmacion_fallida,
     HEADER_swap_in_exitoso,
+    HEADER_swap_in_fallido,
     HEADER_swap_out_exitoso,
+    HEADER_swap_out_fallido,
     HEADER_solicitar_pagina
 };
 typedef enum header t_header;
