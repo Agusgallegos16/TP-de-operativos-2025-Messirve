@@ -1,9 +1,9 @@
 #include "syscalls.h"
 
 //syscalls con cpu
-
-void manejar_init_proc(char* archivo_pseudocodigo, int tamanio, uint32_t pid, t_planificadores* planificador){
-    t_pcb* pcb = crear_pcb(pid++, archivo_pseudocodigo, tamanio);
+// borre char* archivo_pseudocodigo,
+void manejar_init_proc(int tamanio, uint32_t pid, t_planificadores* planificador){
+    t_pcb* pcb = crear_pcb(pid++, tamanio);
     mover_a_new(planificador, pcb);
 }
 

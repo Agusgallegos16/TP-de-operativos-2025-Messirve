@@ -222,10 +222,13 @@ void gestionar_proceso_inicial(int argc, char* argv[], t_planificadores* planifi
     char* path_pseudocodigo = argv[2];
     int tamanio_proceso = atoi(argv[3]);
     
+
     log_info(logger, "Creando proceso inicial. Archivo: %s, Tamaño: %d", path_pseudocodigo, tamanio_proceso);
         
-    t_pcb* pcb_inicial = crear_pcb(0, path_pseudocodigo, tamanio_proceso);
+    t_pcb* pcb_inicial = crear_pcb(0, tamanio_proceso);
         
+    manejar_init_proc(tamanio_proceso, 0, planificador);
+
     // Mover el PCB a la cola NEW
     mover_a_new(planificador, pcb_inicial);
 }

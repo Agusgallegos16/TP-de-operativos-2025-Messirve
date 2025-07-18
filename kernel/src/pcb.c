@@ -1,12 +1,12 @@
 #include "pcb.h"
-
-t_pcb* crear_pcb(uint32_t pid, const char* nombre_archivo_pseudocodigo, int tamanio){
+// borre const char* nombre_archivo_pseudocodigo,
+t_pcb* crear_pcb(uint32_t pid, int tamanio){
     t_temporal* temp = temporal_create();
     t_pcb* pcb = malloc(sizeof(t_pcb));
     pcb->pid = pid;
     pcb->programCounter = 0;
     pcb->tamanio = tamanio;
-    pcb->archivo_pseudocodigo = strdup(nombre_archivo_pseudocodigo);
+    // pcb->archivo_pseudocodigo = strdup(nombre_archivo_pseudocodigo);
     pcb->estado = NEW;
     pcb->metricas_estado = dictionary_create();
     pcb->metricas_tiempo = dictionary_create();
@@ -31,7 +31,7 @@ t_pcb* crear_pcb(uint32_t pid, const char* nombre_archivo_pseudocodigo, int tama
 }
 
 t_pcb* destruir_pcb(t_pcb* pcb){
-    free(pcb->archivo_pseudocodigo);
+    // free(pcb->archivo_pseudocodigo);
     free(pcb->dispositivo_io);
     dictionary_destroy_and_destroy_elements(pcb->metricas_estado, free);
     dictionary_destroy_and_destroy_elements(pcb->metricas_tiempo, free);
