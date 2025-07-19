@@ -200,8 +200,9 @@ void ejecutar_init_proc(argsINIT_PROC* args, t_pcb* pcb){
     t_buffer* buffer = buffer_create();
     buffer_add(buffer, &pcb->pid, sizeof(uint32_t));
     buffer_add(buffer, &pcb->programCounter,sizeof(uint32_t));
-    buffer_add_string(buffer, args->nombre_proceso);
     buffer_add(buffer,&(args->tamanio),sizeof(uint32_t));
+    buffer_add_string(buffer, args->nombre_proceso);
+
     paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_INIT_PROC, buffer);
 
     log_debug(logger, "Instruccion INIT_PROC envio Syscall con archivo de instrucciones");

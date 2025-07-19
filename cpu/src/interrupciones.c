@@ -21,7 +21,7 @@ bool chequear_interrupcion() {
     }
 
     if (resultado > 0){
-        stream_recv_header(sockets.kernel_interrupt, header);
+        stream_recv_header(sockets.kernel_interrupt, &header);
         if (header == HEADER_interrupcion) {
             log_info(logger,"Llega interrupción al puerto Interrupt");
             return true;
