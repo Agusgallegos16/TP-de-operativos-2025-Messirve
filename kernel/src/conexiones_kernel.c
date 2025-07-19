@@ -1,6 +1,8 @@
 #include "conexiones_kernel.h"
 t_log* logger;
 t_config_kernel* config_kernel;
+uint32_t proximo_pid;
+pthread_mutex_t mutex_pid;
 
 void lanzar_hilos_conexion(t_planificadores* planificador, t_io_manager* io_manager){
     t_args_servidores* args = malloc(sizeof(t_args_servidores));

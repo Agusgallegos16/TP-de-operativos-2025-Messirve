@@ -7,7 +7,7 @@ bool chequear_interrupcion() {
 
     if (resultado < 0) {
         if (errno == EAGAIN || errno == EWOULDBLOCK) {
-            // No hay interrupción
+            log_debug(logger, "No se recibio ninguna interrupcion");
             return false;
         } else {
             log_error(logger, "Error al chequear interrupciones: %s", strerror(errno));
@@ -20,10 +20,18 @@ bool chequear_interrupcion() {
         return false;
     }
 
-    if (header == HEADER_interrupcion) {
-        log_info(logger,"Llega interrupción al puerto Interrupt");
-        return true;
+    if (resultado > 0){
+        stream_recv_header(sockets.kernel_interrupt, header);
+        if (header == HEADER_interrupcion) {
+            log_info(logger,"Llega interrupción al puerto Interrupt");
+            return true;
+        }else{
+            log_error(logger, "Llego un header incorrecto a Check Interrupt");
+        }
     }
+    
+
+    
 
     return false;
 }

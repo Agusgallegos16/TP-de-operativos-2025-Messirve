@@ -46,8 +46,9 @@ argsINIT_PROC* deserializar_init_proc(t_buffer* buffer) {
 
     argsINIT_PROC* args = malloc(sizeof(argsINIT_PROC));
 
-    args->nombre_proceso = buffer_read_string(buffer);
     buffer_read(buffer, &args->tamanio, sizeof(uint32_t));
+    args->nombre_proceso = buffer_read_string(buffer);
+    
 
     return args;
 }

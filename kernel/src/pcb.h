@@ -8,6 +8,8 @@ t_pcb* crear_pcb(uint32_t pid, int tamanio);
 
 t_pcb* destruir_pcb(t_pcb* pcb);
 
+uint32_t obtener_siguiente_pid();
+
 t_pcb* buscar_pcb_en_lista(t_list* lista, int pid);
 
 t_pcb* buscar_pcb_en_cola(t_queue* cola, int pid);

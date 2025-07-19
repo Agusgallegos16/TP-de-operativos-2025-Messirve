@@ -3,6 +3,8 @@
 
 static bool enviar_instruccion_y_parametros (int socket_cliente, char* instruccion){
 
+    log_debug(logger_memoria, "Instruccion: %s", instruccion);
+
     if (instruccion == NULL){
         return false;
     }
@@ -52,8 +54,8 @@ static bool enviar_instruccion_y_parametros (int socket_cliente, char* instrucci
         header_respuesta = HEADER_instruccion_INIT_PROC;
         char* nombre_proceso = partes[1];
         uint32_t tamanio = atoi(partes[2]);
-        buffer_add_string(buffer_instruccion, nombre_proceso);
         buffer_add(buffer_instruccion, &tamanio, sizeof(uint32_t));
+        buffer_add_string(buffer_instruccion, nombre_proceso);
     }
     else {
         // liberar memoria
@@ -77,13 +79,13 @@ void* atender_cpu_memoria(void* socket_cliente_ptr){
     int socket_cliente = *(int*)socket_cliente_ptr;
     free(socket_cliente_ptr);
 
-    while(1){
+    while(!g_shutdown_flag){
 
         uint8_t header = 0;
         t_buffer* buffer = NULL;
         int paquete = paquete_recibir(socket_cliente, &header, &buffer);
         if (paquete == 0) {
-            log_info(logger_memoria, "el cliente se desconecto");
+            log_error(logger_memoria, "## Se perdió la conexión con una CPU");
             break; 
         } 
         
@@ -130,7 +132,6 @@ void* atender_cpu_memoria(void* socket_cliente_ptr){
                 log_error(logger_memoria, "Instrucción inválida recibida: %s", instruccion);
             }
             
-            free(instruccion);
         }
         else if(header ==  HEADER_solicitud_memoria_lectura){
 
@@ -149,6 +150,7 @@ void* atender_cpu_memoria(void* socket_cliente_ptr){
             paquete_crear_y_enviar(socket_cliente, HEADER_OK, buffer_respuesta);
             free(bytes_leidos);
             buffer_destroy(buffer_respuesta);
+            log_debug(logger_memoria, "## Se leyo en memoria");
         }
         else if (header == HEADER_solicitud_memoria_escritura){
 
@@ -167,6 +169,7 @@ void* atender_cpu_memoria(void* socket_cliente_ptr){
             free(datos);
 
             paquete_crear_y_enviar_vacio(socket_cliente, HEADER_OK);
+            log_debug(logger_memoria, "## Se escribio en memoria");
         }
         else if (header == HEADER_leer_pagina_completa){
 
@@ -183,6 +186,7 @@ void* atender_cpu_memoria(void* socket_cliente_ptr){
             paquete_crear_y_enviar(socket_cliente, HEADER_OK, buffer_respuesta);
             free(bytes_leidos);
             buffer_destroy(buffer_respuesta);
+            log_debug(logger_memoria, "## Se leyo pagina completa");
         }
         else if (header == HEADER_actualizar_pagina_completa){
 
@@ -199,9 +203,10 @@ void* atender_cpu_memoria(void* socket_cliente_ptr){
             free(datos);
 
             paquete_crear_y_enviar_vacio(socket_cliente, HEADER_OK);
+            log_debug(logger_memoria, "## Se actualizo pagina completa");
         }
         else{
-            log_debug(logger_memoria, "Operación desconocida.");
+            log_debug(logger_memoria, "## Operación desconocida.");
         }
 
         buffer_destroy(buffer);
@@ -303,23 +308,33 @@ void* atender_kernel_memoria(void* socket_cliente_ptr){
     return NULL;
 }
 
-void atender_clientes_memoria(int socket_servidor){
-    
+void* atender_clientes_memoria(){
+
     struct sockaddr_in direccion_cliente;
     socklen_t tamanio_direccion = sizeof(direccion_cliente);
 
     //escuchar clientes siempre
-    while(1)
+    while(!g_shutdown_flag)
     {
         //aceptar conexiones entrante de memoria 
         int socket_cliente = accept(socket_servidor, (struct sockaddr*)&direccion_cliente, &tamanio_direccion);
+        if (socket_cliente == -1){
+            if (g_shutdown_flag){
+                log_info(logger_memoria, "## Finalizando hilo de clientes...");
+                break;
+            }
+            log_error(logger_memoria, "## Error aceptando conexión");
+            continue;
+        }
         if(socket_cliente!=-1)
-        {
+        {   
+            
             //recibir y validar handshake
             t_handshake handshake_recibido;
             if (recv(socket_cliente, &handshake_recibido, sizeof(t_handshake), MSG_WAITALL) <= 0) {
                 log_error(logger_memoria, "## Error en handshake o cliente desconectado prematuramente");
                 close(socket_cliente);
+                continue;
             }
 
 
@@ -355,5 +370,7 @@ void atender_clientes_memoria(int socket_servidor){
 
             }           
         }
+        
     }
+    return NULL;
 }

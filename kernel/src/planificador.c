@@ -11,6 +11,7 @@ t_planificadores *inicializar_planificadores(){
     pthread_mutex_init(&planificador->mutex_ready, NULL);
     pthread_mutex_init(&planificador->mutex_execute, NULL);
     pthread_mutex_init(&planificador->mutex_cpu, NULL);
+    pthread_mutex_init(&mutex_pid, NULL);
     sem_init(&planificador->semaforo_ready, 0, 0);
 
     // Medio plazo
@@ -149,9 +150,9 @@ void *hilo_planificador_corto_plazo(void *arg){
              // Si la cola se vació en el último instante.
             continue;
         }
-        cpu->disponible = false;
-        cpu->pcb_asignado = pcb;
-        pcb->cpu_socket = cpu->socket_dispatch;
+        cpu_libre->disponible = false;
+        cpu_libre->pcb_asignado = pcb;
+        pcb->cpu_socket = cpu_libre->socket_dispatch;
 
         pthread_mutex_unlock(&planificador->mutex_ready);
         pthread_mutex_unlock(&planificador->mutex_cpu);

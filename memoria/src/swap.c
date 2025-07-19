@@ -357,6 +357,7 @@ int subir_proceso_desde_swap_mutex(uint32_t pid){
 
 void eliminar_paginas_de_proceso_en_swap(uint32_t pid) {
     // mutex bitmap_swap + paginas_en_swap lock
+    if (!paginas_en_swap) return;
 
     for (int i = 0; i < list_size(paginas_en_swap);) {
         t_pagina_swap* entrada = list_get(paginas_en_swap, i);
@@ -377,10 +378,15 @@ void eliminar_paginas_de_proceso_en_swap(uint32_t pid) {
     // mutex bitmap_swap + paginas_en_swap unlock
 }
 
-void liberar_swap(){
-
-    bitarray_destroy(bitmap_swap);
-    list_destroy_and_destroy_elements(paginas_en_swap, free);
+void liberar_swap() {
+    if (bitmap_swap) {
+        bitarray_destroy(bitmap_swap);
+        bitmap_swap = NULL;
+    }
+    if (paginas_en_swap) {
+        list_destroy_and_destroy_elements(paginas_en_swap, free);
+        paginas_en_swap = NULL;
+    }
     free(bitmap_buffer);
     close(fd_swap);
 }

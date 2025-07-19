@@ -197,9 +197,18 @@ static t_proceso_memoria* crear_proceso (uint32_t pid, uint32_t tamanio){
     // mutex frames unlock
 
     // t_instrucciones_proceso* instrucciones = cargar_instrucciones(pid);
-    // proceso->instrucciones = instrucciones;
-
     char* pid_key = string_itoa(pid);
+    // proceso->instrucciones = instrucciones;
+    if (dictionary_has_key(pid_diccionario, pid_key)) {
+    // remueve y libera el viejo
+        t_proceso_memoria* viejo = dictionary_remove(pid_diccionario, pid_key);
+        // libera su tabla, métricas y swap igual que en destruir_proceso
+        destruir_tabla(viejo, viejo->tabla_raiz, 1);
+        eliminar_paginas_de_proceso_en_swap(pid);
+        free(viejo->metricas);
+        free(viejo);
+    }   
+    
     dictionary_put(pid_diccionario, pid_key, proceso);
     free(pid_key);
 
@@ -283,7 +292,9 @@ t_tabla* obtener_tabla_raiz (uint32_t pid){
 // libera toda la memoria asignada a un proceso, incluyendo su tabla de paginas y sus frames fisicos en memoria
 static void destruir_proceso(uint32_t pid){
 
-    t_proceso_memoria* proceso = obtener_proceso_por_pid(pid);
+    char* pid_str = string_itoa(pid);
+    t_proceso_memoria* proceso = dictionary_remove(pid_diccionario, pid_str);
+    free(pid_str);
 
     if(!proceso) return;
 
@@ -301,15 +312,10 @@ static void destruir_proceso(uint32_t pid){
 
     eliminar_paginas_de_proceso_en_swap(pid); // libero el proceso del swap
 
-    char* pid_key = string_itoa(pid);
-    dictionary_remove(pid_diccionario, pid_key);
-    free(pid_key);
-
     log_info(logger_memoria, 
     "## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.: %d; Esc.Mem.: %d",
     pid, accesos_tablas, instrucciones_solicitadas, bajadas_a_swap, subidas_a_memoria, lecturas, escrituras 
     );
-    
 }
 
 void destruir_proceso_mutex(uint32_t pid){
@@ -333,16 +339,14 @@ void destruir_todos_los_procesos() {
     for (int i = 0; i < list_size(pids); i++) {
         char* pid_str = list_get(pids, i);
         uint32_t pid = atoi(pid_str);
+ 
+        destruir_proceso(pid);
 
-        t_proceso_memoria* proceso = dictionary_remove(pid_diccionario, pid_str);
-        if (proceso != NULL) {
-            destruir_proceso(pid);
-        }
-
-        free(pid_str);  
+        // free(pid_str);  
     }
-
     list_destroy(pids);
+
+    destruir_diccionario();
 
     log_info(logger_memoria, "## Todos los procesos fueron eliminados");
 }

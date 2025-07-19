@@ -65,7 +65,6 @@ void reservar_memoria_principal() {
 
 
 void liberar_memoria_principal_y_bitmap_frames() {
-    destruir_diccionario();
     liberar_bitmap_frames();
     if (memoria_principal) {
         free(memoria_principal);
@@ -99,15 +98,39 @@ t_list* cargar_instrucciones() {
 
     char* linea = NULL;
     size_t len = 0;
-    while (getline(&linea, &len, file) != -1) {
-        string_trim(&linea);
-        list_add(instrucciones, strdup(linea));
+
+    ssize_t read;
+
+    while ((read = getline(&linea, &len, file)) != -1) {
+        // Eliminar saltos de línea CR/LF al final
+        while (read > 0 && (linea[read-1] == '\n' || linea[read-1] == '\r')) {
+            linea[--read] = '\0';
+        }
+        // Opcional: saltar líneas vacías
+        if (read == 0) continue;
+
+        // Opcional: recortar espacios al inicio y al final
+        char* start = linea;
+        while (*start && isspace((unsigned char)*start)) start++;
+        char* end = start + strlen(start) - 1;
+        while (end > start && isspace((unsigned char)*end)) *end-- = '\0';
+
+        list_add(instrucciones, strdup(start));
     }
+
+
+
+
+
+    // while (getline(&linea, &len, file) != -1) {
+    //     string_trim(&linea);
+    //     list_add(instrucciones, strdup(linea));
+    // }
 
     free(linea);
     fclose(file);
 
-    log_info(logger_memoria, "Se cargaron %d instrucciones", list_size(instrucciones));
+    log_info(logger_memoria, "## Se cargaron %d instrucciones", list_size(instrucciones));
     return instrucciones;
 }
 

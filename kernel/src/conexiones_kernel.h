@@ -5,6 +5,9 @@
 
 extern t_log* logger;
 extern t_config_kernel* config_kernel;
+extern uint32_t proximo_pid = 1;
+extern pthread_mutex_t mutex_pid;
+
 
 void lanzar_hilos_conexion(t_planificadores* planificador, t_io_manager* io_manager);
 
