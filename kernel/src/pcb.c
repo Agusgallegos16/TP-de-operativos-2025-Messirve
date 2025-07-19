@@ -3,7 +3,7 @@
 extern uint32_t proximo_pid; // El PID 0 es para el proceso inicial
 extern pthread_mutex_t mutex_pid;
 
-t_pcb* crear_pcb(uint32_t pid, const char* nombre_archivo_pseudocodigo, int tamanio){
+t_pcb* crear_pcb(uint32_t pid, const char* nombre_archivo_pseudocodigo, uint32_t tamanio){
 
     t_temporal* temp = temporal_create();
     t_pcb* pcb = malloc(sizeof(t_pcb));

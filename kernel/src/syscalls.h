@@ -11,7 +11,7 @@
  * @param tamanio Tamaño en bytes que ocupará el proceso en memoria.
  */
 //char* archivo_pseudocodigo,
-void manejar_init_proc(char* archivo_pseudocodigo, int tamanio, t_planificadores* planificador); 
+void manejar_init_proc(char* archivo_pseudocodigo, uint32_t tamanio, t_planificadores* planificador); 
 
 void manejar_syscall_exit(t_planificadores* planificador, t_io_manager* io_manager, t_pcb* pcb);
 

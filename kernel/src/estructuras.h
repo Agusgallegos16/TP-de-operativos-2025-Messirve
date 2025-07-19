@@ -30,7 +30,7 @@ typedef enum {
 typedef struct pcb{
     uint32_t pid;
     uint32_t programCounter;
-    int tamanio;
+    uint32_t tamanio;
     // char* archivo_pseudocodigo; no se si es necesario, creo que no
     t_estado estado;
     t_dictionary* metricas_estado;
@@ -99,15 +99,15 @@ typedef struct{
 typedef struct {
     uint32_t pid;
     uint32_t pc;
-    char* path;
     int tamanio;
+    char* path;
 } t_syscall_init_proc;
 
 typedef struct {
     uint32_t pid;
     uint32_t pc;
-    char* nombre_dispositivo;
     uint32_t tiempo_bloqueo;
+    char* nombre_dispositivo;
 } t_syscall_io;
 
 typedef struct {
