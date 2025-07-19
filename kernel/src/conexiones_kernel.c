@@ -31,7 +31,7 @@ void atender_conexion_io(void* args){
     free(argumentos);
 
     uint8_t header;
-    t_buffer* buffer;
+    t_buffer* buffer = NULL;
     paquete_recibir(socket_io_device, &header, &buffer);
         
     // Usamos un header específico para el handshake de I/O
@@ -76,7 +76,7 @@ void* atender_conexion_dispatch(void* args){
 
     // Handshake: Recibir el ID de la CPU
     uint8_t header_handshake;
-    t_buffer* buffer_handshake;
+    t_buffer* buffer_handshake = NULL;
     paquete_recibir(socket_dispatch, &header_handshake, &buffer_handshake);
     if(header_handshake == HEADER_HANDSHAKE_CPU) {
         char* id_cpu = malloc(buffer_handshake->size);
@@ -166,7 +166,7 @@ void atender_conexion_interrupt(void* args){
     free(argumentos);
     // Handshake: Recibir el ID de la CPU
     uint8_t header;
-    t_buffer* buffer;
+    t_buffer* buffer = NULL;
     paquete_recibir(socket_interrupt, &header, &buffer);
     if (header == HEADER_HANDSHAKE_CPU) {
         char* id_cpu = malloc(buffer->size);

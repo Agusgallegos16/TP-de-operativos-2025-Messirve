@@ -202,7 +202,7 @@ t_buffer* realizar_transaccion_con_memoria(t_header header_peticion, t_buffer* b
     }
     // 4. CERRAR
     close(socket_memoria);
-
+    buffer_destroy(buffer_respuesta);
     return buffer_respuesta;
 }
 

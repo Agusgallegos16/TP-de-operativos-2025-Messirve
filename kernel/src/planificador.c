@@ -52,14 +52,14 @@ void lanzar_hilos_planificador(t_planificadores* planificador, t_io_manager* io_
 void liberar_planificadores(t_planificadores* planificador) {
     if (!planificador) return;
     // Colas y listas
-    queue_destroy_and_destroy_elements(planificador->cola_ready, free);
-    queue_destroy_and_destroy_elements(planificador->cola_susp_ready, free);
-    queue_destroy_and_destroy_elements(planificador->cola_susp_blocked, free);
-    queue_destroy_and_destroy_elements(planificador->cola_new, free);
-    queue_destroy_and_destroy_elements(planificador->cola_exit, free);
+    queue_destroy_and_destroy_elements(planificador->cola_ready, (void*)destruir_pcb);
+    queue_destroy_and_destroy_elements(planificador->cola_susp_ready, (void*)destruir_pcb);
+    queue_destroy_and_destroy_elements(planificador->cola_susp_blocked, (void*)destruir_pcb);
+    queue_destroy_and_destroy_elements(planificador->cola_new, (void*)destruir_pcb);
+    queue_destroy_and_destroy_elements(planificador->cola_exit, (void*)destruir_pcb);
 
-    list_destroy_and_destroy_elements(planificador->dispositivos, free);
-    list_destroy_and_destroy_elements(planificador->procesos_en_ejecucion, free);
+    list_destroy_and_destroy_elements(planificador->procesos_en_ejecucion, (void*)destruir_pcb);
+    list_destroy_and_destroy_elements(planificador->cpus_conectadas, destruir_cpu_conectada);
     list_destroy_and_destroy_elements(planificador->cpus_conectadas, destruir_cpu_conectada);;
 
     // Mutexes
