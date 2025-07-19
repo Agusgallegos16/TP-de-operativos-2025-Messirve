@@ -49,5 +49,4 @@ void destruir_dispositivo_io(void* elemento);
 void intentar_despachar_io(t_io_manager* io_manager, char* nombre_dispositivo);
 
 
-
 #endif

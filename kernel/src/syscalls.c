@@ -385,38 +385,38 @@ void* hilo_escuchar_dispositivo_io(void* arg){
 }
 
 void manejar_desconexion_io(t_io_manager* io_manager, t_dispositivo_io* dispositivo_desconectado){
+    
+    t_list* pcb_a_finalizar = list_create();
+    log_debug(logger, "manejando deconexion...");
     pthread_mutex_lock(&io_manager->mutex);
-    pthread_mutex_lock(&dispositivo_desconectado->mutex);
+    log_debug(logger, "pso el mutex de manejar desc io");
     // Finalizar el proceso que estaba en ejecución
     if (dispositivo_desconectado->pid_proceso_actual != -1) {
         t_pcb* pcb_ejecutando = buscar_pcb_global(io_manager->planificador, io_manager, dispositivo_desconectado->pid_proceso_actual);
         if(pcb_ejecutando){
-            log_warning(logger, "## Desconexión de IO '%s'. PID %d pasa a EXIT.", dispositivo_desconectado->nombre, pcb_ejecutando->pid);
-            manejar_syscall_exit(io_manager->planificador, io_manager, pcb_ejecutando);
+            list_add(pcb_a_finalizar, pcb_ejecutando);
         }
     }
     // Finalizar todos los procesos en la cola de espera de ese dispositivo
     t_queue* cola_afectada = dictionary_get(io_manager->colas_de_espera, dispositivo_desconectado->nombre);
-    while (!queue_is_empty(cola_afectada)){
-        t_pcb* pcb_esperando = queue_pop(cola_afectada);
-        log_warning(logger, "## Desconexión de IO '%s'. PID %d (en espera) pasa a EXIT.", dispositivo_desconectado->nombre, pcb_esperando->pid);
-        manejar_syscall_exit(io_manager->planificador, io_manager, pcb_esperando);
-    } 
+    if (cola_afectada){
+        list_add_all(pcb_a_finalizar, cola_afectada->elements);
+        // Vaciamos la cola original para que nadie más intente usarlos
+        list_clean(cola_afectada->elements); 
+    }
     // Quitar el dispositivo de la lista de dispositivos del Kernel
-    int indice_a_remover = -1;
-    for(int i = 0; i < list_size(io_manager->dispositivos); i++) {
-        t_dispositivo_io* disp_en_lista = list_get(io_manager->dispositivos, i);
-        if (disp_en_lista == dispositivo_desconectado){
-            indice_a_remover = i;
-            break;
-        }
-    }
-    if(indice_a_remover != -1){
-        t_dispositivo_io* disp_removido = list_remove(io_manager->dispositivos, indice_a_remover);
-        log_info(logger, "Dispositivo '%s' eliminado del sistema.", disp_removido->nombre);
-        destruir_dispositivo_io(disp_removido);
-    }
+    bool _es_el_dispositivo(void* elem) { return (t_dispositivo_io*)elem == dispositivo_desconectado; }
+    list_remove_and_destroy_by_condition(io_manager->dispositivos, _es_el_dispositivo, (void*)destruir_dispositivo_io);
+    
     pthread_mutex_unlock(&io_manager->mutex);
+
+    void _finalizar_pcb(void* pcb_void){
+        manejar_syscall_exit(io_manager->planificador, io_manager, (t_pcb*)pcb_void);
+    }
+
+    list_iterate(pcb_a_finalizar, _finalizar_pcb);
+
+    list_destroy(pcb_a_finalizar);
 }
 
 void destruir_dispositivo_io(void* elemento){
@@ -427,3 +427,4 @@ void destruir_dispositivo_io(void* elemento){
     pthread_mutex_destroy(&dispositivo->mutex);
     free(dispositivo);
 }
+
