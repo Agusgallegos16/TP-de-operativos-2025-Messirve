@@ -7,12 +7,7 @@ bool enviar_a_cpu(t_planificadores* planificador, t_cpu_conectada* cpu, t_pcb* p
         log_error(logger, "Se intento enviar PCB nulo a CPU");
         return false;
     }
-    //Asigna CPU al PCB y PCB al CPU
-    pthread_mutex_lock(&planificador->mutex_cpu);
-    cpu->disponible = false;
-    cpu->pcb_asignado = pcb;
-    pcb->cpu_socket = cpu->socket_dispatch;
-    pthread_mutex_unlock(&planificador->mutex_cpu);
+    
     // enviar datos
     t_buffer* buffer = buffer_create();
     buffer_add(buffer, &pcb->pid, sizeof(uint32_t));
