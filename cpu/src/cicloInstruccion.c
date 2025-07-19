@@ -90,6 +90,7 @@ bool ejecutar_siguiente_instruccion(t_instruccion instruccion, t_pcb* pcb){
             log_info(logger," PID: %u - Ejecutando: WRITE - Direccion: %u Valor: %s", pcb->pid, argsw->direccion, argsw->valor);
             ejecutar_write(argsw,logger,pcb);
 
+            free(argsw->valor);
             free(argsw);
 
             pcb->programCounter++;
@@ -133,6 +134,7 @@ bool ejecutar_siguiente_instruccion(t_instruccion instruccion, t_pcb* pcb){
 
             ejecutar_io(argsi,pcb);
 
+            free(argsi->dispositivo);
             free(argsi);  
 
             pcb->programCounter++;
@@ -142,13 +144,14 @@ bool ejecutar_siguiente_instruccion(t_instruccion instruccion, t_pcb* pcb){
     
         case HEADER_instruccion_INIT_PROC:
 
-            argsINIT_PROC* args = deserializar_init_proc(buffer);
+            argsINIT_PROC* argsp = deserializar_init_proc(buffer);
 
-            log_info(logger," PID: %u - Ejecutando: INIT PROC - Proceso: %s Tamanio: %u", pcb->pid, args->nombre_proceso, args->tamanio);
+            log_info(logger," PID: %u - Ejecutando: INIT PROC - Proceso: %s Tamanio: %u", pcb->pid, argsp->nombre_proceso, argsp->tamanio);
 
-            ejecutar_init_proc(args,pcb);
+            ejecutar_init_proc(argsp,pcb);
 
-            free(args);            
+            free(argsp->nombre_proceso);
+            free(argsp);            
 
             pcb->programCounter++;
 
