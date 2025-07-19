@@ -162,7 +162,7 @@ void *hilo_planificador_corto_plazo(void *arg){
         list_add(planificador->procesos_en_ejecucion, pcb);
         pthread_mutex_unlock(&planificador->mutex_execute);
 
-        log_info(logger, "PCP: Despachando PID %d a CPU.", pcb->pid);
+        log_debug(logger, "PCP: Despachando PID %d a CPU.", pcb->pid);
         enviar_a_cpu(planificador, cpu_libre, pcb);
     }
 }
@@ -194,11 +194,11 @@ void actualizar_burst_estimado(t_pcb* pcb, uint32_t tiempo_real_ejecutado, bool 
     float alpha = config_kernel->alfa;
     if (fue_desalojado) {
         pcb->burst_restante -= tiempo_real_ejecutado;
-        log_info(logger, "## PID: %d - Desalojado. Ráfaga restante: %.2f ms", pcb->pid, pcb->burst_restante);
+        log_debug(logger, "## PID: %d - Desalojado. Ráfaga restante: %.2f ms", pcb->pid, pcb->burst_restante);
     } else {
         pcb->burst_estimado = (alpha * tiempo_real_ejecutado) + ((1 - alpha) * pcb->burst_estimado);
         pcb->burst_restante = 0;
-        log_info(logger, "## PID: %d - Ráfaga finalizada. Nueva estimación: %.2f ms", pcb->pid, pcb->burst_estimado);
+        log_debug(logger, "## PID: %d - Ráfaga finalizada. Nueva estimación: %.2f ms", pcb->pid, pcb->burst_estimado);
     }
 }
 
@@ -216,7 +216,7 @@ void verificar_desalojo(t_planificadores* planificador){
     for (int i = 0; i < list_size(planificador->procesos_en_ejecucion); i++) {
         t_pcb* en_exec = list_get(planificador->procesos_en_ejecucion, i);
         if (mas_corto_en_ready->burst_restante < en_exec->burst_restante) {
-            log_info(logger, "## PID %d (%.2f ms) desaloja a PID %d (%.2f ms)", mas_corto_en_ready->pid, mas_corto_en_ready->burst_restante, en_exec->pid, en_exec->burst_restante);
+            log_debug(logger, "## PID %d (%.2f ms) desaloja a PID %d (%.2f ms)", mas_corto_en_ready->pid, mas_corto_en_ready->burst_restante, en_exec->pid, en_exec->burst_restante);
             enviar_interrupcion(planificador, en_exec);
         }
     }
@@ -285,7 +285,7 @@ void suspender_proceso(t_planificadores *planificador, t_pcb *pcb, t_io_manager*
     pthread_mutex_unlock(&planificador->mutex_susp);
     
     // Swap out
-    log_info(logger, "## PID: (%d) - Iniciando suspensión. Enviando SWAP_OUT a Memoria.", pcb->pid);
+    log_debug(logger, "## PID: (%d) - Iniciando suspensión. Enviando SWAP_OUT a Memoria.", pcb->pid);
     
     t_buffer* buffer_peticion = buffer_create();
     buffer_add(buffer_peticion, &pcb->pid, sizeof(uint32_t));
@@ -314,7 +314,7 @@ void cargar_procesos_susp_ready(t_planificadores *planificador){
     // Solicitar espacio en memoria principal.
         if (solicitar_espacio_a_memoria(pcb)){
             // Si hay espacio, ordena el SWAP IN.
-            log_info(logger, "## PID: (%d) - Espacio asignado. Enviando SWAP_IN a Memoria.", pcb->pid);
+            log_debug(logger, "## PID: (%d) - Espacio asignado. Enviando SWAP_IN a Memoria.", pcb->pid);
             t_buffer* buffer_peticion_swap = buffer_create();
             buffer_add(buffer_peticion_swap, &pcb->pid, sizeof(uint32_t));
 
@@ -329,7 +329,7 @@ void cargar_procesos_susp_ready(t_planificadores *planificador){
             // Si ambos pasos fueron exitosos, lo movemos a READY.
             pcb = queue_pop(planificador->cola_susp_ready);
             mover_a_ready(planificador, pcb);
-            log_info(logger, "## PID: (%d) - Proceso des-suspendido y movido a READY.", pcb->pid);
+            log_debug(logger, "## PID: (%d) - Proceso des-suspendido y movido a READY.", pcb->pid);
 
             buffer_destroy(buffer_respuesta_swap);
         }

@@ -13,7 +13,7 @@ void manejar_syscall_exit(t_planificadores* planificador, t_io_manager* io_manag
         log_error(logger, "Parámetros inválidos en EXIT");
         return;
     }
-    log_info(logger, "## (%d) - Iniciando Exit (Estado actual: %s)", pcb->pid, estado_a_string(pcb->estado));
+    log_debug(logger, "## (%d) - Iniciando Exit (Estado actual: %s)", pcb->pid, estado_a_string(pcb->estado));
     bool memoria_liberada = manejar_espacio_memoria(pcb);
     if(!memoria_liberada){
         log_warning(logger, "## (%d) - Memoria no confirmo la liberacion", pcb->pid);
@@ -91,7 +91,7 @@ void liberar_recursos_io(t_pcb* pcb, t_io_manager* io_manager){
     t_queue* cola_del_dispositivo = dictionary_get(io_manager->colas_de_espera, pcb->dispositivo_io);
     if (cola_del_dispositivo) {
         remover_pcb_de_cola(cola_del_dispositivo, pcb);
-        log_info(logger, "## (%d) - Removido de la cola de espera de %s", pcb->pid, pcb->dispositivo_io);
+        log_debug(logger, "## (%d) - Removido de la cola de espera de %s", pcb->pid, pcb->dispositivo_io);
     }
     //Buscar en todos los dispositivos
     for(int i = 0; i < list_size(io_manager->dispositivos); i++) {
@@ -101,7 +101,7 @@ void liberar_recursos_io(t_pcb* pcb, t_io_manager* io_manager){
         if(disp->pid_proceso_actual == pcb->pid) {
             disp->pid_proceso_actual = -1;
             disp->disponible = true;
-            log_info(logger, "## (%d) - Liberando IO activa en %s", pcb->pid, disp->nombre);
+            log_debug(logger, "## (%d) - Liberando IO activa en %s", pcb->pid, disp->nombre);
             intentar_despachar_io(io_manager, disp->nombre);
         }
         pthread_mutex_unlock(&disp->mutex);
@@ -254,14 +254,14 @@ void registrar_dispositivo_io(t_io_manager* io_manager, char* nombre_dispositivo
     if(!dictionary_has_key(io_manager->colas_de_espera, nombre_dispositivo)) {
         t_queue* nueva_cola = queue_create();
         dictionary_put(io_manager->colas_de_espera, nombre_dispositivo, nueva_cola);
-        log_info(logger, "Creada nueva cola de espera para dispositivos tipo '%s'", nombre_dispositivo);
+        log_debug(logger, "Creada nueva cola de espera para dispositivos tipo '%s'", nombre_dispositivo);
     }
 
     pthread_t hilo_oyente;
     pthread_create(&hilo_oyente, NULL, hilo_escuchar_dispositivo_io, (void*)disp);
     pthread_detach(hilo_oyente);
     
-    log_info(logger, "Verificando si hay procesos en espera para el nuevo dispositivo '%s'", nombre_dispositivo);
+    log_(logger, "Verificando si hay procesos en espera para el nuevo dispositivo '%s'", nombre_dispositivo);
     intentar_despachar_io(io_manager, nombre_dispositivo);
 
     pthread_mutex_unlock(&io_manager->mutex);
@@ -298,7 +298,7 @@ void intentar_despachar_io(t_io_manager* io_manager, char* nombre_dispositivo) {
             paquete_crear_y_enviar(dispositivo_libre->socket, HEADER_tiempo_io, buffer);
             buffer_destroy(buffer);
 
-            log_info(logger, "## PID %d despachado a la instancia de IO '%s' (socket %d)", pcb_a_despachar->pid, dispositivo_libre->nombre, dispositivo_libre->socket);
+            log_debug(logger, "## PID %d despachado a la instancia de IO '%s' (socket %d)", pcb_a_despachar->pid, dispositivo_libre->nombre, dispositivo_libre->socket);
         }
         
         pthread_mutex_unlock(&dispositivo_libre->mutex);

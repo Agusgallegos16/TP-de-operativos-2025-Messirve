@@ -65,7 +65,7 @@ void registrar_socket_cpu(t_planificadores* planificador, char* id_cpu, int sock
         t_cpu_conectada* cpu = list_get(planificador->cpus_conectadas, i);
         if (strcmp(cpu->id, id_cpu) == 0 && cpu->socket_dispatch != -1 && cpu->socket_interrupt != -1) {
             cpu->disponible = true;
-            log_info(logger, "CPU '%s' conectada correctamente.", id_cpu);
+            log_debug(logger, "CPU '%s' conectada correctamente.", id_cpu);
         }
     }
     pthread_mutex_unlock(&planificador->mutex_cpu);
@@ -208,7 +208,7 @@ t_buffer* realizar_transaccion_con_memoria(t_header header_peticion, t_buffer* b
 
 void gestionar_proceso_inicial(int argc, char* argv[], t_planificadores* planificador){
     // Validar que se pasaron los argumentos necesarios
-    if (argc < 3) {
+    if (argc < 4) {
         // Usamos el logger si ya está inicializado, sino printf.
         log_error(logger, "Error: Faltan argumentos. Uso: [RUTA_CONFIG][archivo_pseudocodigo] [tamanio_proceso]");
         exit(EXIT_FAILURE);
@@ -217,12 +217,9 @@ void gestionar_proceso_inicial(int argc, char* argv[], t_planificadores* planifi
     char* path_pseudocodigo = argv[2];
     int tamanio_proceso = atoi(argv[3]);
     
-
     log_info(logger, "Creando proceso inicial. Archivo: %s, Tamaño: %d", path_pseudocodigo, tamanio_proceso);
         
     t_pcb* pcb_inicial = crear_pcb(0, path_pseudocodigo, tamanio_proceso);
-        
-    manejar_init_proc(path_pseudocodigo, tamanio_proceso, planificador);
 
     // Mover el PCB a la cola NEW
     mover_a_new(planificador, pcb_inicial);
