@@ -6,7 +6,7 @@ extern t_config_kernel* config_kernel;
 
 t_pcb* crear_pcb(uint32_t pid, const char* nombre_archivo_pseudocodigo, uint32_t tamanio);
 
-t_pcb* destruir_pcb(t_pcb* pcb);
+void destruir_pcb(void* pcb);
 
 uint32_t obtener_siguiente_pid();
 

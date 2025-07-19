@@ -31,7 +31,7 @@ typedef struct pcb{
     uint32_t pid;
     uint32_t programCounter;
     uint32_t tamanio;
-    // char* archivo_pseudocodigo; no se si es necesario, creo que no
+    char* archivo_pseudocodigo; // no se si es necesario, creo que no
     t_estado estado;
     t_dictionary* metricas_estado;
     t_dictionary* metricas_tiempo;

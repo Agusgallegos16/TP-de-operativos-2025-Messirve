@@ -111,7 +111,19 @@ void* atender_conexion_dispatch(void* args){
             case HEADER_instruccion_EXIT: {
                 t_syscall_exit datos;
                 log_debug(logger, "se recibio syscall exit");
-                buffer_read(buffer, &datos, sizeof(t_syscall_exit));
+                log_debug(logger, "Buffer: %s", (char*)buffer->stream);
+
+                uint32_t pid;
+                uint32_t pc;
+
+                buffer_read(buffer, &pid, sizeof(uint32_t));
+                buffer_read(buffer, &pc, sizeof(uint32_t));
+                datos.pid = pid;
+                datos.pc = pc;
+
+
+                log_debug(logger, "EXIT PID: %d, PC: %d", datos.pid, datos.pc);
+
                 t_pcb* pcb = buscar_pcb_global(planificador, io_manager, datos.pid);
                 pcb->programCounter = datos.pc;
                 manejar_syscall_exit(planificador, io_manager, pcb);

@@ -22,15 +22,26 @@ static void paquete_enviar(int toSocket, void *streamToSend, uint32_t bufferSize
 //Crea un paquete con un header y un buffer
 static void *paquete_crear(uint8_t header, t_buffer *buffer) 
 {
+    uint32_t data_size = (buffer && buffer->stream) ? buffer->size : 0;
+
     void *streamToSend = malloc(sizeof(header) + sizeof(buffer->size) + buffer->size);
+    if (!streamToSend) {
+        return NULL;
+    }
+
     
     // Creamos el stream
     int offset = 0;
+
     memcpy(streamToSend + offset, &header, sizeof(header));
     offset += sizeof(header);
+
     memcpy(streamToSend + offset, &(buffer->size), sizeof(buffer->size));
     offset += sizeof(buffer->size);
-    memcpy(streamToSend + offset, buffer->stream, buffer->size);
+
+    if (data_size > 0) {
+        memcpy(streamToSend + offset, buffer->stream, data_size);
+    }
     
     return streamToSend;
 }

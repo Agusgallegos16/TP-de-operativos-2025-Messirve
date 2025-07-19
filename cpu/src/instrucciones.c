@@ -216,7 +216,7 @@ void ejecutar_dump_memory(t_pcb* pcb){
     t_buffer* buffer = buffer_create();
     buffer_add(buffer,&pcb->pid, sizeof(uint32_t));
     buffer_add(buffer,&pcb->programCounter, sizeof(uint32_t));
-    paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_DUMP_MEMORY, buffer->stream);
+    paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_DUMP_MEMORY, buffer);
 
     log_debug(logger, "Instruccion DUMP_MEMORY envio Syscall y aumento PC a %u", pcb->programCounter);
 
@@ -230,7 +230,7 @@ void ejecutar_exit(t_pcb* pcb){
     t_buffer* buffer = buffer_create();
     buffer_add(buffer,&pcb->pid, sizeof(uint32_t));
     buffer_add(buffer,&pcb->programCounter, sizeof(uint32_t));
-    paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_EXIT, buffer->stream);
+    paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_EXIT, buffer);
 
     log_debug(logger, "Instruccion EXIT envio Syscall y aumento PC a %u", pcb->programCounter);
 
@@ -294,13 +294,15 @@ int memoria_write (uint32_t direccion_fisica, uint32_t size, char* valor, uint32
 
     // Esperar la respuesta para ver que todo anduvo bien
     uint8_t header;
-    stream_recv_header(sockets.memoria,&header);
-    stream_recv_empty_buffer(sockets.memoria);
+    t_buffer* buffer = NULL;
+    paquete_recibir(sockets.memoria, &header, buffer);
+   
     
     if(header != HEADER_OK){
         log_error(logger,"Memoria no pudo realizar la solicitud de escritura");
     }
     
+    buffer_destroy(buffer);
     buffer_destroy(buffer_solicitud);
     
     return 1;
