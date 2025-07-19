@@ -261,7 +261,7 @@ void registrar_dispositivo_io(t_io_manager* io_manager, char* nombre_dispositivo
     pthread_create(&hilo_oyente, NULL, hilo_escuchar_dispositivo_io, (void*)disp);
     pthread_detach(hilo_oyente);
     
-    log_(logger, "Verificando si hay procesos en espera para el nuevo dispositivo '%s'", nombre_dispositivo);
+    log_debug(logger, "Verificando si hay procesos en espera para el nuevo dispositivo '%s'", nombre_dispositivo);
     intentar_despachar_io(io_manager, nombre_dispositivo);
 
     pthread_mutex_unlock(&io_manager->mutex);
