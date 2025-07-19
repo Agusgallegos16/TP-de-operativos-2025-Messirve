@@ -5,7 +5,7 @@
 
 extern t_log* logger;
 extern t_config_kernel* config_kernel;
-extern uint32_t proximo_pid = 1;
+extern uint32_t proximo_pid;
 extern pthread_mutex_t mutex_pid;
 
 

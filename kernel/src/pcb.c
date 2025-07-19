@@ -1,14 +1,10 @@
 #include "pcb.h"
-<<<<<<< HEAD
-// borre const char* nombre_archivo_pseudocodigo,
-t_pcb* crear_pcb(uint32_t pid, int tamanio){
-=======
 
-extern uint32_t proximo_pid = 1; // El PID 0 es para el proceso inicial
+extern uint32_t proximo_pid; // El PID 0 es para el proceso inicial
 extern pthread_mutex_t mutex_pid;
 
 t_pcb* crear_pcb(uint32_t pid, const char* nombre_archivo_pseudocodigo, int tamanio){
->>>>>>> e9c9325fdbef6db8fc72212951bcd055ec614c62
+
     t_temporal* temp = temporal_create();
     t_pcb* pcb = malloc(sizeof(t_pcb));
     pcb->pid = pid;

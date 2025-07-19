@@ -4,7 +4,7 @@
 extern t_log* logger;
 extern t_config_kernel* config_kernel;
 
-t_pcb* crear_pcb(uint32_t pid, int tamanio);
+t_pcb* crear_pcb(uint32_t pid, const char* nombre_archivo_pseudocodigo, int tamanio);
 
 t_pcb* destruir_pcb(t_pcb* pcb);
 
