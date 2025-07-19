@@ -187,7 +187,8 @@ void ejecutar_io(argsIO* args, t_pcb* pcb){
     paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_IO, buffer);
 
     log_debug(logger, "Instruccion IO envio Syscall de %s",args->dispositivo);
-
+    
+    buffer_destroy(buffer);
 }
 
 
@@ -204,30 +205,36 @@ void ejecutar_init_proc(argsINIT_PROC* args, t_pcb* pcb){
     paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_INIT_PROC, buffer);
 
     log_debug(logger, "Instruccion INIT_PROC envio Syscall con archivo de instrucciones");
-
+    
+    buffer_destroy(buffer);
 }
 
 
 void ejecutar_dump_memory(t_pcb* pcb){
 
 
-    t_buffer* buffer = serializar_pcb(pcb);
+    t_buffer* buffer = buffer_create();
+    buffer_add(buffer,&pcb->pid, sizeof(uint32_t));
+    buffer_add(buffer,&pcb->programCounter, sizeof(uint32_t));
     paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_DUMP_MEMORY, buffer->stream);
 
     log_debug(logger, "Instruccion DUMP_MEMORY envio Syscall y aumento PC a %u", pcb->programCounter);
 
-
+    buffer_destroy(buffer);
 }
 
 
 void ejecutar_exit(t_pcb* pcb){
 
 
-    t_buffer* buffer = serializar_pcb(pcb);
+    t_buffer* buffer = buffer_create();
+    buffer_add(buffer,&pcb->pid, sizeof(uint32_t));
+    buffer_add(buffer,&pcb->programCounter, sizeof(uint32_t));
     paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_EXIT, buffer->stream);
 
     log_debug(logger, "Instruccion EXIT envio Syscall y aumento PC a %u", pcb->programCounter);
 
+    buffer_destroy(buffer);
 }
 
 

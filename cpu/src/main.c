@@ -47,7 +47,7 @@ int main(int argc, char* argv[]) {
     tlb_destruir();
     cache_destruir();
     config_destruir();
-    log_info(logger, "CPU Finalizada exitosamente")
+    log_info(logger, "CPU Finalizada exitosamente");
     log_destroy(logger);
 
     return 0;
