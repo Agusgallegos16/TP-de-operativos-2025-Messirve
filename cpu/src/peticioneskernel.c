@@ -17,16 +17,19 @@ void atender_peticiones_kernel(){
             log_info(logger,"PID: <%u> - FETCH - Program Counter: <%u>", pcb->pid, pcb->programCounter);
         }
 
-        uint8_t header;
+        t_instruccion* instruccion;
         bool terminarEjecucion = false;
         while (!terminarEjecucion) {
 
             // FASE Fetch: recibo instruccion de memoria
             // FASE Decode: pido a memoria la instruccion que corresponde al pcb
-            header = buscar_proxima_instruccion(pcb);
+            instruccion = buscar_proxima_instruccion(pcb);
 
+            
             // FASE Execute: instrucciones y syscalls, incremento el PC
-            terminarEjecucion = ejecutar_siguiente_instruccion(header,pcb);
+            terminarEjecucion = ejecutar_siguiente_instruccion(*instruccion, pcb);
+
+            free(instruccion);
 
             log_debug(logger, "Chequeando interrupciones...");
 
@@ -38,7 +41,6 @@ void atender_peticiones_kernel(){
                 desalojar_proceso(pcb);
                 terminarEjecucion = true;
             }
-
         }
 
     }

@@ -11,9 +11,9 @@
 
 t_pcb* recibir_instruccion_kernel();
 
-uint8_t buscar_proxima_instruccion(t_pcb* pcb);
+t_instruccion* buscar_proxima_instruccion(t_pcb* pcb);
 
-bool ejecutar_siguiente_instruccion(uint8_t header, t_pcb* pcb);
+bool ejecutar_siguiente_instruccion(t_instruccion instruccion, t_pcb* pcb);
 
 
 #endif

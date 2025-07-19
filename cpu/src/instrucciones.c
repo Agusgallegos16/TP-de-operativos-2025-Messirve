@@ -178,7 +178,6 @@ void ejecutar_goto(argsGOTO* args, t_pcb* pcb){
 void ejecutar_io(argsIO* args, t_pcb* pcb){
 
 // (Dispositivo, Tiempo)
-    pcb->programCounter++;
 
     t_buffer* buffer = buffer_create();
     buffer_add(buffer, &pcb->pid, sizeof(uint32_t));
@@ -195,7 +194,6 @@ void ejecutar_io(argsIO* args, t_pcb* pcb){
 void ejecutar_init_proc(argsINIT_PROC* args, t_pcb* pcb){
 
 // (Archivo de instrucciones, Tamaño)
-    pcb->programCounter++;
 
     t_buffer* buffer = buffer_create();
     buffer_add(buffer, &pcb->pid, sizeof(uint32_t));
@@ -212,7 +210,6 @@ void ejecutar_init_proc(argsINIT_PROC* args, t_pcb* pcb){
 
 void ejecutar_dump_memory(t_pcb* pcb){
 
-    pcb->programCounter++;
 
     t_buffer* buffer = serializar_pcb(pcb);
     paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_DUMP_MEMORY, buffer->stream);
@@ -225,7 +222,6 @@ void ejecutar_dump_memory(t_pcb* pcb){
 
 void ejecutar_exit(t_pcb* pcb){
 
-    pcb->programCounter++;
 
     t_buffer* buffer = serializar_pcb(pcb);
     paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_EXIT, buffer->stream);
