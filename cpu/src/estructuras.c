@@ -5,6 +5,7 @@ t_cache* cache = NULL;
 t_tlb* tlb = NULL;
 t_log* logger = NULL;
 t_temporal* tiempoEjecucion = NULL;
+volatile sig_atomic_t g_shutdown_flag = 0;
 
 t_paginacion paginacion = {
     .tam_pagina = -1,
@@ -17,6 +18,11 @@ t_sockets sockets = {
     .kernel_interrupt = -1,
     .memoria = -1
 };
+
+void handle_shutdown_signal(int signum){
+    g_shutdown_flag = 1;
+    log_info(logger, "\nSeñal de finalización recibida. Terminando la CPU de forma ordenada...");
+}
 
 t_config_cpu* config_cargar(t_config* config_file) {
     
@@ -61,6 +67,9 @@ void config_destruir() {
 
     // Liberar la estructura principal
     free(cpu_config);
+    if(cpu_config == NULL){
+        log_debug(logger, "CPU_CONFIG destruida");
+    }
 }
 
 void sockets_inicializar(t_sockets *socks, int dispatch, int interrupt, int memoria) {
@@ -225,4 +234,16 @@ t_buffer* serializar_pcb(t_pcb *pcb) {
     buffer_add(buffer, &tiempoEnEjecucion, sizeof(uint32_t));
 
     return buffer;
+}
+
+void pcb_destruir(t_pcb* pcb){
+    free(pcb);
+}
+
+void instruccion_destruir (t_instruccion* instruccion){
+    if(instruccion!= NULL){
+        buffer_destroy(instruccion->buffer);
+        free(instruccion);
+    }
+    
 }

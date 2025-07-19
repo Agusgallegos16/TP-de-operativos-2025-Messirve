@@ -30,9 +30,6 @@ bool chequear_interrupcion() {
         }
     }
     
-
-    
-
     return false;
 }
 

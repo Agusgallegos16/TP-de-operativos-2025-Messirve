@@ -12,6 +12,7 @@ void cache_inicializar(int capacidad) {
     cache->entradas = list_create();
     cache->capacidad = capacidad;
     cache->cantidad = 0;
+    cache->iterador_auxiliar = list_iterator_create(cache->entradas);
 }
 
 void cache_destruir() {
@@ -21,6 +22,9 @@ void cache_destruir() {
     list_destroy_and_destroy_elements(cache->entradas, (void(*)(void*))entrada_cache_destruir);
     list_iterator_destroy(cache->iterador_auxiliar);
     free(cache);
+    if(cache == NULL){
+        log_debug(logger, "CACHE liberada");
+    }
 }
 
 void entrada_cache_destruir(t_entrada_cache* entrada) {

@@ -4,10 +4,9 @@
 
 void atender_peticiones_kernel(){
 
-    bool interrupcion = true;
     tiempoEjecucion = temporal_create ();
 
-    while(interrupcion){
+    while(!g_shutdown_flag){
 
         log_debug(logger, "Esperando recibir un proceso desde kernel...");
             
@@ -22,9 +21,10 @@ void atender_peticiones_kernel(){
             break;
         }
 
-        t_instruccion* instruccion;
+        t_instruccion* instruccion = NULL;
         bool terminarEjecucion = false;
-        while (!terminarEjecucion) {
+        
+        while (!terminarEjecucion && !g_shutdown_flag) {
 
             // FASE Fetch: recibo instruccion de memoria
             // FASE Decode: pido a memoria la instruccion que corresponde al pcb
@@ -34,7 +34,8 @@ void atender_peticiones_kernel(){
             // FASE Execute: instrucciones y syscalls, incremento el PC
             terminarEjecucion = ejecutar_siguiente_instruccion(*instruccion, pcb);
 
-            free(instruccion);
+            instruccion_destruir(instruccion);
+
 
             log_debug(logger, "Chequeando interrupciones...");
 
@@ -47,6 +48,6 @@ void atender_peticiones_kernel(){
                 terminarEjecucion = true;
             }
         }
-
+        pcb_destruir(pcb);
     }
 }

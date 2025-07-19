@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <libgen.h>  // Para basename()
+#include <signal.h>
 
 
 typedef struct {
@@ -90,6 +91,8 @@ extern t_log* logger;
 extern t_temporal* tiempoEjecucion;
 extern t_paginacion paginacion;
 extern t_sockets sockets;
+extern volatile sig_atomic_t g_shutdown_flag;
+
 
 
 
@@ -109,5 +112,9 @@ bool inicializar_configuracion_logger(int argc, char* argv[]);
 t_pcb* deserializar_pcb(t_buffer *buffer);
 
 t_buffer* serializar_pcb(t_pcb *pcb);
+
+void pcb_destruir(t_pcb *pcb);
+
+void instruccion_destruir (t_instruccion* instruccion);
 
 #endif

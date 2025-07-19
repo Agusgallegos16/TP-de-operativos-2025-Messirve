@@ -44,10 +44,18 @@ int main(int argc, char* argv[]) {
 
 
 // ======= Liberar Estructuras ======
+
+    while(!g_shutdown_flag){
+        sleep(5);
+    }
+
+    log_info(logger, "Iniciando finalización de CPU-%s...", id_cpu);
+
     tlb_destruir();
     cache_destruir();
     config_destruir();
-    log_info(logger, "CPU Finalizada exitosamente");
+    temporal_destroy(tiempoEjecucion);
+    log_info(logger, "CPU Finalizada exitosamente, destruyendo logger...");
     log_destroy(logger);
 
     return 0;

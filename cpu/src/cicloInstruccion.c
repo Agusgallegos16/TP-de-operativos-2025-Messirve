@@ -55,7 +55,6 @@ t_instruccion* buscar_proxima_instruccion(t_pcb* pcb){
 }
     
 
-
 bool ejecutar_siguiente_instruccion(t_instruccion instruccion, t_pcb* pcb){
     
     uint8_t header = instruccion.header;
