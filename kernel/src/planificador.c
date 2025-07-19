@@ -60,7 +60,7 @@ void liberar_planificadores(t_planificadores* planificador) {
     list_add_all(todos_los_pcbs, planificador->cola_susp_blocked->elements);
     list_add_all(todos_los_pcbs, planificador->cola_exit->elements);
     list_add_all(todos_los_pcbs, planificador->procesos_en_ejecucion);
-    
+
     list_destroy_and_destroy_elements(todos_los_pcbs, (void*)destruir_pcb);
 
     queue_destroy(planificador->cola_new);
@@ -69,13 +69,16 @@ void liberar_planificadores(t_planificadores* planificador) {
     queue_destroy(planificador->cola_susp_blocked);
     queue_destroy(planificador->cola_exit);
     list_destroy(planificador->procesos_en_ejecucion);
+
+    list_destroy_and_destroy_elements(planificador->cpus_conectadas, (void*)destruir_cpu_conectada);
+
     // Mutexes
-    pthread_mutex_destroy(&planificador->mutex_ready);
     pthread_mutex_destroy(&planificador->mutex_execute);
-    pthread_mutex_destroy(&planificador->mutex_cpu);
     pthread_mutex_destroy(&planificador->mutex_susp);
     pthread_mutex_destroy(&planificador->mutex_new);
     pthread_mutex_destroy(&planificador->mutex_exit);
+    pthread_mutex_destroy(&mutex_pid);
+
     // Semáforos
     sem_destroy(&planificador->semaforo_ready);
     sem_destroy(&planificador->semaforo_new);
@@ -364,13 +367,12 @@ void* hilo_planificador_largo_plazo(void* arg) {
         if (g_shutdown_flag) break; 
         // 2. Verificamos la cola de mayor prioridad (SUSP_READY)
         pthread_mutex_lock(&planificador->mutex_susp);
-        bool susp_ready_vacia = queue_is_empty(planificador->cola_susp_ready);
-        pthread_mutex_unlock(&planificador->mutex_susp);
-        if (!susp_ready_vacia) {
+        if (!queue_is_empty(planificador->cola_susp_ready)) {
             sem_post(&planificador->semaforo_new);
             sleep(1); 
             continue;
         }
+        pthread_mutex_unlock(&planificador->mutex_susp);
         // 3. Procesamos la cola NEW.
         pthread_mutex_lock(&planificador->mutex_new);
         if (queue_is_empty(planificador->cola_new)) {
@@ -385,7 +387,7 @@ void* hilo_planificador_largo_plazo(void* arg) {
         pthread_mutex_unlock(&planificador->mutex_new);
         // 4. Intentamos admitir el proceso
         
-        if (solicitar_espacio_a_memoria(pcb_a_evaluar)) {
+        if (solicitar_espacio_a_memoria(pcb_a_evaluar)) {  // mutex?
             pthread_mutex_lock(&planificador->mutex_new);
             t_pcb* pcb_admitido = queue_pop(planificador->cola_new);
             pthread_mutex_unlock(&planificador->mutex_new);

@@ -1,11 +1,18 @@
 #include "main.h"
 
-
 int main(int argc, char* argv[]) {
 
     config = iniciar_config("io.config");
     logger = iniciar_logger(config,"io.log","io");
-    signal(SIGINT, handle_shutdown_signal);
+    struct sigaction sa;
+    sa.sa_handler = handle_shutdown_signal; 
+    sigemptyset(&sa.sa_mask); 
+    sa.sa_flags = 0;
+
+    if (sigaction(SIGINT, &sa, NULL) == -1) {
+        perror("Error al registrar el manejador de señal con sigaction");
+        exit(EXIT_FAILURE);
+    }
 
     // ======= Validar Argumentos =======
     if(argc != 2){
