@@ -13,6 +13,7 @@ t_planificadores *inicializar_planificadores(){
     pthread_mutex_init(&planificador->mutex_cpu, NULL);
     pthread_mutex_init(&mutex_pid, NULL);
     sem_init(&planificador->semaforo_ready, 0, 0);
+    sem_init(&planificador->semaforo_cpu_disponible, 0, 0);
 
     // Medio plazo
     planificador->cola_susp_ready = queue_create();
@@ -79,6 +80,7 @@ void liberar_planificadores(t_planificadores* planificador) {
     sem_destroy(&planificador->semaforo_ready);
     sem_destroy(&planificador->semaforo_new);
     sem_destroy(&planificador->sem_largo_plazo);
+    sem_destroy(&planificador->semaforo_cpu_disponible);
 
     free(planificador);
 }
@@ -136,41 +138,41 @@ void mover_a_bloqued(t_planificadores *planificador, t_pcb *pcb){
     }
 }
 
-void *hilo_planificador_corto_plazo(void *arg){
-    t_planificadores *planificador = (t_planificadores *)arg;
-    while (1){
-        sem_wait(&planificador->semaforo_ready); // espera que haya procesos en ready
+void* hilo_planificador_corto_plazo(void* arg) {
+    t_planificadores* planificador = (t_planificadores*)arg;
+    while (!g_shutdown_flag) {
+        // 1. Espera a que haya un PROCESO disponible
+        sem_wait(&planificador->semaforo_ready);
+        if (g_shutdown_flag) break;
+
+        // 2. Espera a que haya una CPU disponible
+        sem_wait(&planificador->semaforo_cpu_disponible);
+        if (g_shutdown_flag) break;
+        
+        // 3. Si llegamos aquí, sabemos que tenemos AMBOS. Los asignamos de forma atómica.
         pthread_mutex_lock(&planificador->mutex_cpu);
         pthread_mutex_lock(&planificador->mutex_ready);
-        
-        t_cpu_conectada* cpu_libre = obtener_cpu_disponible(planificador);
-        
-        if (cpu_libre == NULL) {
-            // Devuelve el "token" al semáforo y espera un poco a que una CPU se libere.
-            sem_post(&planificador->semaforo_ready);
-            usleep(5000); // Espera 500ms antes de volver a chequear.
-            continue; 
-        }
-        t_pcb* pcb = queue_pop(planificador->cola_ready);
-         if (pcb == NULL){
-             // Si la cola se vació en el último instante.
-            continue;
-        }
-        cpu_libre->disponible = false;
-        cpu_libre->pcb_asignado = pcb;
-        pcb->cpu_socket = cpu_libre->socket_dispatch;
 
+        t_pcb* pcb = queue_pop(planificador->cola_ready);
+        t_cpu_conectada* cpu = obtener_cpu_disponible(planificador);
+        
+        cpu->disponible = false;
+        
         pthread_mutex_unlock(&planificador->mutex_ready);
         pthread_mutex_unlock(&planificador->mutex_cpu);
-
+        
+        // 4. Despachamos
         actualizar_metricas_pcb(pcb, EXECUTE);
+        
         pthread_mutex_lock(&planificador->mutex_execute);
         list_add(planificador->procesos_en_ejecucion, pcb);
         pthread_mutex_unlock(&planificador->mutex_execute);
-
-        log_debug(logger, "PCP: Despachando PID %d a CPU.", pcb->pid);
-        enviar_a_cpu(planificador, cpu_libre, pcb);
+        
+        enviar_a_cpu(planificador, cpu, pcb);
     }
+    
+    log_info(logger, "Hilo de Corto Plazo finalizado.");
+    return NULL;
 }
 
 // Algoritmo srt y sjf
@@ -236,7 +238,7 @@ void verificar_desalojo(t_planificadores* planificador){
 void *hilo_planificador_mediano_plazo(void *arg){
     t_io_manager *io_manager = (t_io_manager *)arg;
     t_planificadores *planificador = io_manager->planificador;
-    while (1)
+    while (!g_shutdown_flag)
     {
         verificar_procesos_blocked(io_manager, planificador);
 
@@ -349,52 +351,54 @@ void cargar_procesos_susp_ready(t_planificadores *planificador){
 
 // planificador largo plazo
 
-void *hilo_planificador_largo_plazo(void *arg){
-    t_planificadores *planificador = (t_planificadores *)arg;
+void* hilo_planificador_largo_plazo(void* arg) {
+    t_planificadores* planificador = (t_planificadores*)arg;
+    
     log_info(logger, "Planificador de largo plazo esperando ENTER...");
     sem_wait(&planificador->sem_largo_plazo);
     log_info(logger, "Planificador de largo plazo INICIADO.");
 
-    while (1){
+    while (!g_shutdown_flag) {
+        // 1. Esperamos a que nos avisen que hay trabajo (llega un proceso nuevo o se libera memoria)
         sem_wait(&planificador->semaforo_new);
-        // Primero, chequear si hay algo en SUSP_READY, ya que tienen prioridad
+        if (g_shutdown_flag) break; 
+        // 2. Verificamos la cola de mayor prioridad (SUSP_READY)
         pthread_mutex_lock(&planificador->mutex_susp);
         bool susp_ready_vacia = queue_is_empty(planificador->cola_susp_ready);
         pthread_mutex_unlock(&planificador->mutex_susp);
-        if (!susp_ready_vacia){
-            log_debug(logger, "PLP en espera: La cola SUSP_READY tiene prioridad.");
-            sem_post(&planificador->semaforo_new); // Devolvemos el "token"
-            sleep(1); // Esperamos un poco antes de volver a chequear
+        if (!susp_ready_vacia) {
+            sem_post(&planificador->semaforo_new);
+            sleep(1); 
             continue;
         }
-        // Si esta vacia, avanza
+        // 3. Procesamos la cola NEW.
         pthread_mutex_lock(&planificador->mutex_new);
-        if (queue_is_empty(planificador->cola_new))
-        {
+        if (queue_is_empty(planificador->cola_new)) {
             pthread_mutex_unlock(&planificador->mutex_new);
             continue;
         }
-        if (strcmp(config_kernel->algoritmo_ingreso_a_ready, "PMCP") == 0)
-        {
+        // Si es PMCP, ordenamos la cola antes de decidir
+        if (strcmp(config_kernel->algoritmo_ingreso_a_ready, "PMCP") == 0) {
             ordenar_cola_new_PMCP(planificador);
         }
-        t_pcb *pcb = queue_peek(planificador->cola_new); // solo mira el primero de la cola
+        t_pcb* pcb_a_evaluar = queue_peek(planificador->cola_new);
         pthread_mutex_unlock(&planificador->mutex_new);
-
-        // consultar lugar a memoria
-        if (solicitar_espacio_a_memoria(pcb)){ // desencola el proceso de la cola new y lo manda a ready
+        // 4. Intentamos admitir el proceso
+        
+        if (solicitar_espacio_a_memoria(pcb_a_evaluar)) {
             pthread_mutex_lock(&planificador->mutex_new);
-            pcb = queue_pop(planificador->cola_new);
+            t_pcb* pcb_admitido = queue_pop(planificador->cola_new);
             pthread_mutex_unlock(&planificador->mutex_new);
-            log_info(logger, "Memoria aceptó el proceso PID %d", pcb->pid);
-            mover_a_ready(planificador, pcb);
-        }else{ 
-            // coloca el proceso al final de la cola NEW
-            log_warning(logger, "Memoria sin espacio para el proceso PID %d. Esperando en NEW.", pcb->pid);
+            
+            mover_a_ready(planificador, pcb_admitido);
+
             sem_post(&planificador->semaforo_new);
-            sleep(1);
+
+        } else {
+            log_warning(logger, "Memoria sin espacio para PID %d. Queda en NEW a la espera de que se libere memoria.", pcb_a_evaluar->pid);
         }
     }
+    log_debug(logger, "Hilo de Largo Plazo finalizado.");
     return NULL;
 }
 
@@ -420,26 +424,17 @@ void mover_a_new(t_planificadores *planificador, t_pcb *pcb)
 }
 
 void mover_a_exit(t_planificadores *planificador, t_pcb *pcb){
-    if (pcb == NULL || planificador == NULL)
-    {
+    if (pcb == NULL || planificador == NULL){
         log_error(logger, "## (%d) - Parametros invalidos en exit", pcb->pid);
     }
-
-    int estado_anterior = pcb->estado;
 
     // Encolar para liberación
     pthread_mutex_lock(&planificador->mutex_exit);
     queue_push(planificador->cola_exit, pcb);
     pthread_mutex_unlock(&planificador->mutex_exit);
+    
     actualizar_metricas_pcb(pcb, EXIT);
-
-    // Si estaba en EXEC, liberar CPU
-    if (estado_anterior == EXECUTE && pcb->cpu_socket != -1)
-    {
-        liberar_cpu(planificador, pcb->cpu_socket);
-        log_info(logger, "##(%d) - CPU liberada", pcb->pid);
-    }
-    destruir_pcb(pcb);
+    
     log_info(logger, "PID %d finalizado (EXIT)", pcb->pid);
 }
 

@@ -1,9 +1,9 @@
 #include "utils_io.h"
 #include <signal.h>
 
-extern t_log* logger;
-extern t_config* config;
-volatile sig_atomic_t g_shutdown_flag = 0;
+t_log* logger = NULL;
+t_config* config = NULL;
+sig_atomic_t g_shutdown_flag = 0;
 
 int conectarse_con_kernel(t_log* logger,t_config* config, char* nombre_dispositivo){
     char* puerto_kernel = config_get_string_value(config, "PUERTO_KERNEL");
@@ -38,8 +38,12 @@ void atender_kernel_io(int socket_kernel){
         uint8_t header;
         t_buffer* buffer = buffer_create();
         
-        if (paquete_recibir(socket_kernel, &header, &buffer) == 0){
-            log_info(logger, "Kernel se desconecto");
+        if (paquete_recibir(socket_kernel, &header, &buffer) <= 0){
+            if (g_shutdown_flag) {
+                log_debug(logger, "Señal de cierre recibida, terminando escucha.");
+            } else {
+                log_error(logger, "Se perdió la conexión con el Kernel.");
+            }
             buffer_destroy(buffer);
             break;
         }

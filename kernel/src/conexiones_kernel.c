@@ -3,6 +3,7 @@ t_log* logger;
 t_config_kernel* config_kernel;
 uint32_t proximo_pid = 1;
 pthread_mutex_t mutex_pid;
+sig_atomic_t g_shutdown_flag = 0;
 
 void lanzar_hilos_conexion(t_planificadores* planificador, t_io_manager* io_manager){
     t_args_servidores* args = malloc(sizeof(t_args_servidores));

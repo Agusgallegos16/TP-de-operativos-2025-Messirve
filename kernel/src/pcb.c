@@ -163,9 +163,11 @@ void actualizar_metricas_pcb(t_pcb* pcb, t_estado nuevo_estado){
     
     t_temporal* temp = temporal_create();
     uint64_t ahora = temporal_gettime(temp);
+    t_estado estado_anterior_log = pcb->estado;
+    
+    pthread_mutex_lock(&pcb->mutex_pcb);
     uint64_t tiempo_en_estado = ahora - pcb->tiempo_inicio_estado;
     char* clave_estado_anterior = estado_a_string(pcb->estado);
-    pthread_mutex_lock(&pcb->mutex_pcb);
     
     //actualizar metricas de tiempo
     uint64_t* tiempo_acumulado = dictionary_get(pcb->metricas_tiempo, clave_estado_anterior);
@@ -185,12 +187,14 @@ void actualizar_metricas_pcb(t_pcb* pcb, t_estado nuevo_estado){
         dictionary_put(pcb->metricas_estado, clave_nuevo_estado, contador);
     }
     (*contador)++;
-    //log y actualizar estado
-    log_info(logger, "## PID: %d - Cambio de estado: %s a %s", pcb->pid, estado_a_string(pcb->estado), estado_a_string(nuevo_estado));
     pcb->estado = nuevo_estado;
     pcb->tiempo_inicio_estado = ahora;
-    temporal_destroy(temp);
+    
     pthread_mutex_unlock(&pcb->mutex_pcb);
+    //log y actualizar estado
+    log_info(logger, "## PID: %d - Cambio de estado: %s a %s", pcb->pid, estado_a_string(estado_anterior_log), estado_a_string(nuevo_estado));
+    
+    temporal_destroy(temp);
 }
 
 void remover_pcb_de_cola(t_queue* cola, t_pcb* pcb_a_remover) {

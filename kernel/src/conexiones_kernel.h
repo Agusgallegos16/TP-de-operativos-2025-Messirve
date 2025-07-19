@@ -2,12 +2,13 @@
 #define CONEXIONES_KERNEL_H
 #include "estructuras.h"
 #include "syscalls.h"
+#include <signal.h>
 
 extern t_log* logger;
 extern t_config_kernel* config_kernel;
 extern uint32_t proximo_pid;
 extern pthread_mutex_t mutex_pid;
-
+extern sig_atomic_t g_shutdown_flag;
 
 void lanzar_hilos_conexion(t_planificadores* planificador, t_io_manager* io_manager);
 

@@ -1,8 +1,5 @@
 #include "main.h"
 
-t_log* logger;
-t_config* config;
-int socket_kernel;
 
 int main(int argc, char* argv[]) {
 

@@ -1,6 +1,5 @@
 #include "main.h"
 
-volatile sig_atomic_t g_shutdown_flag = 0;
 void handle_shutdown_signal(int signum){
     g_shutdown_flag = 1;
     log_info(logger, "\nSeñal de finalización recibida. Terminando el Kernel de forma ordenada...");

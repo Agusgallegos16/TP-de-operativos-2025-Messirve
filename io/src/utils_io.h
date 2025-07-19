@@ -4,6 +4,10 @@
 #include <utils/common-utils.h>
 #include <signal.h>
 
+extern t_log* logger;
+extern t_config* config;
+extern sig_atomic_t g_shutdown_flag;
+
 // Estructura para recibir las peticiones del Kernel a traves de syscall IO
 typedef struct {
     uint32_t pid;

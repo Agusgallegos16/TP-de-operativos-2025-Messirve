@@ -78,6 +78,7 @@ typedef struct{
     pthread_mutex_t mutex_exit;
     sem_t semaforo_new;
     sem_t sem_largo_plazo;
+    sem_t semaforo_cpu_disponible;
 } t_planificadores;
 
 typedef struct{

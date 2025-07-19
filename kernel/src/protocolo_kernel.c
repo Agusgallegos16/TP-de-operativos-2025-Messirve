@@ -65,6 +65,7 @@ void registrar_socket_cpu(t_planificadores* planificador, char* id_cpu, int sock
         t_cpu_conectada* cpu = list_get(planificador->cpus_conectadas, i);
         if (strcmp(cpu->id, id_cpu) == 0 && cpu->socket_dispatch != -1 && cpu->socket_interrupt != -1) {
             cpu->disponible = true;
+            sem_post(&planificador->semaforo_cpu_disponible);
             log_debug(logger, "CPU '%s' conectada correctamente.", id_cpu);
         }
     }
@@ -113,6 +114,7 @@ bool liberar_cpu(t_planificadores* planificador, int socket_dispatch){
             cpu->disponible = true;
             cpu->pcb_asignado = NULL;
             encontrada = true;
+            sem_post(&planificador->semaforo_cpu_disponible);
             log_debug(logger, "CPU liberada - ID: %s, Socket Dispatch: %d", cpu->id, socket_dispatch);
             break;
         }
@@ -191,17 +193,16 @@ t_buffer* realizar_transaccion_con_memoria(t_header header_peticion, t_buffer* b
     }
     // 2. ENVIAR PETICIÓN
     paquete_crear_y_enviar(socket_memoria, header_peticion, buffer_peticion);
+    buffer_destroy(buffer_peticion);
     // 3. ESPERAR RESPUESTA
     t_buffer* buffer_respuesta = buffer_create();
     if (paquete_recibir(socket_memoria, header_respuesta, &buffer_respuesta) == -1) {
         log_error(logger, "Fallo al recibir respuesta de Memoria.");
-        buffer_destroy(buffer_respuesta);
         close(socket_memoria);
         return NULL;
     }
     // 4. CERRAR
     close(socket_memoria);
-    buffer_destroy(buffer_respuesta);
     return buffer_respuesta;
 }
 
