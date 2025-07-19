@@ -10,6 +10,7 @@ t_pcb* crear_pcb(uint32_t pid, const char* nombre_archivo_pseudocodigo, uint32_t
     pcb->pid = pid;
     pcb->programCounter = 0;
     pcb->tamanio = tamanio;
+    pthread_mutex_init(&pcb->mutex_pcb, NULL);
     // pcb->archivo_pseudocodigo = strdup(nombre_archivo_pseudocodigo);
     pcb->estado = NEW;
     pcb->metricas_estado = dictionary_create();
@@ -176,6 +177,7 @@ void actualizar_metricas_pcb(t_pcb* pcb, t_estado nuevo_estado){
     log_info(logger, "## PID: %d - Cambio de estado: %s a %s", pcb->pid, estado_a_string(pcb->estado), estado_a_string(nuevo_estado));
     pcb->estado = nuevo_estado;
     pcb->tiempo_inicio_estado = ahora;
+    temporal_destroy(temp);
     pthread_mutex_unlock(&pcb->mutex_pcb);
 }
 
