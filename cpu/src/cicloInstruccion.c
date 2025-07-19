@@ -187,7 +187,9 @@ bool ejecutar_siguiente_instruccion(t_instruccion instruccion, t_pcb* pcb){
             return true;
 
     }
-    buffer_destroy(buffer);
-    return false;
+    if(buffer!= NULL){
+        buffer_destroy(buffer);
+    }
     
+    return false;
 }
