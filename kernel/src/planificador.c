@@ -35,18 +35,24 @@ void lanzar_hilos_planificador(t_planificadores* planificador, t_io_manager* io_
     //corto plazo
     pthread_t hilo_corto_plazo;
     pthread_create(&hilo_corto_plazo, NULL, hilo_planificador_corto_plazo, planificador);
+    atomic_fetch_add(&g_active_threads, 1);
     pthread_detach(hilo_corto_plazo);
+    
     //medio plazo
     pthread_t hilo_mediano_plazo;
     pthread_create(&hilo_mediano_plazo, NULL, hilo_planificador_mediano_plazo, io_manager);
+    atomic_fetch_add(&g_active_threads, 1);
     pthread_detach(hilo_mediano_plazo);
+
     //largo plazo
     pthread_t hilo_largo_plazo;
     pthread_create(&hilo_largo_plazo, NULL, hilo_planificador_largo_plazo, planificador);
+    atomic_fetch_add(&g_active_threads, 1);
     pthread_detach(hilo_largo_plazo);
 
     pthread_t hilo_enter;
     pthread_create(&hilo_enter, NULL, esperar_enter_largo_plazo, planificador);
+    atomic_fetch_add(&g_active_threads, 1);
     pthread_detach(hilo_enter);
 }
 
@@ -145,9 +151,12 @@ void* hilo_planificador_corto_plazo(void* arg) {
     t_planificadores* planificador = (t_planificadores*)arg;
     while (!g_shutdown_flag) {
         // 1. Espera a que haya un PROCESO disponible
+        if(queue_is_empty(planificador->cola_ready)){
+            log_warning(logger, "cola ready vacia");
+        }
         sem_wait(&planificador->semaforo_ready);
         if (g_shutdown_flag) break;
-
+        log_debug(logger, "esperando cpus disponbles...");
         // 2. Espera a que haya una CPU disponible
         sem_wait(&planificador->semaforo_cpu_disponible);
         if (g_shutdown_flag) break;
@@ -159,6 +168,7 @@ void* hilo_planificador_corto_plazo(void* arg) {
         t_pcb* pcb = queue_pop(planificador->cola_ready);
         t_cpu_conectada* cpu = obtener_cpu_disponible(planificador);
         
+        pcb->cpu_socket = cpu->socket_dispatch;
         cpu->disponible = false;
         
         pthread_mutex_unlock(&planificador->mutex_ready);

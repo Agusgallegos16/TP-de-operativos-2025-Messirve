@@ -7,13 +7,13 @@ bool enviar_a_cpu(t_planificadores* planificador, t_cpu_conectada* cpu, t_pcb* p
         log_error(logger, "Se intento enviar PCB nulo a CPU");
         return false;
     }
-    
     // enviar datos
     t_buffer* buffer = buffer_create();
+
     buffer_add(buffer, &pcb->pid, sizeof(uint32_t));
     buffer_add(buffer, &pcb->programCounter, sizeof(uint32_t));
     paquete_crear_y_enviar(cpu->socket_dispatch, HEADER_pcb, buffer);
-
+    
     log_info(logger, "PID %d enviado a CPU %s (PC: %d, socket: %d)", pcb->pid, cpu->id, pcb->programCounter, cpu->socket_dispatch);
     buffer_destroy(buffer);
     return true;
@@ -106,7 +106,9 @@ bool liberar_cpu(t_planificadores* planificador, int socket_dispatch){
         log_error(logger, "Socket inválido al liberar CPU");
         return false;
     }
+    log_debug(logger, "liberando cpu");
     pthread_mutex_lock(&planificador->mutex_cpu);
+    
     bool encontrada = false;
     for (int i = 0; i < list_size(planificador->cpus_conectadas); i++) {
         t_cpu_conectada* cpu = list_get(planificador->cpus_conectadas, i);
@@ -116,6 +118,7 @@ bool liberar_cpu(t_planificadores* planificador, int socket_dispatch){
             encontrada = true;
             sem_post(&planificador->semaforo_cpu_disponible);
             log_debug(logger, "CPU liberada - ID: %s, Socket Dispatch: %d", cpu->id, socket_dispatch);
+            pthread_mutex_unlock(&planificador->mutex_cpu);
             break;
         }
     }

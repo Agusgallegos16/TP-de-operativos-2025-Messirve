@@ -4,6 +4,7 @@ t_config_kernel* config_kernel;
 uint32_t proximo_pid = 1;
 pthread_mutex_t mutex_pid;
 sig_atomic_t g_shutdown_flag = 0;
+atomic_int g_active_threads = 0;
 
 void lanzar_hilos_conexion(t_planificadores* planificador, t_io_manager* io_manager){
     t_args_servidores* args = malloc(sizeof(t_args_servidores));
@@ -12,14 +13,17 @@ void lanzar_hilos_conexion(t_planificadores* planificador, t_io_manager* io_mana
 
     pthread_t hilo_servidor_dispatch;
     pthread_create(&hilo_servidor_dispatch, NULL, (void*)servidor_dispatch, (void*)args);
+    atomic_fetch_add(&g_active_threads, 1);
     pthread_detach(hilo_servidor_dispatch);
 
     pthread_t hilo_servidor_interrupt;
     pthread_create(&hilo_servidor_interrupt, NULL, (void*)servidor_interrupt, (void*)args);
+    atomic_fetch_add(&g_active_threads, 1);
     pthread_detach(hilo_servidor_interrupt);
 
     pthread_t hilo_servidor_io;
     pthread_create(&hilo_servidor_io, NULL, (void*)servidor_io, (void*)args);
+    atomic_fetch_add(&g_active_threads, 1);
     pthread_detach(hilo_servidor_io);
 }
 
@@ -97,7 +101,6 @@ void* atender_conexion_dispatch(void* args){
         if (paquete_recibir(socket_dispatch, &header, &buffer) <= 0){
             log_error(logger, "Se perdió la conexión con una CPU (socket %d).", socket_dispatch);
             eliminar_cpu(planificador, socket_dispatch); 
-            buffer_destroy(buffer);
             break; 
         }
         switch(header){
@@ -108,10 +111,13 @@ void* atender_conexion_dispatch(void* args){
                 buffer_read(buffer, &pc_padre, sizeof(uint32_t));
                 buffer_read(buffer, &tamanio_nuevo, sizeof(uint32_t));
                 path_nuevo_proceso = buffer_read_string(buffer);
-                t_pcb* pcb = buscar_pcb_global(planificador, io_manager, pid_padre);
-                if (pcb) {
-                    pcb->programCounter = pc_padre;
-                }
+                
+            //    if (pcb) {
+            //         pthread_mutex_lock(&pcb->mutex_pcb);
+            //         pcb->programCounter = pc_padre;
+            //         pthread_mutex_unlock(&pcb->mutex_pcb);
+            //     }
+            //     */
                 manejar_init_proc(path_nuevo_proceso, tamanio_nuevo, planificador);
                 free(path_nuevo_proceso);
                 break;
@@ -133,7 +139,9 @@ void* atender_conexion_dispatch(void* args){
                 log_debug(logger, "EXIT PID: %d, PC: %d", datos.pid, datos.pc);
 
                 t_pcb* pcb = buscar_pcb_global(planificador, io_manager, datos.pid);
+                pthread_mutex_lock(&pcb->mutex_pcb);
                 pcb->programCounter = datos.pc;
+                pthread_mutex_unlock(&pcb->mutex_pcb);
                 manejar_syscall_exit(planificador, io_manager, pcb);
                 break;
             }
@@ -141,8 +149,10 @@ void* atender_conexion_dispatch(void* args){
                 t_syscall_io datos;
                 buffer_read(buffer, &datos, sizeof(t_syscall_io));
                 t_pcb* pcb = buscar_pcb_global(planificador, io_manager, datos.pid);
+                pthread_mutex_lock(&pcb->mutex_pcb);
                 pcb->programCounter = datos.pc;
                 actualizar_burst_estimado(pcb, datos.tiempo_bloqueo, false);
+                pthread_mutex_unlock(&pcb->mutex_pcb);
                 manejar_IO(planificador, io_manager, pcb, datos.nombre_dispositivo, datos.tiempo_bloqueo);
                 break;
             }
@@ -150,8 +160,11 @@ void* atender_conexion_dispatch(void* args){
                 t_syscall_exit datos;
                 buffer_read(buffer, &datos, sizeof(t_syscall_exit));
                 t_pcb* pcb = buscar_pcb_global(planificador, io_manager, datos.pid);
+                pthread_mutex_lock(&pcb->mutex_pcb);
                 pcb->programCounter = datos.pc;
+                pthread_mutex_unlock(&pcb->mutex_pcb);
                 manejar_dump_memory(planificador, io_manager, pcb);
+                
                 break;
             }
             case HEADER_interrupcion_desalojar: {
@@ -162,8 +175,10 @@ void* atender_conexion_dispatch(void* args){
                 buffer_read(buffer, &pc, sizeof(uint32_t));
                 buffer_read(buffer, &tiempo_ejecutado, sizeof(uint32_t)); 
                 t_pcb* pcb = buscar_pcb_global(planificador, io_manager,  pid);
+                pthread_mutex_lock(&pcb->mutex_pcb);
                 pcb->programCounter = pc;
                 actualizar_burst_estimado(pcb, tiempo_ejecutado, true);
+                pthread_mutex_unlock(&pcb->mutex_pcb);
                 liberar_cpu(planificador, pcb->cpu_socket);
                 mover_a_ready(planificador, pcb);
                 break;
