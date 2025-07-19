@@ -2,10 +2,13 @@
 
 t_pcb* recibir_instruccion_kernel(){
 
-    t_buffer* buffer = buffer_create();
+    t_buffer* buffer = NULL;
     uint8_t header;
-    stream_recv_header(sockets.kernel_dispatch, &header);
-    stream_recv_buffer(sockets.kernel_dispatch, buffer);
+    if (paquete_recibir(sockets.kernel_dispatch, &header, &buffer) == 0){
+
+        log_warning(logger, "Kernel se desconecto");
+        return NULL;
+    }
     
     if(header == HEADER_pcb){
         log_debug(logger,"Llego el PCB para ejecutar");
@@ -161,7 +164,7 @@ bool ejecutar_siguiente_instruccion(t_instruccion instruccion, t_pcb* pcb){
 
             pcb->programCounter++;
 
-            break;
+            return true;
     
 
         default:

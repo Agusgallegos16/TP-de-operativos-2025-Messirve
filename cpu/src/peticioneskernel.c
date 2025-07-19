@@ -17,6 +17,11 @@ void atender_peticiones_kernel(){
             log_info(logger,"PID: <%u> - FETCH - Program Counter: <%u>", pcb->pid, pcb->programCounter);
         }
 
+        if(pcb == NULL){
+            log_warning(logger, "Finalizando por pcb NULL")
+            break;
+        }
+
         t_instruccion* instruccion;
         bool terminarEjecucion = false;
         while (!terminarEjecucion) {
