@@ -104,7 +104,7 @@ void* atender_conexion_dispatch(void* args){
                 buffer_read(buffer, &datos, sizeof(t_syscall_init_proc));
                 t_pcb* pcb = buscar_pcb_global(planificador, io_manager, datos.pid);
                 pcb->programCounter = datos.pc;
-                manejar_init_proc(datos.tamanio, planificador);
+                manejar_init_proc(datos.path, datos.tamanio, planificador);
                 break;
             }
             case HEADER_instruccion_EXIT: {
