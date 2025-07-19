@@ -92,7 +92,7 @@ void* atender_conexion_dispatch(void* args){
     }
     while(1){
         uint8_t header;
-        t_buffer* buffer = buffer_create();
+        t_buffer* buffer = NULL;
         if (paquete_recibir(socket_dispatch, &header, &buffer) <= 0){
             log_error(logger, "Se perdió la conexión con una CPU (socket %d).", socket_dispatch);
             eliminar_cpu(planificador, socket_dispatch); 
