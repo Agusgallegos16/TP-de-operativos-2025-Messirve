@@ -1,5 +1,8 @@
 #include "pcb.h"
 
+extern uint32_t proximo_pid = 1; // El PID 0 es para el proceso inicial
+extern pthread_mutex_t mutex_pid;
+
 t_pcb* crear_pcb(uint32_t pid, const char* nombre_archivo_pseudocodigo, int tamanio){
     t_temporal* temp = temporal_create();
     t_pcb* pcb = malloc(sizeof(t_pcb));
@@ -180,4 +183,12 @@ void remover_pcb_de_cola(t_queue* cola, t_pcb* pcb_a_remover) {
         return (t_pcb*)elemento == pcb_a_remover;
     }
     list_remove_by_condition(cola->elements, _es_el_pcb);
+}
+
+uint32_t obtener_siguiente_pid() {
+    pthread_mutex_lock(&mutex_pid);
+    uint32_t pid_a_asignar = proximo_pid;
+    proximo_pid++;
+    pthread_mutex_unlock(&mutex_pid);
+    return pid_a_asignar;
 }
