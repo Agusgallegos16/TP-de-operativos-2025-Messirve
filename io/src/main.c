@@ -28,9 +28,9 @@ int main(int argc, char* argv[]) {
 
     atender_kernel_io(socket_kernel);
 
-    liberar_recursos(socket_kernel);
 
     log_info(logger, "Módulo I/O finalizado correctamente.");
+    liberar_recursos(socket_kernel);
+
     return 0;
-   
 }
