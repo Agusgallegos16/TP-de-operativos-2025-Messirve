@@ -7,7 +7,7 @@ bool chequear_interrupcion() {
 
     if (resultado < 0) {
         if (errno == EAGAIN || errno == EWOULDBLOCK) {
-            // No hay interrupción
+            log_debug(logger, "No se recibio ninguna interrupcion");
             return false;
         } else {
             log_error(logger, "Error al chequear interrupciones: %s", strerror(errno));
