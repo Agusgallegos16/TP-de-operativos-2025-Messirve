@@ -7,12 +7,7 @@ bool enviar_a_cpu(t_planificadores* planificador, t_cpu_conectada* cpu, t_pcb* p
         log_error(logger, "Se intento enviar PCB nulo a CPU");
         return false;
     }
-    //Asigna CPU al PCB y PCB al CPU
-    pthread_mutex_lock(&planificador->mutex_cpu);
-    cpu->disponible = false;
-    cpu->pcb_asignado = pcb;
-    pcb->cpu_socket = cpu->socket_dispatch;
-    pthread_mutex_unlock(&planificador->mutex_cpu);
+    
     // enviar datos
     t_buffer* buffer = buffer_create();
     buffer_add(buffer, &pcb->pid, sizeof(uint32_t));
@@ -190,7 +185,7 @@ bool solicitar_espacio_a_memoria(t_pcb* pcb){
 
 t_buffer* realizar_transaccion_con_memoria(t_header header_peticion, t_buffer* buffer_peticion, uint8_t* header_respuesta){
     // 1. CONECTAR
-    int socket_memoria = conectar_a_servidor(config_kernel->puerto_memoria, config_kernel->ip_memoria, logger, "MEMORIA", "KERNEL");
+    int socket_memoria = conectar_a_servidor(config_kernel->puerto_memoria, config_kernel->ip_memoria, logger, "MEMORIA", "Kernel");
     if (socket_memoria == -1) {
         log_error(logger, "No se pudo conectar con Memoria para realizar una transacción.");
         return NULL;

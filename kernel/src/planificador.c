@@ -134,21 +134,28 @@ void *hilo_planificador_corto_plazo(void *arg){
     while (1){
         sem_wait(&planificador->semaforo_ready); // espera que haya procesos en ready
         pthread_mutex_lock(&planificador->mutex_cpu);
+        pthread_mutex_lock(&planificador->mutex_ready);
+        
         t_cpu_conectada* cpu_libre = obtener_cpu_disponible(planificador);
-        pthread_mutex_unlock(&planificador->mutex_cpu);
+        
         if (cpu_libre == NULL) {
             // Devuelve el "token" al semáforo y espera un poco a que una CPU se libere.
             sem_post(&planificador->semaforo_ready);
             usleep(5000); // Espera 500ms antes de volver a chequear.
             continue; 
         }
-        pthread_mutex_lock(&planificador->mutex_ready);
         t_pcb* pcb = queue_pop(planificador->cola_ready);
-        pthread_mutex_unlock(&planificador->mutex_ready);
          if (pcb == NULL){
              // Si la cola se vació en el último instante.
             continue;
         }
+        cpu->disponible = false;
+        cpu->pcb_asignado = pcb;
+        pcb->cpu_socket = cpu->socket_dispatch;
+
+        pthread_mutex_unlock(&planificador->mutex_ready);
+        pthread_mutex_unlock(&planificador->mutex_cpu);
+
         actualizar_metricas_pcb(pcb, EXECUTE);
         pthread_mutex_lock(&planificador->mutex_execute);
         list_add(planificador->procesos_en_ejecucion, pcb);
