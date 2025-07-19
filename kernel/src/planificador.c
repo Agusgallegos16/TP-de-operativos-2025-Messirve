@@ -194,11 +194,11 @@ void actualizar_burst_estimado(t_pcb* pcb, uint32_t tiempo_real_ejecutado, bool 
     float alpha = config_kernel->alfa;
     if (fue_desalojado) {
         pcb->burst_restante -= tiempo_real_ejecutado;
-        log_debug(logger, "## PID: %d - Desalojado. Ráfaga restante: %.2f ms", pcb->pid, pcb->burst_restante);
+        log_info(logger, "## PID: %d - Desalojado. Ráfaga restante: %.2f ms", pcb->pid, pcb->burst_restante);
     } else {
         pcb->burst_estimado = (alpha * tiempo_real_ejecutado) + ((1 - alpha) * pcb->burst_estimado);
         pcb->burst_restante = 0;
-        log_debug(logger, "## PID: %d - Ráfaga finalizada. Nueva estimación: %.2f ms", pcb->pid, pcb->burst_estimado);
+        log_info(logger, "## PID: %d - Ráfaga finalizada. Nueva estimación: %.2f ms", pcb->pid, pcb->burst_estimado);
     }
 }
 
