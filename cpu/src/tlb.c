@@ -16,8 +16,12 @@ void tlb_inicializar(int capacidad) {
 }
 
 void tlb_destruir() {
-    list_destroy_and_destroy_elements(tlb->entradas, free);
-    free(tlb);
+    
+    if(tlb!= NULL){
+        list_destroy_and_destroy_elements(tlb->entradas, free);
+        free(tlb);
+    }
+
     if(tlb == NULL){
         log_debug(logger, "TLB liberada");
     }

@@ -22,7 +22,9 @@ t_sockets sockets = {
 void handle_shutdown_signal(int signum){
     g_shutdown_flag = 1;
     log_info(logger, "\nSeñal de finalización recibida. Terminando la CPU de forma ordenada...");
+
 }
+
 
 t_config_cpu* config_cargar(t_config* config_file) {
     

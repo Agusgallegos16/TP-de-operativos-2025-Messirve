@@ -10,6 +10,7 @@
 #include <signal.h>
 
 
+
 typedef struct {
     char* ip_memoria;
     char* puerto_memoria;
@@ -116,5 +117,8 @@ t_buffer* serializar_pcb(t_pcb *pcb);
 void pcb_destruir(t_pcb *pcb);
 
 void instruccion_destruir (t_instruccion* instruccion);
+
+void handle_shutdown_signal(int signum);
+
 
 #endif

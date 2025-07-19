@@ -9,7 +9,11 @@ void atender_peticiones_kernel(){
     while(!g_shutdown_flag){
 
         log_debug(logger, "Esperando recibir un proceso desde kernel...");
-            
+        
+
+        if(g_shutdown_flag)return;
+
+        // FASE Fetch: recibo instruccion de memoria
         t_pcb* pcb = recibir_instruccion_kernel();
 
         if(pcb != NULL){
@@ -18,7 +22,7 @@ void atender_peticiones_kernel(){
 
         if(pcb == NULL){
             log_warning(logger, "Finalizando por pcb NULL");
-            break;
+            return;
         }
 
         t_instruccion* instruccion = NULL;
@@ -26,26 +30,34 @@ void atender_peticiones_kernel(){
         
         while (!terminarEjecucion && !g_shutdown_flag) {
 
-            // FASE Fetch: recibo instruccion de memoria
             // FASE Decode: pido a memoria la instruccion que corresponde al pcb
             instruccion = buscar_proxima_instruccion(pcb);
 
-            
+
             // FASE Execute: instrucciones y syscalls, incremento el PC
             terminarEjecucion = ejecutar_siguiente_instruccion(*instruccion, pcb);
 
             instruccion_destruir(instruccion);
-
+            if(g_shutdown_flag){
+                pcb_destruir(pcb);
+                return;
+            }
 
             log_debug(logger, "Chequeando interrupciones...");
 
             // FASE Check Interrupt: verifico si kernel envio interrupcion
             if (chequear_interrupcion()) {
 
+                if(g_shutdown_flag){
+                    pcb_destruir(pcb);
+                    return;
+                }
+                
                 log_debug(logger, "Llego una interrupcion, desalojando proceso...");
                 // limpiar TLB y caché, devolver PCB a Kernel
                 desalojar_proceso(pcb);
                 terminarEjecucion = true;
+
             }
         }
         pcb_destruir(pcb);

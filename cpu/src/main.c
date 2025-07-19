@@ -17,6 +17,7 @@ int main(int argc, char* argv[]) {
 
     cache_inicializar(cpu_config->entradas_cache);
     tlb_inicializar(cpu_config->entradas_tlb);
+    signal(SIGINT, handle_shutdown_signal);
 
 
 // ======= conexion CPU(cliente) - DISPATCH KERNEL(servidor) =========
@@ -50,7 +51,7 @@ int main(int argc, char* argv[]) {
     }
 
     log_info(logger, "Iniciando finalización de CPU-%s...", id_cpu);
-
+    
     tlb_destruir();
     cache_destruir();
     config_destruir();

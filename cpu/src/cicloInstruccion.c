@@ -4,6 +4,9 @@ t_pcb* recibir_instruccion_kernel(){
 
     t_buffer* buffer = NULL;
     uint8_t header;
+    
+    if(g_shutdown_flag)return NULL;
+
     if (paquete_recibir(sockets.kernel_dispatch, &header, &buffer) == 0){
 
         log_warning(logger, "Kernel se desconecto");
@@ -27,7 +30,6 @@ t_pcb* recibir_instruccion_kernel(){
 t_instruccion* buscar_proxima_instruccion(t_pcb* pcb){
 
     // Envio PCB a Memoria
-
     t_buffer* buffer_serializado = buffer_create();
     buffer_add(buffer_serializado,&pcb->pid, sizeof(uint32_t));
     buffer_add(buffer_serializado,&pcb->programCounter, sizeof(uint32_t));
@@ -40,9 +42,10 @@ t_instruccion* buscar_proxima_instruccion(t_pcb* pcb){
     if (paquete_recibir(sockets.memoria, &header, &buffer)==0){
         log_info(logger, "El cliente se desconecto");
         return NULL;
-    }
-    if (header < 0){
+    } else if (header < 0){
         log_error(logger, "Header de instruccion no valido");
+    } else{
+        log_debug(logger, "Se recibio una instruccion de memoria");
     }
 
     t_instruccion* instruccion = malloc(sizeof(t_instruccion));
@@ -57,6 +60,14 @@ t_instruccion* buscar_proxima_instruccion(t_pcb* pcb){
 
 bool ejecutar_siguiente_instruccion(t_instruccion instruccion, t_pcb* pcb){
     
+    if (g_shutdown_flag){
+        log_debug(logger, "Llego una señal de shutdown");
+        close(sockets.kernel_dispatch);
+        close(sockets.kernel_interrupt);
+        close(sockets.memoria);
+        return false;
+    }
+
     uint8_t header = instruccion.header;
     t_buffer* buffer = instruccion.buffer;
     switch (header)
