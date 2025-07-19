@@ -96,12 +96,6 @@ typedef struct{
 } t_dispositivo_io;
 
 //para syscalls
-typedef struct {
-    uint32_t pid;
-    uint32_t pc;
-    int tamanio;
-    char* path;
-} t_syscall_init_proc;
 
 typedef struct {
     uint32_t pid;

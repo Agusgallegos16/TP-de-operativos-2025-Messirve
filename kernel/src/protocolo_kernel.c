@@ -167,7 +167,6 @@ bool solicitar_espacio_a_memoria(t_pcb* pcb){
     uint8_t header_respuesta;
     t_buffer* buffer_respuesta = realizar_transaccion_con_memoria(HEADER_solicitar_espacio, buffer_peticion, &header_respuesta);
     
-    buffer_destroy(buffer_peticion);
     if (buffer_respuesta == NULL) {
         log_error(logger, "PID: %d - La transacción para solicitar espacio falló.", pcb->pid);
         return false;

@@ -51,17 +51,23 @@ void lanzar_hilos_planificador(t_planificadores* planificador, t_io_manager* io_
 
 void liberar_planificadores(t_planificadores* planificador) {
     if (!planificador) return;
+    t_list* todos_los_pcbs = list_create();
     // Colas y listas
-    queue_destroy_and_destroy_elements(planificador->cola_ready, destruir_pcb);
-    queue_destroy_and_destroy_elements(planificador->cola_susp_ready, destruir_pcb);
-    queue_destroy_and_destroy_elements(planificador->cola_susp_blocked, destruir_pcb);
-    queue_destroy_and_destroy_elements(planificador->cola_new, destruir_pcb);
-    queue_destroy_and_destroy_elements(planificador->cola_exit, destruir_pcb);
+    list_add_all(todos_los_pcbs, planificador->cola_new->elements);
+    list_add_all(todos_los_pcbs, planificador->cola_ready->elements);
+    list_add_all(todos_los_pcbs, planificador->cola_susp_ready->elements);
+    list_add_all(todos_los_pcbs, planificador->cola_susp_blocked->elements);
+    list_add_all(todos_los_pcbs, planificador->cola_exit->elements);
+    list_add_all(todos_los_pcbs, planificador->procesos_en_ejecucion);
+    
+    list_destroy_and_destroy_elements(todos_los_pcbs, (void*)destruir_pcb);
 
-    list_destroy_and_destroy_elements(planificador->procesos_en_ejecucion, destruir_pcb);
-    list_destroy_and_destroy_elements(planificador->cpus_conectadas, destruir_cpu_conectada);
-    list_destroy_and_destroy_elements(planificador->cpus_conectadas, destruir_cpu_conectada);;
-
+    queue_destroy(planificador->cola_new);
+    queue_destroy(planificador->cola_ready);
+    queue_destroy(planificador->cola_susp_ready);
+    queue_destroy(planificador->cola_susp_blocked);
+    queue_destroy(planificador->cola_exit);
+    list_destroy(planificador->procesos_en_ejecucion);
     // Mutexes
     pthread_mutex_destroy(&planificador->mutex_ready);
     pthread_mutex_destroy(&planificador->mutex_execute);
@@ -487,6 +493,7 @@ void liberar_io_manager(t_io_manager* io_manager) {
     if (!io_manager) return;
     // Liberar la lista de dispositivos
     list_destroy_and_destroy_elements(io_manager->dispositivos, destruir_dispositivo_io);
+    dictionary_destroy_and_destroy_elements(io_manager->colas_de_espera, (void*)queue_destroy);
     // Destruir el mutex
     pthread_mutex_destroy(&io_manager->mutex);
     // Liberar la estructura completa

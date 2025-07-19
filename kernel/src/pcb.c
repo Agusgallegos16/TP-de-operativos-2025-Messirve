@@ -11,7 +11,7 @@ t_pcb* crear_pcb(uint32_t pid, const char* nombre_archivo_pseudocodigo, uint32_t
     pcb->programCounter = 0;
     pcb->tamanio = tamanio;
     pthread_mutex_init(&pcb->mutex_pcb, NULL);
-    // pcb->archivo_pseudocodigo = strdup(nombre_archivo_pseudocodigo);
+    pcb->archivo_pseudocodigo = strdup(nombre_archivo_pseudocodigo);
     pcb->estado = NEW;
     pcb->metricas_estado = dictionary_create();
     pcb->metricas_tiempo = dictionary_create();

@@ -101,11 +101,18 @@ void* atender_conexion_dispatch(void* args){
         }
         switch(header){
             case HEADER_instruccion_INIT_PROC:{
-                t_syscall_init_proc datos;
-                buffer_read(buffer, &datos, sizeof(t_syscall_init_proc));
-                t_pcb* pcb = buscar_pcb_global(planificador, io_manager, datos.pid);
-                pcb->programCounter = datos.pc;
-                manejar_init_proc(datos.path, datos.tamanio, planificador);
+                uint32_t pid_padre, pc_padre, tamanio_nuevo;
+                char* path_nuevo_proceso;
+                buffer_read(buffer, &pid_padre, sizeof(uint32_t));
+                buffer_read(buffer, &pc_padre, sizeof(uint32_t));
+                buffer_read(buffer, &tamanio_nuevo, sizeof(uint32_t));
+                path_nuevo_proceso = buffer_read_string(buffer);
+                t_pcb* pcb = buscar_pcb_global(planificador, io_manager, pid_padre);
+                if (pcb) {
+                    pcb->programCounter = pc_padre;
+                }
+                manejar_init_proc(path_nuevo_proceso, tamanio_nuevo, planificador);
+                free(path_nuevo_proceso);
                 break;
             }
             case HEADER_instruccion_EXIT: {

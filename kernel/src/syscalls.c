@@ -27,37 +27,68 @@ void manejar_syscall_exit(t_planificadores* planificador, t_io_manager* io_manag
 } 
 
 void registrar_metricas_finales(t_pcb* pcb){
+    if (pcb == NULL) return;
     pthread_mutex_lock(&pcb->mutex_pcb);
-    uint32_t tiempo_new = dictionary_get_int(pcb->metricas_tiempo, "NEW");
-    uint32_t tiempo_ready = dictionary_get_int(pcb->metricas_tiempo, "READY");
-    uint32_t tiempo_exec = dictionary_get_int(pcb->metricas_tiempo, "EXECUTE");
-    uint32_t tiempo_susp_ready = dictionary_get_int(pcb->metricas_tiempo, "SUSP_READY");
-    uint32_t tiempo_susp_block = dictionary_get_int(pcb->metricas_tiempo, "SUSP_BLOCKED");
-    uint32_t tiempo_block = dictionary_get_int(pcb->metricas_tiempo, "BLOCKED");
-    uint32_t tiempo_exit = dictionary_get_int(pcb->metricas_tiempo, "EXIT");
+    uint32_t* p_new_count = dictionary_get(pcb->metricas_estado, "NEW");
+    uint64_t* p_new_time  = dictionary_get(pcb->metricas_tiempo, "NEW");
 
-    log_info(logger, "## (%d) - Métricas de estado:\n"
-        " NEW:          %d (%u ms)\n"
-        " READY:        %d (%u ms)\n"
-        " EXEC:         %d (%u ms)\n"
-        " BLOCKED:      %d (%u ms)\n"
-        " SUSP_READY:   %d (%u ms)\n"
-        " SUSP_BLOCKED: %d (%u ms)\n"
-        " EXIT:         %d (%u ms)\n",
-        pcb->pid, dictionary_get_int(pcb->metricas_estado, "NEW"), tiempo_new,
-        dictionary_get_int(pcb->metricas_estado, "READY"), tiempo_ready,
-        dictionary_get_int(pcb->metricas_estado, "EXEC"), tiempo_exec,
-        dictionary_get_int(pcb->metricas_estado, "BLOCKED"), tiempo_block,
-        dictionary_get_int(pcb->metricas_estado, "SUSP_READY"), tiempo_susp_ready,
-        dictionary_get_int(pcb->metricas_estado, "SUSP_BLOCKED"), tiempo_susp_block,
-        1, tiempo_exit);
+    uint32_t* p_ready_count = dictionary_get(pcb->metricas_estado, "READY");
+    uint64_t* p_ready_time  = dictionary_get(pcb->metricas_tiempo, "READY");
+
+    uint32_t* p_exec_count = dictionary_get(pcb->metricas_estado, "EXECUTE");
+    uint64_t* p_exec_time  = dictionary_get(pcb->metricas_tiempo, "EXECUTE");
+    
+    uint32_t* p_blocked_count = dictionary_get(pcb->metricas_estado, "BLOCKED");
+    uint64_t* p_blocked_time  = dictionary_get(pcb->metricas_tiempo, "BLOCKED");
+
+    uint32_t* p_susp_ready_count = dictionary_get(pcb->metricas_estado, "SUSP_READY");
+    uint64_t* p_susp_ready_time  = dictionary_get(pcb->metricas_tiempo, "SUSP_READY");
+
+    uint32_t* p_susp_blocked_count = dictionary_get(pcb->metricas_estado, "SUSP_BLOCKED");
+    uint64_t* p_susp_blocked_time  = dictionary_get(pcb->metricas_tiempo, "SUSP_BLOCKED");
+
+    uint32_t* p_exit_count = dictionary_get(pcb->metricas_estado, "EXIT");
+    uint64_t* p_exit_time  = dictionary_get(pcb->metricas_tiempo, "EXIT");
+
+    uint32_t new_count = p_new_count ? *p_new_count : 0;
+    uint64_t new_time  = p_new_time  ? *p_new_time  : 0;
+
+    uint32_t ready_count = p_ready_count ? *p_ready_count : 0;
+    uint64_t ready_time  = p_ready_time  ? *p_ready_time  : 0;
+
+    uint32_t exec_count = p_exec_count ? *p_exec_count : 0;
+    uint64_t exec_time  = p_exec_time  ? *p_exec_time  : 0;
+
+    uint32_t blocked_count = p_blocked_count ? *p_blocked_count : 0;
+    uint64_t blocked_time  = p_blocked_time  ? *p_blocked_time  : 0;
+
+    uint32_t susp_ready_count = p_susp_ready_count ? *p_susp_ready_count : 0;
+    uint64_t susp_ready_time  = p_susp_ready_time  ? *p_susp_ready_time  : 0;
+    
+    uint32_t susp_blocked_count = p_susp_blocked_count ? *p_susp_blocked_count : 0;
+    uint64_t susp_blocked_time  = p_susp_blocked_time  ? *p_susp_blocked_time  : 0;
+
+    uint32_t exit_count = p_exit_count ? *p_exit_count : 0;
+    uint64_t exit_time  = p_exit_time  ? *p_exit_time  : 0;
+    
     pthread_mutex_unlock(&pcb->mutex_pcb);
-}
-
-uint32_t dictionary_get_int(t_dictionary* diccionario, const char* clave){
-    if(!diccionario || !clave) return 0;
-    void* valor = dictionary_get(diccionario, (char*)clave);
-    return valor ? (uint32_t)(uintptr_t)valor : 0;
+    
+    log_info(logger, "## (%d) - Metricas de estado:\n"
+        "  NEW:          %u (%" PRIu64 " ms)\n"
+        "  READY:        %u (%" PRIu64 " ms)\n"
+        "  EXECUTE:      %u (%" PRIu64 " ms)\n"
+        "  BLOCKED:      %u (%" PRIu64 " ms)\n"
+        "  SUSP_READY:   %u (%" PRIu64 " ms)\n"
+        "  SUSP_BLOCKED: %u (%" PRIu64 " ms)\n"
+        "  EXIT:         %u (%" PRIu64 " ms)",
+        pcb->pid, 
+        new_count, new_time,
+        ready_count, ready_time,
+        exec_count, exec_time,
+        blocked_count, blocked_time,
+        susp_ready_count, susp_ready_time,
+        susp_blocked_count, susp_blocked_time,
+        exit_count, exit_time);
 }
 
 bool manejar_espacio_memoria(t_pcb* pcb){

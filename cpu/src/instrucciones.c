@@ -295,7 +295,7 @@ int memoria_write (uint32_t direccion_fisica, uint32_t size, char* valor, uint32
     // Esperar la respuesta para ver que todo anduvo bien
     uint8_t header;
     t_buffer* buffer = NULL;
-    paquete_recibir(sockets.memoria, &header, buffer);
+    paquete_recibir(sockets.memoria, &header, &buffer);
    
     
     if(header != HEADER_OK){
