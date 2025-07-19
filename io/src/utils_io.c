@@ -37,8 +37,12 @@ void atender_kernel_io(int socket_kernel){
         //recibe header y buffer
         uint8_t header;
         t_buffer* buffer = buffer_create();
-        paquete_recibir(socket_kernel, &header, &buffer);
-
+        
+        if (paquete_recibir(socket_kernel, &header, &buffer) == 0){
+            log_info(logger, "Kernel se desconecto");
+            buffer_destroy(buffer);
+            break;
+        }
         switch(header){
         case HEADER_tiempo_io:{
             //desempaquetar datos
@@ -66,6 +70,7 @@ void atender_kernel_io(int socket_kernel){
         }
         default:
             log_error(logger, "Header no reconocido: %d", header);
+
        }
         buffer_destroy(buffer);
     }
