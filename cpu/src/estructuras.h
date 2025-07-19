@@ -77,6 +77,11 @@ typedef struct {
     int64_t tiempo_inicio;
 } t_pcb;
 
+typedef struct {
+    uint8_t header;
+    t_buffer* buffer;
+} t_instruccion;
+
 
 extern t_config_cpu* cpu_config;
 extern t_cache* cache;

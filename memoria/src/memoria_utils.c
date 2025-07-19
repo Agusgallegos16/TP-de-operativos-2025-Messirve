@@ -155,9 +155,18 @@ t_list* cargar_instrucciones() {
 char* obtener_instruccion_pedida(uint32_t pid, uint32_t pc){
 
     t_proceso_memoria* proceso = obtener_proceso_por_pid(pid);
+    if (!proceso) {
+       log_error(logger_memoria, "## PID %u no encontrado al pedir instrucción", pid);
+       return NULL;
+    }
     proceso->metricas->instrucciones_solicitadas++;
 
-    if (pc > list_size(instrucciones)){
+    if (!instrucciones) {
+        log_error(logger_memoria, "## Lista de instrucciones NO inicializada");
+        return NULL;
+    }
+
+    if (pc >= list_size(instrucciones)){
         log_warning(logger_memoria, "## CPU intento acceder a una instruccion no disponible");
         return NULL;
     }
