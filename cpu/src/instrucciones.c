@@ -196,8 +196,8 @@ void ejecutar_io(argsIO* args, t_pcb* pcb){
     t_buffer* buffer = buffer_create();
     buffer_add(buffer, &pcb->pid, sizeof(uint32_t));
     buffer_add(buffer,&pcb->programCounter,sizeof(uint32_t));
-    buffer_add_string(buffer, args->dispositivo);
     buffer_add(buffer,&args->tiempo,sizeof(uint32_t));
+    buffer_add_string(buffer, args->dispositivo);
     paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_IO, buffer);
 
     log_debug(logger, "Instruccion IO envio Syscall de %s",args->dispositivo);
