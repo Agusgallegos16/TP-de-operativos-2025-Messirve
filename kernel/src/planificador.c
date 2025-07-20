@@ -487,6 +487,7 @@ void *esperar_enter_largo_plazo(void *arg){
     t_planificadores *planificador = (t_planificadores *)arg;
     getchar();
     sem_post(&planificador->sem_largo_plazo);
+    atomic_fetch_sub(&g_active_threads, 1);
     return NULL;
 }
 
