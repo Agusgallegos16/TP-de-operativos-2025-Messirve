@@ -7,7 +7,7 @@ t_pcb* recibir_instruccion_kernel(){
     
     if(g_shutdown_flag)return NULL;
 
-    int exito = paquete_recibir(sockets.kernel_dispatch, &header, &buffer);
+    int exito = paquete_recibir_con_interrupcion(sockets.kernel_dispatch, &header, &buffer);
 
     if (exito < 0){
 

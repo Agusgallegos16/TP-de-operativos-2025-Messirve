@@ -7,6 +7,7 @@
 #include <utils/common-utils.h>
 #include "peticioneskernel.h"
 #include "instrucciones.h"
+#include "recv.h"
 
 
 t_pcb* recibir_instruccion_kernel();

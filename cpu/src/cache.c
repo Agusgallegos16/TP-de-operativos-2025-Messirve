@@ -124,7 +124,8 @@ t_entrada_cache* cache_obtener_entrada(uint32_t pid, uint32_t nro_pagina) {
     return encontrada;
 }
 
-void* cache_traer_contenido(uint32_t pid, uint32_t nro_pagina, uint32_t direccion_fisica) {
+int cache_traer_contenido(uint32_t pid, uint32_t nro_pagina, uint32_t direccion_fisica) {
+    
     t_entrada_cache* victima;
 
     if (cache->cantidad == cache->capacidad){
@@ -142,6 +143,11 @@ void* cache_traer_contenido(uint32_t pid, uint32_t nro_pagina, uint32_t direccio
     
     char* nuevaPagina = traer_pagina_de_memoria(direccion_fisica);
 
+    if(nuevaPagina == NULL){
+        log_debug(logger,"No se pudo traer la nueva pagina a CACHE");
+        return -1;
+    }
+
     victima->bit_modificado = 0;
     victima->bit_uso = 1;
     victima->contenido = nuevaPagina;
@@ -149,10 +155,9 @@ void* cache_traer_contenido(uint32_t pid, uint32_t nro_pagina, uint32_t direccio
     victima->pid = pid;
     victima->tam_pagina = paginacion.tam_pagina;
 
-
     log_info(logger,"PID: %u - Cache Add - Pagina: %u\n", pid, nro_pagina);
 
-    return NULL;
+    return 1;
 }
 
 
@@ -230,6 +235,7 @@ char* traer_pagina_de_memoria (uint32_t direccion_fisica){
 
     if(headerRespuesta != HEADER_OK){
         log_error(logger, "Memoria no envio la pagina para agregar a cache");
+        return NULL;
     }
 
     stream_recv_buffer (sockets.memoria, buffer);

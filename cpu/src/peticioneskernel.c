@@ -16,6 +16,8 @@ void atender_peticiones_kernel(){
         // FASE Fetch: recibo instruccion de memoria
         t_pcb* pcb = recibir_instruccion_kernel();
 
+        if(g_shutdown_flag)return;
+
         if(pcb != NULL){
             log_info(logger,"PID: <%u> - FETCH - Program Counter: <%u>", pcb->pid, pcb->programCounter);
         }

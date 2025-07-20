@@ -101,7 +101,10 @@ void ejecutar_write(argsWRITE* args, t_log* logger, t_pcb* pcb) {
         }
     }
     if(entrada == NULL && cpu_config->entradas_cache > 0 && marco > 0){
-        cache_traer_contenido(pcb->pid, nro_pagina, marco);
+        int exito = cache_traer_contenido(pcb->pid, nro_pagina, marco);
+        if(exito < 0){
+            return;
+        }
     }
 
     uint32_t direccion_fisica = marco + desplazamiento;

@@ -14,12 +14,16 @@ int conectar_a_kernel(const char* puerto, const char* ip, char* id_cpu, const ch
     int socket_cliente = socket(server_info->ai_family, server_info->ai_socktype, server_info->ai_protocol);
 
     //intenta conectar con el cliente
-    if(connect(socket_cliente, server_info->ai_addr, server_info->ai_addrlen ) != 0 )
-    {
+    if(connect(socket_cliente, server_info->ai_addr, server_info->ai_addrlen ) != 0 ){
         log_error(logger, "No se pudo conectar a Kernel %s", servidor);
         freeaddrinfo(server_info);
 
         return -1;
+    }
+    else {
+        if(g_shutdown_flag){
+            return -1;
+        }
     }
 
     log_info(logger, "Conectado a Kernel");
