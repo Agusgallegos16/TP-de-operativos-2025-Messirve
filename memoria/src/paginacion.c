@@ -155,7 +155,7 @@ static void destruir_tabla(t_proceso_memoria* proceso, t_tabla* tabla, uint32_t 
 }
 
 // crea un t_proceso_memoria* donde segun el tamanio indicado, se le asigna un frame de memoria a cada pagina del proceso, el bitmap del frame cambia a 1, no sube datos a memoria, solo asigna frames a las paginas, devuelve NULL si no se pudo crear el proceso
-static t_proceso_memoria* crear_proceso (uint32_t pid, uint32_t tamanio){ 
+static t_proceso_memoria* crear_proceso (uint32_t pid, uint32_t tamanio, char* archivo_pseudocodigo){ 
 
     int paginas_necesarias = (uint32_t) ceil((double)tamanio / config_memoria.tam_pagina);
     uint32_t cantidad_maxima_de_paginas = potencia(config_memoria.entradas_por_tabla, config_memoria.cantidad_niveles);
@@ -178,6 +178,8 @@ static t_proceso_memoria* crear_proceso (uint32_t pid, uint32_t tamanio){
     proceso->tamanio = tamanio;
     proceso->paginas_necesarias = paginas_necesarias;
     proceso->metricas = calloc(1, sizeof(t_metricas_memoria));      // inicializa todas las metricas en 0
+    
+    cargar_instrucciones(proceso, archivo_pseudocodigo);
 
     t_tabla* raiz = crear_tabla_vacia();
     proceso->tabla_raiz = raiz;
@@ -219,10 +221,10 @@ static t_proceso_memoria* crear_proceso (uint32_t pid, uint32_t tamanio){
 
 
 // crear_proceso pero seguro de que no haya condicion de carrera
-t_proceso_memoria* crear_proceso_mutex(uint32_t pid, uint32_t tamanio){
+t_proceso_memoria* crear_proceso_mutex(uint32_t pid, uint32_t tamanio, char* archivo_pseudocodigo){
 
     pthread_mutex_lock(&mutex_frames);
-    t_proceso_memoria* proceso = crear_proceso(pid, tamanio);
+    t_proceso_memoria* proceso = crear_proceso(pid, tamanio, archivo_pseudocodigo);
     pthread_mutex_unlock(&mutex_frames);
 
     return proceso;

@@ -40,7 +40,7 @@ void inicializar_sincronizacion(void);
 void destruir_sincronizacion(void);
 
 
-t_list* cargar_instrucciones();
+void cargar_instrucciones(t_proceso_memoria* proceso, const char* nombre_archivo);
 char* obtener_instruccion_pedida(uint32_t pid, uint32_t pc);
 
 uint8_t* leer_memoria(uint32_t pid, uint32_t direccion_fisica, uint32_t cantidad_de_bytes);

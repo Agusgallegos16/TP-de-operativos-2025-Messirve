@@ -86,41 +86,46 @@ void destruir_sincronizacion(void)
     pthread_mutex_destroy(&mutex_swap);
 }
 
-t_list* cargar_instrucciones() {
-    char* path = config_memoria.path_instrucciones;
+void cargar_instrucciones(t_proceso_memoria* proceso, const char* nombre_archivo) {
+    const char* base = config_memoria.path_instrucciones;
+    size_t len = strlen(base) + strlen(nombre_archivo) + 1;
+    char* path = malloc(len);
+    if (!path) {
+        log_error(logger_memoria, "No hay memoria para construir path de instrucciones");
+        return;
+    }
+
+    snprintf(path, len, "%s%s", base, nombre_archivo);
+
     FILE* file = fopen(path, "r");
     if (!file) {
         log_error(logger_memoria, "No se pudo abrir archivo de instrucciones");
-        return NULL;
+        return;
     }
 
-    t_list* instrucciones = list_create();
+    proceso->instrucciones = list_create();
 
     char* linea = NULL;
-    size_t len = 0;
 
     ssize_t read;
 
     while ((read = getline(&linea, &len, file)) != -1) {
-        // Eliminar saltos de línea CR/LF al final
-        while (read > 0 && (linea[read-1] == '\n' || linea[read-1] == '\r')) {
-            linea[--read] = '\0';
-        }
-        // Opcional: saltar líneas vacías
-        if (read == 0) continue;
+        // Eliminar saltos de línea CR/LF al final?
+        // while (read > 0 && (linea[read-1] == '\n' || linea[read-1] == '\r')) {
+        //     linea[--read] = '\0';
+        // }
+        
+        // Opcional: saltar líneas vacías?
+        // if (read == 0) continue;
 
-        // Opcional: recortar espacios al inicio y al final
-        char* start = linea;
-        while (*start && isspace((unsigned char)*start)) start++;
-        char* end = start + strlen(start) - 1;
-        while (end > start && isspace((unsigned char)*end)) *end-- = '\0';
+        // recortar espacios al inicio y al final?
+        // char* start = linea;
+        // while (*start && isspace((unsigned char)*start)) start++;
+        // char* end = start + strlen(start) - 1;
+        // while (end > start && isspace((unsigned char)*end)) *end-- = '\0';
 
-        list_add(instrucciones, strdup(start));
+        list_add(proceso->instrucciones, strdup(linea));
     }
-
-
-
-
 
     // while (getline(&linea, &len, file) != -1) {
     //     string_trim(&linea);
@@ -129,9 +134,9 @@ t_list* cargar_instrucciones() {
 
     free(linea);
     fclose(file);
+    free(path);
 
-    log_info(logger_memoria, "## Se cargaron %d instrucciones", list_size(instrucciones));
-    return instrucciones;
+    log_info(logger_memoria, "## Se cargaron %d instrucciones", list_size(proceso->instrucciones));
 }
 
 // static char* obtener_siguiente_instruccion(t_instrucciones_proceso* instrucciones) {
@@ -171,7 +176,7 @@ char* obtener_instruccion_pedida(uint32_t pid, uint32_t pc){
         return NULL;
     }
 
-    return list_get(instrucciones, pc);
+    return list_get(proceso->instrucciones, pc);
 }
 
 // Falta hacer free a lo que retorna, devuelve uint8_t* osea que se puede recorrer byte por byte por aritmetica de punteros

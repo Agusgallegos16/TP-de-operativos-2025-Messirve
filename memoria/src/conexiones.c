@@ -235,15 +235,17 @@ void* atender_kernel_memoria(void* socket_cliente_ptr){
         uint32_t tamanio;
         buffer_read(buffer, &pid, sizeof(uint32_t));
         buffer_read(buffer, &tamanio, sizeof(uint32_t));
+        char* archivo_pseudocodigo = buffer_read_string(buffer);
 
-        // retardo ?     
-        t_proceso_memoria* proceso = crear_proceso_mutex(pid, tamanio);
+        // retardo ?     no
+        t_proceso_memoria* proceso = crear_proceso_mutex(pid, tamanio, archivo_pseudocodigo);
         if (proceso != NULL){
             paquete_crear_y_enviar_vacio(socket_cliente, HEADER_confirmacion_exitosa);
         }
         else{
             paquete_crear_y_enviar_vacio(socket_cliente, HEADER_confirmacion_fallida);
         }
+        free(archivo_pseudocodigo);
     }
     else if (header == HEADER_dump_memoria) {
                     

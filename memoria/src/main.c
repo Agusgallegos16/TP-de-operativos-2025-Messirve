@@ -33,8 +33,6 @@ int main(int argc, char* argv[]) {
     
     log_info(logger_memoria, "## Path Instrucciones: %s", config_memoria.path_instrucciones);
 
-    instrucciones = cargar_instrucciones();
-
     reservar_memoria_principal();
     inicializar_frames();
     inicializar_sincronizacion();

@@ -34,7 +34,7 @@ typedef struct {
     uint32_t paginas_necesarias;
     t_tabla* tabla_raiz;
     t_metricas_memoria* metricas;
-    // t_instrucciones_proceso* instrucciones;
+    t_list* instrucciones;
 } t_proceso_memoria;
 
 typedef struct{
