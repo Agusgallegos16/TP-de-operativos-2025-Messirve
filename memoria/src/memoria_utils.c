@@ -92,6 +92,7 @@ void cargar_instrucciones(t_proceso_memoria* proceso, const char* nombre_archivo
     char* path = malloc(len);
     if (!path) {
         log_error(logger_memoria, "No hay memoria para construir path de instrucciones");
+        free(path);
         return;
     }
 
@@ -100,6 +101,7 @@ void cargar_instrucciones(t_proceso_memoria* proceso, const char* nombre_archivo
     FILE* file = fopen(path, "r");
     if (!file) {
         log_error(logger_memoria, "No se pudo abrir archivo de instrucciones");
+        free(path);
         return;
     }
 
