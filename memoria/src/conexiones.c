@@ -124,6 +124,13 @@ void* atender_cpu_memoria(void* socket_cliente_ptr){
 
             usleep(config_memoria.retardo_memoria * 1000); // retardo memoria
             char* instruccion = obtener_instruccion_pedida(pid, pc);
+            if (instruccion == NULL){
+
+                log_error(logger_memoria, "Instrucción inválida recibida: %s", instruccion);
+                buffer_destroy(buffer);
+                continue;
+            }
+
 
             if (enviar_instruccion_y_parametros (socket_cliente, instruccion)){
                 log_info(logger_memoria, "## PID: %d - Obtener instrucción: %d - Instrucción: %s", pid, pc, instruccion);
