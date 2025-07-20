@@ -183,8 +183,8 @@ void* hilo_planificador_corto_plazo(void* arg) {
         
         enviar_a_cpu(planificador, cpu, pcb);
     }
-    
-    log_info(logger, "Hilo de Corto Plazo finalizado.");
+    atomic_fetch_sub(&g_active_threads, 1);
+    log_debug(logger, "Hilo de Corto Plazo finalizado.");
     return NULL;
 }
 
@@ -259,6 +259,8 @@ void *hilo_planificador_mediano_plazo(void *arg){
 
         sleep(1);
     }
+    atomic_fetch_sub(&g_active_threads, 1);
+    log_debug(logger, "Hilo de Mediano Plazo finalizado.");
     return NULL;
 }
 
@@ -410,6 +412,7 @@ void* hilo_planificador_largo_plazo(void* arg) {
             log_warning(logger, "Memoria sin espacio para PID %d. Queda en NEW a la espera de que se libere memoria.", pcb_a_evaluar->pid);
         }
     }
+    atomic_fetch_sub(&g_active_threads, 1);
     log_debug(logger, "Hilo de Largo Plazo finalizado.");
     return NULL;
 }

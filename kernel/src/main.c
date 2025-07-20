@@ -30,14 +30,15 @@ int main(int argc, char* argv[]){
         sleep(5);
     }
 
+    
     log_info(logger, "Iniciando finalización del Kernel...");
     
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < 100; i++){ 
         sem_post(&planificador->semaforo_ready);
         sem_post(&planificador->semaforo_cpu_disponible);
         sem_post(&planificador->semaforo_new);
     }
-    
+
     log_debug(logger, "Esperando a que los hilos finalicen...");
 
     while(atomic_load(&g_active_threads) > 0) {
