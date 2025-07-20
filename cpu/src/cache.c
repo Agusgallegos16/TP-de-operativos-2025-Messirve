@@ -129,12 +129,14 @@ void* cache_traer_contenido(int pid, int nro_pagina, int direccion_fisica) {
 
     if (cache->cantidad == cache->capacidad){
         if (strcmp(cpu_config->reemplazo_cache, "CLOCK")){
-            log_debug(logger,"Seleccionando victima de cache por CLOCK...");
             victima = cache_eliminar_victima_clock();
+            log_debug(logger,"Eliminando vitima CACHE - Pagina %u por CLOCK", victima->nro_pagina);
+
         }
         if (strcmp(cpu_config->reemplazo_cache, "CLOCK-M")){
-            log_debug(logger,"Seleccionando victima de cache por CLOCK-M...");
             victima = cache_eliminar_victima_clock_m();
+            log_debug(logger,"Eliminando vitima CACHE - Pagina %u por CLOCK-M", victima->nro_pagina);
+
         }
     }
     
@@ -148,7 +150,7 @@ void* cache_traer_contenido(int pid, int nro_pagina, int direccion_fisica) {
     victima->tam_pagina = paginacion.tam_pagina;
 
 
-    log_info(logger,"PID: %d - Cache Add - Pagina: %d\n", pid, nro_pagina);
+    log_info(logger,"PID: %u - Cache Add - Pagina: %u\n", pid, nro_pagina);
 
     return NULL;
 }

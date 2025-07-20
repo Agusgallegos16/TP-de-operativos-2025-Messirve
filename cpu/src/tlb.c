@@ -30,7 +30,7 @@ void tlb_destruir() {
 
 // ---- Operaciones ----
 
-int tlb_obtener_entrada(int pid, int nro_pagina) {
+int tlb_obtener_entrada(uint32_t pid, uint32_t nro_pagina) {
     t_list_iterator* iterator = list_iterator_create(tlb->entradas);
     int marco = -1;
 
@@ -55,7 +55,7 @@ int tlb_obtener_entrada(int pid, int nro_pagina) {
     return marco;
 }
 
-void tlb_insertar_entrada(int nuevoPid, int nuevoNro_pagina, int nuevoMarco) {
+void tlb_insertar_entrada(uint32_t nuevoPid, uint32_t nuevoNro_pagina, uint32_t nuevoMarco) {
     // Si la TLB está llena, eliminar una entrada según el algoritmo configurado
     if (tlb->cantidad >= tlb->capacidad) {
 
@@ -87,6 +87,8 @@ void tlb_insertar_entrada(int nuevoPid, int nuevoNro_pagina, int nuevoMarco) {
     // Agregar al final de la lista
     list_add(tlb->entradas, nueva_entrada);
     tlb->cantidad++;
+    log_info(logger,"PID: %u - TLB Add - Pagina: %u\n", nuevoPid, nuevoNro_pagina);
+
 }
 
 void tlb_desalojar_proceso() {

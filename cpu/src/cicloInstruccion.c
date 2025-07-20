@@ -7,7 +7,9 @@ t_pcb* recibir_instruccion_kernel(){
     
     if(g_shutdown_flag)return NULL;
 
-    if (paquete_recibir(sockets.kernel_dispatch, &header, &buffer) == 0){
+    int exito = paquete_recibir(sockets.kernel_dispatch, &header, &buffer);
+
+    if (exito<0){
 
         log_warning(logger, "Kernel se desconecto");
         return NULL;

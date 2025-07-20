@@ -46,17 +46,17 @@ typedef struct cache {
 
 
 typedef struct entradas_tlb {
-    int pid;
-    int nro_pagina;
-    int marco;
+    uint32_t pid;
+    uint32_t nro_pagina;
+    uint32_t marco;
     uint64_t ultimo_acceso;
 } t_entrada_tlb;
 
 
 typedef struct tlb{
     t_list* entradas;
-    int capacidad;
-    int cantidad;
+    uint32_t capacidad;
+    uint32_t cantidad;
 } t_tlb;
 
 
