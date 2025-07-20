@@ -10,13 +10,13 @@
 
 
 // ----- Inicialización/Destrucción -----
-void cache_inicializar(int capacidad);
+void cache_inicializar(uint32_t capacidad);
 void cache_destruir();
 void entrada_cache_destruir(t_entrada_cache* entrada);
 
 // ----- Operaciones Básicas -----
-t_entrada_cache* cache_obtener_entrada(int pid, int nro_pagina);
-void* cache_traer_contenido(int pid, int nro_pagina, int direccion_fisica);
+t_entrada_cache* cache_obtener_entrada(uint32_t pid, uint32_t nro_pagina);
+void* cache_traer_contenido(uint32_t pid, uint32_t nro_pagina, uint32_t direccion_fisica);
 void insertar_string_en_posicion(char** contenido, size_t posicion, char* nuevo_byte);
 
 // ----- Algoritmos de Reemplazo -----
@@ -31,15 +31,15 @@ t_entrada_cache* segundaVueltaClock();
 bool fue_modificada(t_entrada_cache* victima);
 
 // ----- Operaciones de Memoria -----
-void actualizar_memoria(char* pagina, int direccion_fisica);
-char* traer_pagina_de_memoria(int direccion_fisica);
+void actualizar_memoria(char* pagina, uint32_t direccion_fisica);
+char* traer_pagina_de_memoria(uint32_t direccion_fisica);
 
 // ----- Gestión de Procesos -----
-void cache_desalojar_proceso(int pid);
+void cache_desalojar_proceso(uint32_t pid);
 
 // ----- Operaciones de Lectura/Escritura -----
-char* cache_read(int nro_pagina, int desplazamiento, int size);
-void cache_write(int nro_pagina, int desplazamiento, char* datos);
-void cache_agregar_entrada(int nro_pagina, char* datos, int pid, int dirFisica);
+char* cache_read(uint32_t nro_pagina, uint32_t desplazamiento, uint32_t size);
+void cache_write(uint32_t nro_pagina, uint32_t desplazamiento, char* datos);
+void cache_agregar_entrada(uint32_t nro_pagina, char* datos, uint32_t pid, uint32_t dirFisica);
 
 #endif

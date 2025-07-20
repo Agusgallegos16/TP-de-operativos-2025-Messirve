@@ -2,7 +2,7 @@
 
 // ----- Inicializacion / Destruccion -----
 
-void cache_inicializar(int capacidad) {
+void cache_inicializar(uint32_t capacidad) {
     cache = malloc(sizeof(t_cache));
     if (cache == NULL) {
         log_error(logger, "Fallo al inicializar caché");
@@ -49,7 +49,7 @@ void simular_retardo(){
 
 // ----- Operaciones Basicas -----
 
-void cache_actualizar_uso(int nro_pagina) {
+void cache_actualizar_uso(uint32_t nro_pagina) {
     t_list_iterator* iter = list_iterator_create(cache->entradas);
     
     while(list_iterator_has_next(iter)) {
@@ -63,7 +63,7 @@ void cache_actualizar_uso(int nro_pagina) {
     list_iterator_destroy(iter);
 }
 
-void cache_eliminar_uso(int nro_pagina) {
+void cache_eliminar_uso(uint32_t nro_pagina) {
     t_list_iterator* iter = list_iterator_create(cache->entradas);
     
     while(list_iterator_has_next(iter)) {
@@ -77,7 +77,7 @@ void cache_eliminar_uso(int nro_pagina) {
     list_iterator_destroy(iter);
 }
 
-void cache_actualizar_modificado(int nro_pagina) {
+void cache_actualizar_modificado(uint32_t nro_pagina) {
     t_list_iterator* iter = list_iterator_create(cache->entradas);
     
     while(list_iterator_has_next(iter)) {
@@ -92,7 +92,7 @@ void cache_actualizar_modificado(int nro_pagina) {
 }
 
 
-t_entrada_cache* cache_obtener_entrada(int pid, int nro_pagina) {
+t_entrada_cache* cache_obtener_entrada(uint32_t pid, uint32_t nro_pagina) {
     
     simular_retardo();
     
@@ -124,7 +124,7 @@ t_entrada_cache* cache_obtener_entrada(int pid, int nro_pagina) {
     return encontrada;
 }
 
-void* cache_traer_contenido(int pid, int nro_pagina, int direccion_fisica) {
+void* cache_traer_contenido(uint32_t pid, uint32_t nro_pagina, uint32_t direccion_fisica) {
     t_entrada_cache* victima;
 
     if (cache->cantidad == cache->capacidad){
@@ -205,22 +205,22 @@ bool fue_modificada (t_entrada_cache* victima){
     return false;
 }
 
-void actualizar_memoria (char* contenido, int direccion_fisica) {
+void actualizar_memoria (char* contenido, uint32_t direccion_fisica) {
     
     t_buffer *buffer_serializado = buffer_create();
     
     buffer_add_string(buffer_serializado, contenido);
-    buffer_add(buffer_serializado, &direccion_fisica, sizeof(int));
+    buffer_add(buffer_serializado, &direccion_fisica, sizeof(uint32_t));
 
     paquete_crear_y_enviar(sockets.memoria, HEADER_actualizar_pagina_completa, buffer_serializado);
     buffer_destroy(buffer_serializado);
 }
 
-char* traer_pagina_de_memoria (int direccion_fisica){
+char* traer_pagina_de_memoria (uint32_t direccion_fisica){
 
     // mandar por socket la direccion y recibir el contenido (pagina)
     t_buffer *buffer_serializado = buffer_create();
-    buffer_add(buffer_serializado, &direccion_fisica, sizeof(int));
+    buffer_add(buffer_serializado, &direccion_fisica, sizeof(uint32_t));
     paquete_crear_y_enviar(sockets.memoria, HEADER_leer_pagina_completa, buffer_serializado);
     buffer_destroy(buffer_serializado);
 
@@ -240,7 +240,7 @@ char* traer_pagina_de_memoria (int direccion_fisica){
     return pagina;
 }
 
-void cache_desalojar_proceso (int pid){
+void cache_desalojar_proceso (uint32_t pid){
     
     t_list_iterator* iterator = list_iterator_create(cache->entradas);
 
@@ -262,7 +262,7 @@ void cache_desalojar_proceso (int pid){
 
 }
 
-char* cache_read(int nro_pagina, int desplazamiento, int size) {
+char* cache_read(uint32_t nro_pagina, uint32_t desplazamiento, uint32_t size) {
 
     if (size <= 0) {
         log_error(logger, "Error en cache_read, tamanio < 0");
@@ -302,7 +302,7 @@ char* cache_read(int nro_pagina, int desplazamiento, int size) {
 }
 
 
-void cache_write(int nro_pagina, int desplazamiento, char* datos){
+void cache_write(uint32_t nro_pagina, uint32_t desplazamiento, char* datos){
     
     cache_actualizar_modificado(nro_pagina);
     cache_actualizar_uso(nro_pagina);
@@ -324,7 +324,7 @@ void cache_write(int nro_pagina, int desplazamiento, char* datos){
 }
 
 
-void cache_agregar_entrada(int nro_pagina, char* datos, int pid, int dirFisica){
+void cache_agregar_entrada(uint32_t nro_pagina, char* datos, uint32_t pid, uint32_t dirFisica){
    
     t_entrada_cache* nueva_entrada = malloc(sizeof(t_entrada_cache));
 

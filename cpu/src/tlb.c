@@ -2,7 +2,7 @@
 
 // ---- Inicialización/Destrucción ----
 
-void tlb_inicializar(int capacidad) {
+void tlb_inicializar(uint32_t capacidad) {
 
     tlb = malloc(sizeof(t_tlb));
     if (tlb == NULL) {
@@ -96,7 +96,7 @@ void tlb_desalojar_proceso() {
     list_clean_and_destroy_elements(tlb->entradas, (void(*)(void*))free);
 }
 
-void tlb_actualizar_uso(int nro_pagina) {
+void tlb_actualizar_uso(uint32_t nro_pagina) {
     t_list_iterator* iter = list_iterator_create(tlb->entradas);
     
     while(list_iterator_has_next(iter)) {
