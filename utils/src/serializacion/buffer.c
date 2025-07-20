@@ -77,7 +77,7 @@ char *buffer_read_string(t_buffer *self)
     // Desempaqueto el tamanio del string y luego el string
     buffer_read(self, &length, sizeof(length));
     str = malloc(length);
-    if(buffer_read(self, str, length)){
+    if(!buffer_read(self, str, length)){
         return NULL;
     }
     
