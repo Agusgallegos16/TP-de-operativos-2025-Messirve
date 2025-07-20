@@ -11,6 +11,10 @@ extern uint32_t proximo_pid;
 extern pthread_mutex_t mutex_pid;
 extern sig_atomic_t g_shutdown_flag;
 extern atomic_int g_active_threads;
+extern int socket_servidor_dispatch;
+extern int socket_servidor_interrupt;
+extern int socket_servidor_io;
+
 
 void lanzar_hilos_conexion(t_planificadores* planificador, t_io_manager* io_manager);
 

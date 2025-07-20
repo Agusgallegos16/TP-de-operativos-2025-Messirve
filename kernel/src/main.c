@@ -39,6 +39,10 @@ int main(int argc, char* argv[]){
         sem_post(&planificador->semaforo_new);
     }
 
+    if (socket_servidor_dispatch != -1) close(socket_servidor_dispatch);
+    if (socket_servidor_interrupt != -1) close(socket_servidor_interrupt);
+    if (socket_servidor_io != -1) close(socket_servidor_io);
+
     log_debug(logger, "Esperando a que los hilos finalicen...");
 
     while(atomic_load(&g_active_threads) > 0) {

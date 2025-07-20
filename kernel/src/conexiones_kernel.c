@@ -5,6 +5,10 @@ uint32_t proximo_pid = 1;
 pthread_mutex_t mutex_pid;
 sig_atomic_t g_shutdown_flag = 0;
 atomic_int g_active_threads = 0;
+int socket_servidor_dispatch = -1;
+int socket_servidor_interrupt = -1;
+int socket_servidor_io = -1;
+
 
 void lanzar_hilos_conexion(t_planificadores* planificador, t_io_manager* io_manager){
     t_args_servidores* args = malloc(sizeof(t_args_servidores));
@@ -42,8 +46,7 @@ void atender_conexion_io(void* args){
         close(socket_io_device);
     }else{
     if(header == HEADER_dispositivo_io) {
-        char* nombre_dispositivo = malloc(buffer->size);
-        buffer_read(buffer, nombre_dispositivo, buffer->size);
+        char* nombre_dispositivo = buffer_read_string(buffer);
         registrar_dispositivo_io(io_manager, nombre_dispositivo, socket_io_device);
         free(nombre_dispositivo);
     } else {
@@ -59,10 +62,10 @@ void atender_conexion_io(void* args){
 void servidor_io(void* arg){
     t_args_servidores* argumentos = (t_args_servidores*)arg;
     t_io_manager* io_manager = argumentos->io_manager;
-    int socket_servidor = iniciar_servidor(config_kernel->puerto_escucha_io);
+    int socket_servidor_io = iniciar_servidor(config_kernel->puerto_escucha_io);
     while(!g_shutdown_flag) {
         // Fase 1: Validamos que quien se conecta es un módulo de I/O
-        int socket_cliente = esperar_atender_cliente(socket_servidor, logger, "IO");
+        int socket_cliente = esperar_atender_cliente(socket_servidor_io, logger, "IO");
         if (g_shutdown_flag) break;
         if (socket_cliente != -1) {
             // Fase 2: Obtenemos el nombre del dispositivo en un hilo separado
@@ -77,7 +80,7 @@ void servidor_io(void* arg){
     }
     log_debug(logger, "Hilo Servidor IO finalizado.");
     atomic_fetch_sub(&g_active_threads, 1);
-    close(socket_servidor);
+    close(socket_servidor_io);
 }
 
 // Hilo que atiende a una nueva conexión en el puerto DISPATCH
@@ -115,11 +118,10 @@ void* atender_conexion_dispatch(void* args){
         switch(header){
             case HEADER_instruccion_INIT_PROC:{
                 uint32_t pid_padre, pc_padre, tamanio_nuevo;
-                char* path_nuevo_proceso;
                 buffer_read(buffer, &pid_padre, sizeof(uint32_t));
                 buffer_read(buffer, &pc_padre, sizeof(uint32_t));
                 buffer_read(buffer, &tamanio_nuevo, sizeof(uint32_t));
-                path_nuevo_proceso = buffer_read_string(buffer);
+                char* path_nuevo_proceso = buffer_read_string(buffer);
                 
             //    if (pcb) {
             //         pthread_mutex_lock(&pcb->mutex_pcb);
@@ -239,10 +241,10 @@ void servidor_dispatch(void* arg){
     t_args_servidores* argumentos = (t_args_servidores*)arg;
     t_planificadores* planificador = argumentos->planificador;
     t_io_manager* io_manager = argumentos->io_manager;
-    int socket_servidor = iniciar_servidor(config_kernel->puerto_escucha_dispatch);
+    int socket_servidor_dispatch = iniciar_servidor(config_kernel->puerto_escucha_dispatch);
     log_info(logger, "Kernel esperando conexiones de CPU en puerto DISPATCH..."); 
     while(!g_shutdown_flag){
-        int socket_dispatch = esperar_atender_cliente(socket_servidor, logger, "CPU");
+        int socket_dispatch = esperar_atender_cliente(socket_servidor_dispatch, logger, "CPU");
         if (g_shutdown_flag) break;
         if (socket_dispatch != -1){
             t_args_conexion_cpu* args = malloc(sizeof(t_args_conexion_cpu));
@@ -257,17 +259,17 @@ void servidor_dispatch(void* arg){
     }
     log_debug(logger, "Hilo Servidor Dispatch finalizado.");
     atomic_fetch_sub(&g_active_threads, 1);
-    close(socket_servidor);
+    close(socket_servidor_dispatch);
 }
 
 void servidor_interrupt(void* arg){
     t_args_servidores* argumentos = (t_args_servidores*)arg;
     t_planificadores* planificador = argumentos->planificador;
-    int socket_servidor = iniciar_servidor(config_kernel->puerto_escucha_interrupt);
+    int socket_servidor_interrupt = iniciar_servidor(config_kernel->puerto_escucha_interrupt);
     log_info(logger, "Kernel esperando conexiones de CPU en puerto INTERRUPT...");
     
     while(!g_shutdown_flag) {
-        int socket_interrupt = esperar_atender_cliente(socket_servidor, logger, "CPU");
+        int socket_interrupt = esperar_atender_cliente(socket_servidor_interrupt, logger, "CPU");
         if (g_shutdown_flag) break;
         if (socket_interrupt != -1){
             t_args_conexion_cpu* args = malloc(sizeof(t_args_conexion_cpu));
@@ -281,7 +283,7 @@ void servidor_interrupt(void* arg){
     }
     log_debug(logger, "Hilo Servidor Interrupt finalizado.");
     atomic_fetch_sub(&g_active_threads, 1);
-    close(socket_servidor);
+    close(socket_servidor_interrupt);
 }
 
 t_config_kernel* cargar_configuracion(char* path) {
