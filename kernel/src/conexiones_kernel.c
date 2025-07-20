@@ -127,7 +127,7 @@ void* atender_conexion_dispatch(void* args){
             //         pcb->programCounter = pc_padre;
             //         pthread_mutex_unlock(&pcb->mutex_pcb);
             //     }
-            //     */
+            
                 manejar_init_proc(path_nuevo_proceso, tamanio_nuevo, planificador);
                 free(path_nuevo_proceso);
                 break;

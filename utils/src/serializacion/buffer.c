@@ -36,14 +36,21 @@ t_buffer *buffer_read(t_buffer *self, void *dest, int size)
         exit(-1);
     }
     
-    // Desempaqueto la informacion y actualizo el tamano del buffer
-    memcpy(dest, self->stream, size);
-    self->size -= size;
+    if (self->offset + size > self->size) {
+        fprintf(stderr, "\x1b[31m[ERROR] BUFFER OVERFLOW\n");
+        // abortar o devolver error 
+        return NULL;
+    }else{
 
-    // Copio la proxima informacion a desempaquetar al puntero stream
-    // Y reduzco la nueva memoria reservada al nuevo tamanio
-    memmove(self->stream, self->stream + size, self->size);
-    self->stream = realloc(self->stream, self->size);
+        // Desempaqueto la informacion y actualizo el tamano del buffer
+        memcpy(dest, self->stream, size);
+        self->size -= size;
+
+        // Copio la proxima informacion a desempaquetar al puntero stream
+        // Y reduzco la nueva memoria reservada al nuevo tamanio
+        memmove(self->stream, self->stream + size, self->size);
+        self->stream = realloc(self->stream, self->size);
+    }
 
     return self;
 }
@@ -70,7 +77,9 @@ char *buffer_read_string(t_buffer *self)
     // Desempaqueto el tamanio del string y luego el string
     buffer_read(self, &length, sizeof(length));
     str = malloc(length);
-    buffer_read(self, str, length);
+    if(buffer_read(self, str, length)){
+        return NULL;
+    }
     
     return str;
 }
