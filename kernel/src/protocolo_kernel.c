@@ -168,6 +168,7 @@ bool solicitar_espacio_a_memoria(t_pcb* pcb){
     t_buffer* buffer_peticion = buffer_create();
     buffer_add(buffer_peticion, &(pcb->pid), sizeof(uint32_t));
     buffer_add(buffer_peticion, &(pcb->tamanio), sizeof(uint32_t));
+    buffer_add(buffer_peticion, &(pcb->archivo_pseudocodigo), sizeof(uint32_t));
     
     uint8_t header_respuesta;
     t_buffer* buffer_respuesta = realizar_transaccion_con_memoria(HEADER_solicitar_espacio, buffer_peticion, &header_respuesta);
