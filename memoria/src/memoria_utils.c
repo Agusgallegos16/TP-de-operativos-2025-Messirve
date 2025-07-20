@@ -168,12 +168,12 @@ char* obtener_instruccion_pedida(uint32_t pid, uint32_t pc){
     }
     proceso->metricas->instrucciones_solicitadas++;
 
-    if (!instrucciones) {
+    if (!proceso->instrucciones) {
         log_error(logger_memoria, "## Lista de instrucciones NO inicializada");
         return NULL;
     }
 
-    if (pc >= list_size(instrucciones)){
+    if (pc >= list_size(proceso->instrucciones)){
         log_warning(logger_memoria, "## CPU intento acceder a una instruccion no disponible");
         return NULL;
     }

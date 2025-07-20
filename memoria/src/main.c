@@ -3,7 +3,6 @@
 t_log* logger_memoria = NULL;
 pthread_mutex_t mutex_frames;
 pthread_mutex_t mutex_swap;
-t_list* instrucciones;
 
 int socket_servidor;
 
@@ -73,8 +72,7 @@ int main(int argc, char* argv[]) {
     liberar_memoria_principal_y_bitmap_frames(); //libera el malloc de memoria y el bitmap_frames
     liberar_swap();
     destruir_sincronizacion();
-    list_destroy_and_destroy_elements(instrucciones, free);
-    instrucciones = NULL;
+    
 
     log_info(logger_memoria, "## Memoria finalizada correctamente");
     log_destroy(logger_memoria);
