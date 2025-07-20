@@ -131,6 +131,8 @@ void mover_a_bloqued(t_planificadores *planificador, t_pcb *pcb){
     }
     // Cambia de estado y registra
     int estado_anterior = pcb->estado;
+    int socket_cpu_a_liberar = pcb->cpu_socket;
+
     actualizar_metricas_pcb(pcb, BLOCKED);
 
     // si el proceso estaba en execute lo quita de la lista
@@ -138,9 +140,8 @@ void mover_a_bloqued(t_planificadores *planificador, t_pcb *pcb){
         pthread_mutex_lock(&planificador->mutex_execute);
         list_remove_element(planificador->procesos_en_ejecucion, pcb);
         pthread_mutex_unlock(&planificador->mutex_execute);
-    
     // Liberar CPU
-        if (pcb->cpu_socket != -1){
+        if (socket_cpu_a_liberar != -1){
             liberar_cpu(planificador, pcb->cpu_socket);
             pcb->cpu_socket = -1;
         }
@@ -162,26 +163,35 @@ void* hilo_planificador_corto_plazo(void* arg) {
         if (g_shutdown_flag) break;
         
         // 3. Si llegamos aquí, sabemos que tenemos AMBOS. Los asignamos de forma atómica.
-        pthread_mutex_lock(&planificador->mutex_cpu);
         pthread_mutex_lock(&planificador->mutex_ready);
-
+        pthread_mutex_lock(&planificador->mutex_cpu);
+        
         t_pcb* pcb = queue_pop(planificador->cola_ready);
         t_cpu_conectada* cpu = obtener_cpu_disponible(planificador);
         
-        pcb->cpu_socket = cpu->socket_dispatch;
-        cpu->disponible = false;
+        if (pcb && cpu) {
+            cpu->disponible = false;
+            pcb->cpu_socket = cpu->socket_dispatch;
+        } else {
+            if (pcb) queue_push(planificador->cola_ready, pcb);
+            if (pcb) sem_post(&planificador->semaforo_ready);
+            if (cpu) sem_post(&planificador->semaforo_cpu_disponible);
+        }
         
-        pthread_mutex_unlock(&planificador->mutex_ready);
         pthread_mutex_unlock(&planificador->mutex_cpu);
+        pthread_mutex_unlock(&planificador->mutex_ready);
         
         // 4. Despachamos
-        actualizar_metricas_pcb(pcb, EXECUTE);
-        
-        pthread_mutex_lock(&planificador->mutex_execute);
-        list_add(planificador->procesos_en_ejecucion, pcb);
-        pthread_mutex_unlock(&planificador->mutex_execute);
-        
-        enviar_a_cpu(planificador, cpu, pcb);
+        if (pcb && cpu) {
+            actualizar_metricas_pcb(pcb, EXECUTE);
+            
+            pthread_mutex_lock(&planificador->mutex_execute);
+            list_add(planificador->procesos_en_ejecucion, pcb);
+            pthread_mutex_unlock(&planificador->mutex_execute);
+            
+            enviar_a_cpu(planificador, cpu, pcb);
+        }
+    
     }
     atomic_fetch_sub(&g_active_threads, 1);
     log_debug(logger, "Hilo de Corto Plazo finalizado.");

@@ -153,15 +153,18 @@ void* atender_conexion_dispatch(void* args){
                 
                 buffer_read(buffer, &pid, sizeof(uint32_t));
                 buffer_read(buffer, &pc, sizeof(uint32_t));
-                buffer_read(buffer, &pc, sizeof(uint32_t));
+                buffer_read(buffer, &tiempo_bloqueo, sizeof(uint32_t));
                 char* nombre_dispositivo = buffer_read_string(buffer);
-
+                
+                log_debug(logger, "instruccion IO: pid %d, pc %d, tiempo bloqueo %d, nombre_dispositivo %s", pid, pc, tiempo_bloqueo, nombre_dispositivo);
                 t_pcb* pcb = buscar_pcb_global(planificador, io_manager, pid);
+                
+                if(pcb){
                 pthread_mutex_lock(&pcb->mutex_pcb);
                 pcb->programCounter = pc;
-                actualizar_burst_estimado(pcb, tiempo_bloqueo, false);
                 pthread_mutex_unlock(&pcb->mutex_pcb);
                 manejar_IO(planificador, io_manager, pcb, nombre_dispositivo, tiempo_bloqueo);
+                }
                 free(nombre_dispositivo);
                 break;
             }
@@ -191,7 +194,9 @@ void* atender_conexion_dispatch(void* args){
                 t_pcb* pcb = buscar_pcb_global(planificador, io_manager,  pid);
                 pthread_mutex_lock(&pcb->mutex_pcb);
                 pcb->programCounter = pc;
-                actualizar_burst_estimado(pcb, tiempo_ejecutado, true);
+                if (strcmp(config_kernel->algoritmo_corto_plazo, "SJF") == 0 || strcmp(config_kernel->algoritmo_corto_plazo, "SRT") == 0){
+                    actualizar_burst_estimado(pcb, tiempo_ejecutado, false);
+                }
                 pthread_mutex_unlock(&pcb->mutex_pcb);
                 liberar_cpu(planificador, pcb->cpu_socket);
                 mover_a_ready(planificador, pcb);
