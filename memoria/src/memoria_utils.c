@@ -112,10 +112,10 @@ void cargar_instrucciones(t_proceso_memoria* proceso, const char* nombre_archivo
     ssize_t read;
 
     while ((read = getline(&linea, &len, file)) != -1) {
-        // Eliminar saltos de línea CR/LF al final?
-        // while (read > 0 && (linea[read-1] == '\n' || linea[read-1] == '\r')) {
-        //     linea[--read] = '\0';
-        // }
+        // Eliminar saltos de línea CR/LF al final
+        while (read > 0 && (linea[read-1] == '\n' || linea[read-1] == '\r')) {
+            linea[--read] = '\0';
+        }
         
         // Opcional: saltar líneas vacías?
         // if (read == 0) continue;
