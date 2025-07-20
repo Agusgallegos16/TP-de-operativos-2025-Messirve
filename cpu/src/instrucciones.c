@@ -215,7 +215,6 @@ void ejecutar_init_proc(argsINIT_PROC* args, t_pcb* pcb){
 
     t_buffer* buffer = buffer_create();
     buffer_add(buffer, &pcb->pid, sizeof(uint32_t));
-    buffer_add(buffer, &pcb->programCounter,sizeof(uint32_t));
     buffer_add(buffer,&(args->tamanio),sizeof(uint32_t));
     buffer_add_string(buffer, args->nombre_proceso);
 
