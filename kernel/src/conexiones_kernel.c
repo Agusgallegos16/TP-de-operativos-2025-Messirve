@@ -116,62 +116,64 @@ void* atender_conexion_dispatch(void* args){
         }
         switch(header){
             case HEADER_instruccion_INIT_PROC:{
-                uint32_t pid_padre, pc_padre, tamanio_nuevo;
+                uint32_t pid_padre, tamanio_nuevo;
                 buffer_read(buffer, &pid_padre, sizeof(uint32_t));
-                buffer_read(buffer, &pc_padre, sizeof(uint32_t));
                 buffer_read(buffer, &tamanio_nuevo, sizeof(uint32_t));
                 char* path_nuevo_proceso = buffer_read_string(buffer);
-                
-            //    if (pcb) {
-            //         pthread_mutex_lock(&pcb->mutex_pcb);
-            //         pcb->programCounter = pc_padre;
-            //         pthread_mutex_unlock(&pcb->mutex_pcb);
-            //     }
-            
+                if(path_nuevo_proceso == NULL){
+                    log_error(logger, "error init proc");
+                } 
+                log_debug(logger, "INIT. PROC PID: %d, TAMANIO: %d, PATH: %s", pid_padre, tamanio_nuevo, path_nuevo_proceso);
                 manejar_init_proc(path_nuevo_proceso, tamanio_nuevo, planificador);
                 free(path_nuevo_proceso);
                 break;
             }
             case HEADER_instruccion_EXIT: {
-                t_syscall_exit datos;
                 log_debug(logger, "se recibio syscall exit");
-                log_debug(logger, "Buffer: %s", (char*)buffer->stream);
-
                 uint32_t pid;
                 uint32_t pc;
 
                 buffer_read(buffer, &pid, sizeof(uint32_t));
                 buffer_read(buffer, &pc, sizeof(uint32_t));
-                datos.pid = pid;
-                datos.pc = pc;
+            
+                log_debug(logger, "EXIT PID: %d, PC: %d", pid, pc);
 
-
-                log_debug(logger, "EXIT PID: %d, PC: %d", datos.pid, datos.pc);
-
-                t_pcb* pcb = buscar_pcb_global(planificador, io_manager, datos.pid);
+                t_pcb* pcb = buscar_pcb_global(planificador, io_manager, pid);
                 pthread_mutex_lock(&pcb->mutex_pcb);
-                pcb->programCounter = datos.pc;
+                pcb->programCounter = pc;
+
                 pthread_mutex_unlock(&pcb->mutex_pcb);
                 manejar_syscall_exit(planificador, io_manager, pcb);
                 break;
             }
             case HEADER_instruccion_IO: {
-                t_syscall_io datos;
-                buffer_read(buffer, &datos, sizeof(t_syscall_io));
-                t_pcb* pcb = buscar_pcb_global(planificador, io_manager, datos.pid);
+                uint32_t pid;
+                uint32_t pc;
+                uint32_t tiempo_bloqueo;
+                
+                buffer_read(buffer, &pid, sizeof(uint32_t));
+                buffer_read(buffer, &pc, sizeof(uint32_t));
+                buffer_read(buffer, &pc, sizeof(uint32_t));
+                char* nombre_dispositivo = buffer_read_string(buffer);
+
+                t_pcb* pcb = buscar_pcb_global(planificador, io_manager, pid);
                 pthread_mutex_lock(&pcb->mutex_pcb);
-                pcb->programCounter = datos.pc;
-                actualizar_burst_estimado(pcb, datos.tiempo_bloqueo, false);
+                pcb->programCounter = pc;
+                actualizar_burst_estimado(pcb, tiempo_bloqueo, false);
                 pthread_mutex_unlock(&pcb->mutex_pcb);
-                manejar_IO(planificador, io_manager, pcb, datos.nombre_dispositivo, datos.tiempo_bloqueo);
+                manejar_IO(planificador, io_manager, pcb, nombre_dispositivo, tiempo_bloqueo);
+                free(nombre_dispositivo);
                 break;
             }
             case HEADER_instruccion_DUMP_MEMORY: {
-                t_syscall_exit datos;
-                buffer_read(buffer, &datos, sizeof(t_syscall_exit));
-                t_pcb* pcb = buscar_pcb_global(planificador, io_manager, datos.pid);
+                uint32_t pid;
+                uint32_t pc;
+
+                buffer_read(buffer, &pid, sizeof(uint32_t));
+                buffer_read(buffer, &pc, sizeof(uint32_t));
+                t_pcb* pcb = buscar_pcb_global(planificador, io_manager, pid);
                 pthread_mutex_lock(&pcb->mutex_pcb);
-                pcb->programCounter = datos.pc;
+                pcb->programCounter = pc;
                 pthread_mutex_unlock(&pcb->mutex_pcb);
                 manejar_dump_memory(planificador, io_manager, pcb);
                 
@@ -181,9 +183,11 @@ void* atender_conexion_dispatch(void* args){
                 uint32_t pid;
                 uint32_t pc;
                 uint32_t tiempo_ejecutado;
+
                 buffer_read(buffer, &pid, sizeof(uint32_t));
                 buffer_read(buffer, &pc, sizeof(uint32_t));
                 buffer_read(buffer, &tiempo_ejecutado, sizeof(uint32_t)); 
+
                 t_pcb* pcb = buscar_pcb_global(planificador, io_manager,  pid);
                 pthread_mutex_lock(&pcb->mutex_pcb);
                 pcb->programCounter = pc;
