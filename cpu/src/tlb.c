@@ -62,6 +62,7 @@ void tlb_insertar_entrada(int nuevoPid, int nuevoNro_pagina, int nuevoMarco) {
         if (strcmp(cpu_config->reemplazo_tlb, "FIFO") == 0) {
             t_entrada_tlb* victima = tlb_eliminar_victima_fifo(tlb);
             if (victima != NULL) {
+                log_debug(logger,"Eliminando victima de TLB - Pagina %u por FIFO", victima->nro_pagina);
                 free(victima);
                 tlb->cantidad--;
             }
@@ -69,6 +70,7 @@ void tlb_insertar_entrada(int nuevoPid, int nuevoNro_pagina, int nuevoMarco) {
         else if (strcmp(cpu_config->reemplazo_tlb, "LRU") == 0) {
             t_entrada_tlb* victima = tlb_eliminar_victima_lru(tlb);
             if (victima != NULL) {
+                log_debug(logger,"Eliminando victima de TLB - Pagina %u por LRU", victima->nro_pagina);
                 free(victima);
                 tlb->cantidad--;
             }
@@ -110,6 +112,7 @@ void tlb_actualizar_uso(int nro_pagina) {
 
 t_entrada_tlb* tlb_eliminar_victima_fifo() {
     if (list_is_empty(tlb->entradas)) {
+        log_debug(logger,"La TLB esta vacia");
         return NULL;
     }
     
@@ -120,6 +123,7 @@ t_entrada_tlb* tlb_eliminar_victima_fifo() {
 
 t_entrada_tlb* tlb_eliminar_victima_lru() {
     if (list_is_empty(tlb->entradas)) {
+        log_debug(logger,"La TLB esta vacia");
         return NULL;
     }
 
@@ -139,6 +143,8 @@ t_entrada_tlb* tlb_eliminar_victima_lru() {
 
     if (victima != NULL) {
         list_remove_element(tlb->entradas, victima);
+    }else{
+        log_warning(logger, "TLB no encontro victima por LRU");
     }
     return victima;
 }

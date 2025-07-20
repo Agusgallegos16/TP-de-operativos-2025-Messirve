@@ -70,37 +70,48 @@ void ejecutar_write(argsWRITE* args, t_log* logger, t_pcb* pcb) {
     // si no la encuentro hago la traduccion. voy a mp y traigo la pagina a cache. 
     // ESCRIBO. y cuando se desaloje al proceso, la cache va a actualizar a mp
 
+    log_debug(logger,"Ejecutando WRITE en la direccion %u los datos %s",args->direccion,args->valor);
+
     int nro_pagina = args->direccion / paginacion.tam_pagina;
     int desplazamiento = args->direccion % paginacion.tam_pagina;
+    if(desplazamiento>paginacion.tam_pagina){
+        log_warning(logger,"El desplazamiento es mayor al tamanio de pagina");
+        log_error(logger,"No se puede realizar la instruccion de escritura del proceso %u", pcb->pid);
+    }
     int marco = -1;
     t_entrada_cache* entrada = NULL;
 
     if(cpu_config->entradas_cache > 0){
         entrada = cache_obtener_entrada(pcb->pid,nro_pagina);
+    }else{
+        log_debug(logger,"CACHE deshabilitada por archivo de config");
     }
 
     if (entrada == NULL && tlb->entradas > 0){
         marco = tlb_obtener_entrada(pcb->pid,nro_pagina);
+    }else if (tlb->entradas == 0){
+        log_debug(logger,"TLB deshabilitada por archivo de config");
     }
 
     if (marco == -1){
         marco = mmu_calcular_direccion(args->direccion, pcb->pid, nro_pagina);
+
         if (cpu_config->entradas_tlb > 0 && marco>0){
             tlb_insertar_entrada(pcb->pid, nro_pagina, marco);    
         }
     }
-    if(entrada == NULL && cpu_config->entradas_cache > 0 && marco>0){
+    if(entrada == NULL && cpu_config->entradas_cache > 0 && marco > 0){
         cache_traer_contenido(pcb->pid, nro_pagina, marco);
     }
 
     uint32_t direccion_fisica = marco + desplazamiento;
     
-    if(cpu_config->entradas_cache > 0 && marco>0){
+    if(cpu_config->entradas_cache > 0 && marco > 0){
         cache_write(nro_pagina,desplazamiento,args->valor);
     }
     else {
         int exito = memoria_write(direccion_fisica, sizeof(args->valor), args->valor, pcb->pid);
-        if(exito<0){
+        if(exito < 0){
             log_error(logger, "No se pudo realizar la operacion de escritura");
             return;
         }
@@ -118,6 +129,9 @@ void ejecutar_read(argsREAD* args, t_log* logger, t_pcb* pcb){
 // (Dirección, Tamaño): Lee el valor de memoria correspondiente a la dirección física obtenida 
 // a partir de la dirección lógica que se encuentra en el parámetro Dirección, de un tamaño
 // determinado por el parámetro Tamaño y lo imprime por pantalla y en el Log correspondiente.
+
+    log_debug(logger,"Ejecutando READ de la direccion %u con size %u",args->direccion, args->size);
+
 
     int nro_pagina = args->direccion / paginacion.tam_pagina;
     int desplazamiento = args->direccion % paginacion.tam_pagina;
@@ -218,7 +232,7 @@ void ejecutar_dump_memory(t_pcb* pcb){
     buffer_add(buffer,&pcb->programCounter, sizeof(uint32_t));
     paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_DUMP_MEMORY, buffer);
 
-    log_debug(logger, "Instruccion DUMP_MEMORY envio Syscall y aumento PC a %u", pcb->programCounter);
+    log_debug(logger, "Instruccion DUMP_MEMORY envio Syscall");
 
     buffer_destroy(buffer);
 }
@@ -232,7 +246,7 @@ void ejecutar_exit(t_pcb* pcb){
     buffer_add(buffer,&pcb->programCounter, sizeof(uint32_t));
     paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_EXIT, buffer);
 
-    log_debug(logger, "Instruccion EXIT envio Syscall y aumento PC a %u", pcb->programCounter);
+    log_debug(logger, "Instruccion EXIT envio Syscall");
 
     buffer_destroy(buffer);
 }
@@ -300,6 +314,8 @@ int memoria_write (uint32_t direccion_fisica, uint32_t size, char* valor, uint32
     
     if(header != HEADER_OK){
         log_error(logger,"Memoria no pudo realizar la solicitud de escritura");
+        log_debug(logger, "Header recibido: %u", header);
+        return -1;
     }
     
     buffer_destroy(buffer);

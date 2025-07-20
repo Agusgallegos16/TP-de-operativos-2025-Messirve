@@ -33,14 +33,16 @@ t_instruccion* buscar_proxima_instruccion(t_pcb* pcb){
     t_buffer* buffer_serializado = buffer_create();
     buffer_add(buffer_serializado,&pcb->pid, sizeof(uint32_t));
     buffer_add(buffer_serializado,&pcb->programCounter, sizeof(uint32_t));
+
+    log_debug(logger, "Enviando a memoria el pid: %u con pc: %u", pcb->pid, pcb->programCounter);
     paquete_crear_y_enviar(sockets.memoria, HEADER_pcb_a_ejecutar, buffer_serializado);
     buffer_destroy(buffer_serializado);
 
     // Recibo el header indicando proxima instruccion
     uint8_t header;
     t_buffer* buffer = NULL;
-    if (paquete_recibir(sockets.memoria, &header, &buffer)==0){
-        log_info(logger, "El cliente se desconecto");
+    if (paquete_recibir(sockets.memoria, &header, &buffer) == 0){
+        log_info(logger, "Memoria se desconecto");
         return NULL;
     } else if (header < 0){
         log_error(logger, "Header de instruccion no valido");

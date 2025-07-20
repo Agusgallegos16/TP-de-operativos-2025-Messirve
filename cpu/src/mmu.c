@@ -16,9 +16,10 @@ int mmu_calcular_direccion(uint32_t dir_logica, uint32_t pid, uint32_t nro_pagin
         log_error(logger,"Fallo en MMU al traducir una direccion");
         return -1;
     }
+    
     stream_recv_buffer(sockets.memoria, respuesta);
     int marco;
     buffer_read(respuesta,&marco,sizeof(int));
-    
+    log_debug(logger,"MMU recibio la traduccion de la direccion %u al marco %u", dir_logica, marco);
     return marco;
 }
