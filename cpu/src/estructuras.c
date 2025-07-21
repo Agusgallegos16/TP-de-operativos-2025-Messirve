@@ -239,7 +239,9 @@ t_buffer* serializar_pcb(t_pcb *pcb) {
 }
 
 void pcb_destruir(t_pcb* pcb){
-    free(pcb);
+    if(pcb!= NULL){
+        free(pcb);
+    }
 }
 
 void instruccion_destruir (t_instruccion* instruccion){
