@@ -247,7 +247,9 @@ void pcb_destruir(t_pcb* pcb){
 void instruccion_destruir (t_instruccion* instruccion){
     if(instruccion!= NULL){
         buffer_destroy(instruccion->buffer);
-        free(instruccion);
+        if(instruccion->buffer != NULL){
+            free(instruccion->buffer);
+        }
     }
     
 }

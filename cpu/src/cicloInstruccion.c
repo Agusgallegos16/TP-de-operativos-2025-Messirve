@@ -138,7 +138,8 @@ bool ejecutar_siguiente_instruccion(t_instruccion instruccion, t_pcb* pcb){
 
             ejecutar_io(argsi,pcb);
 
-            desalojar_proceso(pcb);
+            tlb_desalojar_proceso();
+            cache_desalojar_proceso(pcb->pid);
 
             free(argsi->dispositivo);
             free(argsi);  
@@ -178,8 +179,9 @@ bool ejecutar_siguiente_instruccion(t_instruccion instruccion, t_pcb* pcb){
             log_info(logger,"## PID: %u - Ejecutando: EXIT", pcb->pid);
 
             ejecutar_exit(pcb);
-
-            desalojar_proceso(pcb);
+            
+            tlb_desalojar_proceso();
+            cache_desalojar_proceso(pcb->pid);
 
             return true;
     

@@ -3,6 +3,9 @@
 // ----- Inicializacion / Destruccion -----
 
 void cache_inicializar(uint32_t capacidad) {
+    if(cpu_config->entradas_cache==0){
+        return;
+    }
     cache = malloc(sizeof(t_cache));
     if (cache == NULL) {
         log_error(logger, "Fallo al inicializar caché");
@@ -13,6 +16,7 @@ void cache_inicializar(uint32_t capacidad) {
     cache->capacidad = capacidad;
     cache->cantidad = 0;
     cache->iterador_auxiliar = list_iterator_create(cache->entradas);
+    log_debug(logger,"Cache inicializada");
 }
 
 void cache_destruir() {
@@ -125,7 +129,7 @@ t_entrada_cache* cache_obtener_entrada(uint32_t pid, uint32_t nro_pagina) {
 }
 
 int cache_traer_contenido(uint32_t pid, uint32_t nro_pagina, uint32_t direccion_fisica) {
-    
+
     t_entrada_cache* victima;
 
     if (cache->cantidad == cache->capacidad){
@@ -247,7 +251,11 @@ char* traer_pagina_de_memoria (uint32_t direccion_fisica){
 }
 
 void cache_desalojar_proceso (uint32_t pid){
-    
+
+    if(cpu_config->entradas_cache){
+        return;
+    }
+
     t_list_iterator* iterator = list_iterator_create(cache->entradas);
 
     while(list_iterator_has_next(iterator)) {

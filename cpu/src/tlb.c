@@ -93,6 +93,10 @@ void tlb_insertar_entrada(uint32_t nuevoPid, uint32_t nuevoNro_pagina, uint32_t 
 
 void tlb_desalojar_proceso() {
 
+    if (tlb->entradas == 0){
+        return;
+    }
+
     list_clean_and_destroy_elements(tlb->entradas, (void(*)(void*))free);
 }
 
