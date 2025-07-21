@@ -49,14 +49,12 @@ t_instruccion* buscar_proxima_instruccion(t_pcb* pcb){
     } else if (header < 0){
         log_error(logger, "Header de instruccion no valido");
     } else{
-        log_debug(logger, "Se recibio una instruccion de memoria");
+        // log_debug(logger, "Se recibio una instruccion de memoria");
     }
 
     t_instruccion* instruccion = malloc(sizeof(t_instruccion));
     instruccion->header = header;
     instruccion->buffer = buffer;
-
-    log_debug(logger, "Header: %d", header);
     
     return instruccion;
 }
@@ -79,7 +77,7 @@ bool ejecutar_siguiente_instruccion(t_instruccion instruccion, t_pcb* pcb){
 
         case HEADER_instruccion_NOOP:
 
-            log_info(logger," PID: %u - Ejecutando: NOOP", pcb->pid);
+            log_info(logger,"## PID: %u - Ejecutando: NOOP", pcb->pid);
             ejecutar_noop();
 
             pcb->programCounter++;
@@ -91,7 +89,7 @@ bool ejecutar_siguiente_instruccion(t_instruccion instruccion, t_pcb* pcb){
  
             argsWRITE* argsw = deserializar_write(buffer);
 
-            log_info(logger," PID: %u - Ejecutando: WRITE - Direccion: %u Valor: %s", pcb->pid, argsw->direccion, argsw->valor);
+            log_info(logger,"## PID: %u - Ejecutando: WRITE - Direccion: %u Valor: %s", pcb->pid, argsw->direccion, argsw->valor);
             ejecutar_write(argsw,logger,pcb);
 
             free(argsw->valor);
@@ -106,7 +104,7 @@ bool ejecutar_siguiente_instruccion(t_instruccion instruccion, t_pcb* pcb){
 
             argsREAD* argsr = deserializar_read(buffer);
 
-            log_info(logger," PID: %u - Ejecutando: READ - Direccion: %u Size: %u" , pcb->pid, argsr->direccion, argsr->size);
+            log_info(logger,"## PID: %u - Ejecutando: READ - Direccion: %u Size: %u" , pcb->pid, argsr->direccion, argsr->size);
 
             ejecutar_read(argsr,logger,pcb);
 
@@ -121,7 +119,7 @@ bool ejecutar_siguiente_instruccion(t_instruccion instruccion, t_pcb* pcb){
 
             argsGOTO* argsg = deserializar_goto(buffer);
 
-            log_info(logger," PID: %u - Ejecutando: GOTO - Direccion: %u", pcb->pid ,argsg->direccion);
+            log_info(logger,"## PID: %u - Ejecutando: GOTO - Direccion: %u", pcb->pid ,argsg->direccion);
 
             ejecutar_goto(argsg,pcb);
 
@@ -134,7 +132,7 @@ bool ejecutar_siguiente_instruccion(t_instruccion instruccion, t_pcb* pcb){
 
             argsIO* argsi = deserializar_io(buffer);
 
-            log_info(logger," PID: %u - Ejecutando: IO - Dispositivo: %s Tiempo: %u", pcb->pid, argsi->dispositivo, argsi->tiempo);
+            log_info(logger,"## PID: %u - Ejecutando: IO - Dispositivo: %s Tiempo: %u", pcb->pid, argsi->dispositivo, argsi->tiempo);
 
             pcb->programCounter++;
 
@@ -152,7 +150,7 @@ bool ejecutar_siguiente_instruccion(t_instruccion instruccion, t_pcb* pcb){
 
             argsINIT_PROC* argsp = deserializar_init_proc(buffer);
 
-            log_info(logger," PID: %u - Ejecutando: INIT PROC - Proceso: %s Tamanio: %u", pcb->pid, argsp->nombre_proceso, argsp->tamanio);
+            log_info(logger,"## PID: %u - Ejecutando: INIT PROC - Proceso: %s Tamanio: %u", pcb->pid, argsp->nombre_proceso, argsp->tamanio);
 
             ejecutar_init_proc(argsp,pcb);
 
@@ -166,7 +164,7 @@ bool ejecutar_siguiente_instruccion(t_instruccion instruccion, t_pcb* pcb){
 
         case HEADER_instruccion_DUMP_MEMORY:
 
-            log_info(logger," PID: %u - Ejecutando: DUMP MEMORY", pcb->pid);
+            log_info(logger,"## PID: %u - Ejecutando: DUMP MEMORY", pcb->pid);
 
             ejecutar_dump_memory(pcb);
 
@@ -177,7 +175,7 @@ bool ejecutar_siguiente_instruccion(t_instruccion instruccion, t_pcb* pcb){
 
         case HEADER_instruccion_EXIT:
 
-            log_info(logger," PID: %u - Ejecutando: EXIT", pcb->pid);
+            log_info(logger,"## PID: %u - Ejecutando: EXIT", pcb->pid);
 
             ejecutar_exit(pcb);
 

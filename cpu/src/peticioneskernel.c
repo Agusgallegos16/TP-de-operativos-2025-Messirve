@@ -19,7 +19,7 @@ void atender_peticiones_kernel(){
         if(g_shutdown_flag)return;
 
         if(pcb != NULL){
-            log_info(logger,"PID: <%u> - FETCH - Program Counter: <%u>", pcb->pid, pcb->programCounter);
+            log_info(logger,"## PID: <%u> - FETCH - Program Counter: <%u>", pcb->pid, pcb->programCounter);
         }
 
         if(pcb == NULL){
@@ -44,8 +44,6 @@ void atender_peticiones_kernel(){
                 pcb_destruir(pcb);
                 return;
             }
-
-            log_debug(logger, "Chequeando interrupciones...");
 
             // FASE Check Interrupt: verifico si kernel envio interrupcion
             if (chequear_interrupcion()) {

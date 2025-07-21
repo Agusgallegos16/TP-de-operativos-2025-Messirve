@@ -20,6 +20,6 @@ int mmu_calcular_direccion(uint32_t dir_logica, uint32_t pid, uint32_t nro_pagin
     stream_recv_buffer(sockets.memoria, respuesta);
     int marco;
     buffer_read(respuesta,&marco,sizeof(int));
-    log_debug(logger,"MMU recibio la traduccion de la direccion %u al marco %u", dir_logica, marco);
+    log_info(logger,"PID: %u - OBTENER MARCO - Página: %u - Marco: %u", pid, nro_pagina, marco);
     return marco;
 }
