@@ -190,6 +190,7 @@ static t_proceso_memoria* crear_proceso (uint32_t pid, uint32_t tamanio, char* a
         if (frame_libre == -1){
             log_error(logger_memoria, "## PID: %d - No hay frame libre para cierta pagina del proceso", pid);
             free(proceso->metricas);
+            list_destroy_and_destroy_elements(proceso->instrucciones, free);
             free(proceso);
             return NULL; // exit failure porque se verifica si hay frames suficientes antes de empezar a asignarlos, por lo que hay un error de sincronizacion
         }
@@ -310,9 +311,9 @@ static void destruir_proceso(uint32_t pid){
     uint32_t escrituras = proceso->metricas->escrituras;
 
     free(proceso->metricas);
-    if (p->instrucciones) {
-        list_destroy_and_destroy_elements(p->instrucciones, free);
-        p->instrucciones = NULL;
+    if (proceso->instrucciones) {
+        list_destroy_and_destroy_elements(proceso->instrucciones, free);
+        proceso->instrucciones = NULL;
     }
     free(proceso);
 
