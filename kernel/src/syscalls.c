@@ -334,9 +334,6 @@ void registrar_dispositivo_io(t_io_manager* io_manager, char* nombre_dispositivo
     atomic_fetch_add(&g_active_threads, 1);
     pthread_detach(hilo_oyente);
     
-    log_debug(logger, "Verificando si hay procesos en espera para el nuevo dispositivo '%s'", nombre_dispositivo);
-    _intentar_despachar_io(io_manager, nombre_dispositivo);
-
     pthread_mutex_unlock(&io_manager->mutex);
     log_debug(logger, "dispositivo %s registrado y mutex liberado", nombre_dispositivo);
 }
