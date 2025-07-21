@@ -245,13 +245,9 @@ void manejar_IO(t_planificadores* planificador, t_io_manager* io_manager, t_pcb*
     queue_push(cola_espera, pcb);
     log_info(logger, "## PID: (%d) encolado en la cola de espera de '%s'", pcb->pid, nombre_dispositivo);
     pthread_mutex_unlock(&io_manager->mutex);
-    // --- FIN SECCIÓN CRÍTICA ---
 
-    // 3. AHORA SÍ, con el PCB ya a salvo en su cola, hacemos la transición de estado.
-    //    Esta función libera la CPU y cede el control.
     mover_a_bloqued(planificador, pcb);
 
-    // 4. Finalmente, intentamos despachar la I/O.
     intentar_despachar_io(io_manager, nombre_dispositivo);
 }
 
@@ -262,12 +258,17 @@ void finalizar_io (t_io_manager* io_manager, int pid, char* nombre_dispositivo){
         return;
     }
     // Buscar PCB que terminó su I/O
-    t_pcb* pcb_que_termino = buscar_pcb_global(io_manager->planificador, io_manager, pid);
-    if(pcb_que_termino == NULL) {
-        log_warning(logger, "No se encontró el PCB con PID %d al finalizar IO en %s", pid, nombre_dispositivo);
-        return;
+    pthread_mutex_lock(&io_manager->mutex);
+    t_queue* cola_espera = dictionary_get(io_manager->colas_de_espera, nombre_dispositivo);
+    t_pcb* pcb_que_termino = NULL;
+    if (cola_espera) {
+        pcb_que_termino = remover_pcb_de_cola_por_pid(cola_espera, pid);
     }
-    // Buscar dispositivo
+    pthread_mutex_unlock(&io_manager->mutex);
+    if (pcb_que_termino == NULL) {
+        log_warning(logger, "No se encontró el PCB con PID %d en la cola de BLOCKED de %s al finalizar IO.", pid, nombre_dispositivo);
+    }
+    // Buscar dispositivo y liberarlo
     pthread_mutex_lock(&io_manager->mutex);
     t_dispositivo_io* disp = buscar_dispositivo(io_manager, nombre_dispositivo);
     if(disp == NULL){
@@ -279,7 +280,10 @@ void finalizar_io (t_io_manager* io_manager, int pid, char* nombre_dispositivo){
     //liberar dispositivo
     disp->disponible = true;
     disp->pid_proceso_actual = -1;
+    pthread_mutex_unlock(&disp->mutex);
+    pthread_mutex_unlock(&io_manager->mutex);
     log_info(logger, "## (%d) - Finalizó IO en %s. Dispositivo liberado.", pid, nombre_dispositivo);
+    
     //reubicar proceso que termino
     if(pcb_que_termino->estado == SUSP_BLOCKED){ //si esta suspendido -> SUSP_READY
         actualizar_metricas_pcb(pcb_que_termino, SUSP_READY);
@@ -290,10 +294,9 @@ void finalizar_io (t_io_manager* io_manager, int pid, char* nombre_dispositivo){
         mover_a_ready(io_manager->planificador, pcb_que_termino);
     }
     //Verificar si hay más procesos esperando por este dispositivo
-    intentar_despachar_io(io_manager, nombre_dispositivo);
-
-    pthread_mutex_unlock(&disp->mutex);
-    pthread_mutex_unlock(&io_manager->mutex);
+    if (disp) {
+        intentar_despachar_io(io_manager, nombre_dispositivo);
+    }
 }
 
 t_dispositivo_io* buscar_dispositivo(t_io_manager* io_manager, char* nombre){
@@ -361,7 +364,7 @@ void intentar_despachar_io(t_io_manager* io_manager, char* nombre_dispositivo) {
     if (dispositivo_libre){
             log_debug(logger,"despachando en io %s...", dispositivo_libre->nombre);
             pthread_mutex_lock(&dispositivo_libre->mutex);
-            t_pcb* pcb_a_despachar = queue_pop(cola_espera);
+            t_pcb* pcb_a_despachar = queue_peek(cola_espera);
             // 3. Ocupamos el dispositivo y le enviamos la petición
             dispositivo_libre->disponible = false;
             dispositivo_libre->pid_proceso_actual = pcb_a_despachar->pid;
@@ -401,7 +404,7 @@ void _intentar_despachar_io(t_io_manager* io_manager, char* nombre_dispositivo) 
     if (dispositivo_libre){
             log_debug(logger,"despachando en io %s...", dispositivo_libre->nombre);
             pthread_mutex_lock(&dispositivo_libre->mutex);
-            t_pcb* pcb_a_despachar = queue_pop(cola_espera);
+            t_pcb* pcb_a_despachar = queue_peek(cola_espera);
             // 3. Ocupamos el dispositivo y le enviamos la petición
             dispositivo_libre->disponible = false;
             dispositivo_libre->pid_proceso_actual = pcb_a_despachar->pid;

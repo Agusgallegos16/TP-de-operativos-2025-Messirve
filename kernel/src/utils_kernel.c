@@ -49,3 +49,10 @@ bool inicializar_modulos_principales(int argc, char* argv[]) {
     return true;
 }
 
+t_pcb* remover_pcb_de_cola_por_pid(t_queue* cola, int pid) {
+    // Esta función busca un PCB por su PID en la lista interna de la cola y lo remueve.
+    bool _es_el_pcb(void* elemento) {
+        return ((t_pcb*)elemento)->pid == pid;
+    }
+    return list_remove_by_condition(cola->elements, _es_el_pcb);
+}
