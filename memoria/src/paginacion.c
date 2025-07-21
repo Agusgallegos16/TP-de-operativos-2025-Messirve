@@ -310,7 +310,10 @@ static void destruir_proceso(uint32_t pid){
     uint32_t escrituras = proceso->metricas->escrituras;
 
     free(proceso->metricas);
-    list_destroy_and_destroy_elements(proceso->instrucciones, free);
+    if (p->instrucciones) {
+        list_destroy_and_destroy_elements(p->instrucciones, free);
+        p->instrucciones = NULL;
+    }
     free(proceso);
 
     eliminar_paginas_de_proceso_en_swap(pid); // libero el proceso del swap
