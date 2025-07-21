@@ -143,7 +143,7 @@ bool ejecutar_siguiente_instruccion(t_instruccion instruccion, t_pcb* pcb){
 
             pcb->programCounter++;
 
-            break;
+            return true;
     
     
         case HEADER_instruccion_INIT_PROC:

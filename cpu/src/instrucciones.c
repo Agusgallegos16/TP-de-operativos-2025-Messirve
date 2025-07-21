@@ -204,7 +204,11 @@ void ejecutar_io(argsIO* args, t_pcb* pcb){
     paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_IO, buffer);
 
     log_debug(logger, "Instruccion IO envio Syscall de %s",args->dispositivo);
-    
+
+    uint8_t confirmacion;
+    stream_recv_empty_buffer(sockets.kernel_dispatch);
+    stream_recv_header(sockets.kernel_dispatch,&confirmacion);
+
     buffer_destroy(buffer);
 }
 
