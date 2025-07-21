@@ -136,12 +136,12 @@ bool ejecutar_siguiente_instruccion(t_instruccion instruccion, t_pcb* pcb){
 
             log_info(logger," PID: %u - Ejecutando: IO - Dispositivo: %s Tiempo: %u", pcb->pid, argsi->dispositivo, argsi->tiempo);
 
+            pcb->programCounter++;
+
             ejecutar_io(argsi,pcb);
 
             free(argsi->dispositivo);
             free(argsi);  
-
-            pcb->programCounter++;
 
             return true;
     
@@ -178,8 +178,6 @@ bool ejecutar_siguiente_instruccion(t_instruccion instruccion, t_pcb* pcb){
             log_info(logger," PID: %u - Ejecutando: EXIT", pcb->pid);
 
             ejecutar_exit(pcb);
-
-            pcb->programCounter++;
 
             return true;
     
