@@ -2,7 +2,7 @@
 
 void handle_shutdown_signal(int signum){
     g_shutdown_flag = 1;
-    log_info(logger, "\nSeñal de finalización recibida. Terminando el Kernel de forma ordenada...");
+    log_info(logger, "Señal de finalización recibida. Terminando el Kernel de forma ordenada...");
 }
 
 int main(int argc, char* argv[]){

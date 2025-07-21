@@ -48,3 +48,4 @@ bool inicializar_modulos_principales(int argc, char* argv[]) {
     free(path_log);
     return true;
 }
+

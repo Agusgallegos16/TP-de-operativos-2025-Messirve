@@ -146,6 +146,7 @@ void mover_a_bloqued(t_planificadores *planificador, t_pcb *pcb){
             pcb->cpu_socket = -1;
         }
     }
+    log_debug(logger, "PID %d bloqueado correctamente", pcb->pid);
 }
 
 void* hilo_planificador_corto_plazo(void* arg) {
@@ -276,6 +277,9 @@ void *hilo_planificador_mediano_plazo(void *arg){
 
 void verificar_procesos_blocked(t_io_manager *io_manager, t_planificadores *planificador){
     // verificar procesos blocked para suspender
+    t_list* pcb_a_suspender = list_create();
+    log_debug(logger, "verificando procesos en blocked");
+    
     pthread_mutex_lock(&io_manager->mutex);
     t_temporal* ahora = temporal_create();
     t_list* lista_de_colas = dictionary_elements(io_manager->colas_de_espera);
@@ -292,7 +296,7 @@ void verificar_procesos_blocked(t_io_manager *io_manager, t_planificadores *plan
             uint64_t tiempo_blocked = temporal_gettime(ahora) - pcb->tiempo_inicio_estado;
 
             if (tiempo_blocked > config_kernel->tiempo_suspension){
-                suspender_proceso(planificador, pcb, io_manager);
+                list_add(pcb_a_suspender, pcb);
                 j--;
             }
         }
@@ -301,6 +305,17 @@ void verificar_procesos_blocked(t_io_manager *io_manager, t_planificadores *plan
     list_destroy(lista_de_colas);
     temporal_destroy(ahora);
     pthread_mutex_unlock(&io_manager->mutex);
+
+    if (!list_is_empty(pcb_a_suspender)) {
+        log_info(logger, "Se encontraron %d procesos para suspender.", list_size(pcb_a_suspender));
+        
+        for(int i = 0; i < list_size(pcb_a_suspender); i++) {
+            t_pcb* pcb = list_get(pcb_a_suspender, i);
+            suspender_proceso(planificador, pcb, io_manager);
+        }
+    }
+
+    list_destroy(pcb_a_suspender);
 }
 
 void suspender_proceso(t_planificadores *planificador, t_pcb *pcb, t_io_manager* io_manager){
