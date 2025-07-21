@@ -64,6 +64,7 @@ bool ejecutar_siguiente_instruccion(t_instruccion instruccion, t_pcb* pcb){
     
     if (g_shutdown_flag){
         log_debug(logger, "Llego una señal de shutdown");
+        instruccion_destruir(&instruccion);
         close(sockets.kernel_dispatch);
         close(sockets.kernel_interrupt);
         close(sockets.memoria);

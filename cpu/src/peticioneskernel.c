@@ -35,11 +35,17 @@ void atender_peticiones_kernel(){
             // FASE Decode: pido a memoria la instruccion que corresponde al pcb
             instruccion = buscar_proxima_instruccion(pcb);
 
+            if(g_shutdown_flag){
+                instruccion_destruir(instruccion);
+                pcb_destruir(pcb);
+                return;
+            }
 
             // FASE Execute: instrucciones y syscalls, incremento el PC
             terminarEjecucion = ejecutar_siguiente_instruccion(*instruccion, pcb);
 
             instruccion_destruir(instruccion);
+            
             if(g_shutdown_flag){
                 pcb_destruir(pcb);
                 return;

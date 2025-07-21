@@ -246,10 +246,10 @@ void pcb_destruir(t_pcb* pcb){
 
 void instruccion_destruir (t_instruccion* instruccion){
     if(instruccion!= NULL){
-        buffer_destroy(instruccion->buffer);
         if(instruccion->buffer != NULL){
             free(instruccion->buffer);
         }
+        free(instruccion);
     }
     
 }
