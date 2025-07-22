@@ -57,44 +57,35 @@ void lanzar_hilos_planificador(t_planificadores* planificador, t_io_manager* io_
 
 void liberar_planificadores(t_planificadores* planificador) {
     if (!planificador) return;
-    t_list* todos_los_pcbs = list_create();
-    // Colas y listas
-    list_add_all(todos_los_pcbs, planificador->cola_new->elements);
-    list_add_all(todos_los_pcbs, planificador->cola_ready->elements);
-    list_add_all(todos_los_pcbs, planificador->cola_susp_ready->elements);
-    list_add_all(todos_los_pcbs, planificador->cola_susp_blocked->elements);
-    list_add_all(todos_los_pcbs, planificador->cola_exit->elements);
-    list_add_all(todos_los_pcbs, planificador->procesos_en_ejecucion);
 
-    t_list* pcb_unicos = list_duplicate(todos_los_pcbs);
-    list_clean(todos_los_pcbs); 
-    list_add_all(todos_los_pcbs, pcb_unicos);
-    list_destroy(pcb_unicos);
+    // Destruye cada cola y sus elementos (PCBs) de forma segura
+    queue_destroy_and_destroy_elements(planificador->cola_new, (void*)destruir_pcb);
+    queue_destroy_and_destroy_elements(planificador->cola_ready, (void*)destruir_pcb);
+    queue_destroy_and_destroy_elements(planificador->cola_susp_ready, (void*)destruir_pcb);
+    queue_destroy_and_destroy_elements(planificador->cola_susp_blocked, (void*)destruir_pcb);
+    queue_destroy_and_destroy_elements(planificador->cola_exit, (void*)destruir_pcb);
 
-    list_destroy_and_destroy_elements(todos_los_pcbs, (void*)destruir_pcb);
+    // Destruye la lista de ejecución y sus PCBs
+    list_destroy_and_destroy_elements(planificador->procesos_en_ejecucion, (void*)destruir_pcb);
 
-    queue_destroy(planificador->cola_new);
-    queue_destroy(planificador->cola_ready);
-    queue_destroy(planificador->cola_susp_ready);
-    queue_destroy(planificador->cola_susp_blocked);
-    queue_destroy(planificador->cola_exit);
-    list_destroy(planificador->procesos_en_ejecucion);
-
+    // Destruye la lista de cpus conectadas
     list_destroy_and_destroy_elements(planificador->cpus_conectadas, (void*)destruir_cpu_conectada);
-    
-    // Mutexes
+
+    // Destruye los mutex y semáforos
+    pthread_mutex_destroy(&planificador->mutex_ready); 
     pthread_mutex_destroy(&planificador->mutex_execute);
+    pthread_mutex_destroy(&planificador->mutex_cpu);
     pthread_mutex_destroy(&planificador->mutex_susp);
     pthread_mutex_destroy(&planificador->mutex_new);
     pthread_mutex_destroy(&planificador->mutex_exit);
     pthread_mutex_destroy(&mutex_pid);
 
-    // Semáforos
     sem_destroy(&planificador->semaforo_ready);
     sem_destroy(&planificador->semaforo_new);
     sem_destroy(&planificador->sem_largo_plazo);
     sem_destroy(&planificador->semaforo_cpu_disponible);
 
+    // Finalmente, libera el struct del planificador
     free(planificador);
     log_debug(logger, "planificadores liberados");
 }
@@ -534,7 +525,7 @@ void liberar_io_manager(t_io_manager* io_manager) {
     if (!io_manager) return;
     // Liberar la lista de dispositivos
     list_destroy_and_destroy_elements(io_manager->dispositivos, destruir_dispositivo_io);
-    dictionary_destroy_and_destroy_elements(io_manager->colas_de_espera, (void*)queue_destroy);
+    dictionary_destroy_and_destroy_elements(io_manager->colas_de_espera, queue_destroy_with_pcbs);
     // Destruir el mutex
     pthread_mutex_destroy(&io_manager->mutex);
     // Liberar la estructura completa

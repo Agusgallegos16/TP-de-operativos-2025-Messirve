@@ -450,7 +450,9 @@ void manejar_desconexion_io(t_io_manager* io_manager, t_dispositivo_io* disposit
     log_debug(logger, "paso el mutex de manejar desc io");
     // Finalizar el proceso que estaba en ejecución
      if (dispositivo_desconectado->pid_proceso_actual != -1) {
+        pthread_mutex_unlock(&io_manager->mutex);
         t_pcb* pcb_ejecutando = buscar_pcb_global(io_manager->planificador, io_manager, dispositivo_desconectado->pid_proceso_actual);
+        pthread_mutex_lock(&io_manager->mutex);
         if (pcb_ejecutando) {
             list_add(pcb_a_finalizar, pcb_ejecutando);
         }

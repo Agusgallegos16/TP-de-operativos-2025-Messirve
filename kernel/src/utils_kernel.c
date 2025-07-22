@@ -70,3 +70,8 @@ void liberar_dispositivo_por_pid(t_io_manager* io_manager, int pid) {
     }
     
 }
+
+void queue_destroy_with_pcbs(void* queue_void) {
+    t_queue* cola = (t_queue*)queue_void;
+    queue_destroy_and_destroy_elements(cola, (void*)destruir_pcb);
+}

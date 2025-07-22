@@ -82,19 +82,24 @@ bool eliminar_cpu(t_planificadores* planificador, int socket_dispatch){
     bool encontrada = false;
     for (int i = 0; i < list_size(planificador->cpus_conectadas); i++) {
         t_cpu_conectada* cpu = list_get(planificador->cpus_conectadas, i);
-        if (cpu->socket_dispatch == socket_dispatch){
-            close(cpu->socket_dispatch);
-            close(cpu->socket_interrupt);
-            free(cpu->id);
-            list_remove(planificador->cpus_conectadas, i);
+        
+        if (cpu->socket_dispatch == socket_dispatch) {
+            // Removemos el elemento de la lista por su índice
+            t_cpu_conectada* cpu_a_eliminar = list_remove(planificador->cpus_conectadas, i);
+            
+            // Y ahora lo destruimos, liberando toda su memoria asociada
+            destruir_cpu_conectada(cpu_a_eliminar);
+            
             encontrada = true;
-            break;
+            break; // Salimos del bucle una vez que lo encontramos y eliminamos
         }
     }
     pthread_mutex_unlock(&planificador->mutex_cpu);
     if(encontrada) {
+        
         log_info(logger, "CPU eliminada correctamente (socket: %d)", socket_dispatch);
     } else {
+        
         log_warning(logger, "CPU no encontrada al eliminar (socket: %d)", socket_dispatch);
     }
     return encontrada;

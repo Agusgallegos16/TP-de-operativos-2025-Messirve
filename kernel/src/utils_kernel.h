@@ -7,4 +7,5 @@ char* generar_path_log(const char* path_config);
 bool inicializar_modulos_principales(int argc, char* argv[]);
 t_pcb* remover_pcb_de_cola_por_pid(t_queue* cola, int pid);
 void liberar_dispositivo_por_pid(t_io_manager* io_manager, int pid);
+void queue_destroy_with_pcbs(void* queue_void);
 #endif
