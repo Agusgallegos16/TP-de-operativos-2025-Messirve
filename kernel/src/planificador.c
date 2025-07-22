@@ -316,10 +316,10 @@ void verificar_procesos_blocked(t_io_manager *io_manager, t_planificadores *plan
 
 void suspender_proceso(t_planificadores *planificador, t_pcb *pcb, t_io_manager* io_manager){
     actualizar_metricas_pcb(pcb, SUSP_BLOCKED);
+    pthread_mutex_lock(&io_manager->mutex);
     if (pcb->dispositivo_io != NULL) {
        t_queue* cola_del_dispositivo = dictionary_get(io_manager->colas_de_espera, pcb->dispositivo_io);
        if (cola_del_dispositivo){
-           // Necesitamos una función para remover un elemento específico de una cola
            remover_pcb_de_cola(cola_del_dispositivo, pcb);
        }
     }
@@ -327,7 +327,7 @@ void suspender_proceso(t_planificadores *planificador, t_pcb *pcb, t_io_manager*
     pthread_mutex_lock(&planificador->mutex_susp);
     queue_push(planificador->cola_susp_blocked, pcb);
     pthread_mutex_unlock(&planificador->mutex_susp);
-    
+    pthread_mutex_unlock(&io_manager->mutex);
     // Swap out
     log_debug(logger, "## PID: (%d) - Iniciando suspensión. Enviando SWAP_OUT a Memoria.", pcb->pid);
     
@@ -442,20 +442,12 @@ void mover_a_new(t_planificadores *planificador, t_pcb *pcb)
 {
     if (pcb == NULL || planificador == NULL)
         return;
-    t_temporal *temp = temporal_create();
-    pcb->estado = NEW;
-    pcb->tiempo_inicio_estado = temporal_gettime(temp);
-    if (pcb->metricas_tiempo == NULL)
-    {
-        pcb->metricas_tiempo = dictionary_create();
-        pcb->metricas_estado = dictionary_create();
-        pthread_mutex_init(&pcb->mutex_pcb, NULL);
-    }
+    
     pthread_mutex_lock(&planificador->mutex_new);
     queue_push(planificador->cola_new, pcb);
     pthread_mutex_unlock(&planificador->mutex_new);
     sem_post(&planificador->semaforo_new);
-    temporal_destroy(temp);
+    actualizar_metricas_pcb(pcb, NEW);
     log_info(logger, "## (%d) se crea el proceso - Estado: New", pcb->pid);
 }
 

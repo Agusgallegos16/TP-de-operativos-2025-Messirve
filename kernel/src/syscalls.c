@@ -270,29 +270,29 @@ void finalizar_io (t_io_manager* io_manager, int pid, char* nombre_dispositivo){
         log_error(logger, "Error: Parámetros inválidos en finalizar_io");
         return;
     }
-    // Buscar PCB que terminó su I/O
-    pthread_mutex_lock(&io_manager->mutex);
-    t_queue* cola_espera = dictionary_get(io_manager->colas_de_espera, nombre_dispositivo);
     t_pcb* pcb_que_termino = NULL;
+    
+    pthread_mutex_lock(&io_manager->mutex);
+
+    // Buscar dispositivo y liberarlo
+    liberar_dispositivo_por_pid(io_manager, pid);
+    log_info(logger, "## (%d) - Finalizó IO en %s. Dispositivo liberado.", pid, nombre_dispositivo);
+    
+    // Buscar PCB que terminó su I/O
+    t_queue* cola_espera = dictionary_get(io_manager->colas_de_espera, nombre_dispositivo);
     if (cola_espera) {
         pcb_que_termino = remover_pcb_de_cola_por_pid(cola_espera, pid);
     }
-    pthread_mutex_unlock(&io_manager->mutex);
     if (pcb_que_termino == NULL) {
+        pthread_mutex_unlock(&io_manager->mutex);
         log_warning(logger, "FIN_IO para PID %d recibido, pero el proceso ya no estaba en la cola de BLOCKED de %s.", pid, nombre_dispositivo);
-        // Aún así, intentamos liberar el dispositivo por si quedó ocupado.
-        liberar_dispositivo_por_pid(io_manager, pid);
         return; 
     }
-    // Buscar dispositivo y liberarlo
-    pthread_mutex_lock(&io_manager->mutex);
-    liberar_dispositivo_por_pid(io_manager, pid);
-    pthread_mutex_unlock(&io_manager->mutex);
-    log_info(logger, "## (%d) - Finalizó IO en %s. Dispositivo liberado.", pid, nombre_dispositivo);
-        
+    
     //reubicar proceso que termino
     if(pcb_que_termino->estado == SUSP_BLOCKED){ //si esta suspendido -> SUSP_READY
         actualizar_metricas_pcb(pcb_que_termino, SUSP_READY);
+        
         pthread_mutex_lock(&io_manager->planificador->mutex_susp);
         queue_push(io_manager->planificador->cola_susp_ready, pcb_que_termino);
         pthread_mutex_unlock(&io_manager->planificador->mutex_susp);
@@ -301,7 +301,9 @@ void finalizar_io (t_io_manager* io_manager, int pid, char* nombre_dispositivo){
     }
     //Verificar si hay más procesos esperando por este dispositivo
     
-    intentar_despachar_io(io_manager, nombre_dispositivo);
+    _intentar_despachar_io(io_manager, nombre_dispositivo);
+
+    pthread_mutex_unlock(&io_manager->mutex);
     
 }
 

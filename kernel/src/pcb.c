@@ -161,8 +161,7 @@ char* estado_a_string(t_estado estado) {
 
 void actualizar_metricas_pcb(t_pcb* pcb, t_estado nuevo_estado){
     
-    t_temporal* temp = temporal_create();
-    uint64_t ahora = temporal_gettime(temp);
+    uint64_t ahora = get_timestamp_ms();
     t_estado estado_anterior_log = pcb->estado;
     
     pthread_mutex_lock(&pcb->mutex_pcb);
@@ -194,7 +193,6 @@ void actualizar_metricas_pcb(t_pcb* pcb, t_estado nuevo_estado){
     //log y actualizar estado
     log_info(logger, "## PID: %d - Cambio de estado: %s a %s", pcb->pid, estado_a_string(estado_anterior_log), estado_a_string(nuevo_estado));
     
-    temporal_destroy(temp);
 }
 
 void remover_pcb_de_cola(t_queue* cola, t_pcb* pcb_a_remover) {

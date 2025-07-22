@@ -1,6 +1,7 @@
 #include "utils_kernel.h"
 #include <libgen.h> 
-#include "syscalls.h"   
+#include "syscalls.h"  
+#include <sys/time.h> 
 
 char* generar_path_log(const char* path_config) {
     // Copiamos el path para no modificar el original
@@ -74,4 +75,10 @@ void liberar_dispositivo_por_pid(t_io_manager* io_manager, int pid) {
 void queue_destroy_with_pcbs(void* queue_void) {
     t_queue* cola = (t_queue*)queue_void;
     queue_destroy_and_destroy_elements(cola, (void*)destruir_pcb);
+}
+
+uint64_t get_timestamp_ms() {
+    struct timeval tv;
+    gettimeofday(&tv, NULL);
+    return (uint64_t)(tv.tv_sec) * 1000 + (tv.tv_usec / 1000);
 }
