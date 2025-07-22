@@ -82,3 +82,24 @@ uint64_t get_timestamp_ms() {
     gettimeofday(&tv, NULL);
     return (uint64_t)(tv.tv_sec) * 1000 + (tv.tv_usec / 1000);
 }
+
+void cerrar_conexiones_activas(t_planificadores* planificador, t_io_manager* io_manager) {
+    log_debug(logger, "Cerrando conexiones activas de CPUs e I/O...");
+
+    // Cerrar sockets de CPUs
+    pthread_mutex_lock(&planificador->mutex_cpu);
+    for (int i = 0; i < list_size(planificador->cpus_conectadas); i++) {
+        t_cpu_conectada* cpu = list_get(planificador->cpus_conectadas, i);
+        close(cpu->socket_dispatch);
+        close(cpu->socket_interrupt);
+    }
+    pthread_mutex_unlock(&planificador->mutex_cpu);
+
+    // Cerrar sockets de I/O
+    pthread_mutex_lock(&io_manager->mutex);
+    for (int i = 0; i < list_size(io_manager->dispositivos); i++) {
+        t_dispositivo_io* disp = list_get(io_manager->dispositivos, i);
+        close(disp->socket);
+    }
+    pthread_mutex_unlock(&io_manager->mutex);
+}

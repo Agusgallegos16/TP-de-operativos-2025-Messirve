@@ -10,4 +10,5 @@ t_pcb* remover_pcb_de_cola_por_pid(t_queue* cola, int pid);
 void liberar_dispositivo_por_pid(t_io_manager* io_manager, int pid);
 void queue_destroy_with_pcbs(void* queue_void);
 uint64_t get_timestamp_ms();
+void cerrar_conexiones_activas(t_planificadores* planificador, t_io_manager* io_manager);
 #endif

@@ -55,12 +55,10 @@ void lanzar_hilos_planificador(t_planificadores* planificador, t_io_manager* io_
     list_add(g_lista_hilos, hilo_largo_plazo);
     pthread_mutex_unlock(&g_mutex_lista_hilos);
 
-    pthread_t* hilo_enter = malloc(sizeof(pthread_t));
-    pthread_create(hilo_enter, NULL, esperar_enter_largo_plazo, planificador);
-    
-    pthread_mutex_lock(&g_mutex_lista_hilos);
-    list_add(g_lista_hilos, hilo_enter);
-    pthread_mutex_unlock(&g_mutex_lista_hilos);
+    pthread_t hilo_enter;
+    pthread_create(&hilo_enter, NULL, esperar_enter_largo_plazo, planificador);
+    pthread_detach(hilo_enter);
+
 }
 
 void liberar_planificadores(t_planificadores* planificador) {

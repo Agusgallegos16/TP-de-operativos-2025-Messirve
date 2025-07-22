@@ -16,7 +16,7 @@ extern int socket_servidor_io;
 extern pthread_mutex_t g_mutex_lista_hilos;
 extern t_list* g_lista_hilos;
 
-void lanzar_hilos_conexion(t_planificadores* planificador, t_io_manager* io_manager);
+t_args_servidores* lanzar_hilos_conexion(t_planificadores* planificador, t_io_manager* io_manager);
 
 t_config_kernel* cargar_configuracion(char* path);
 void liberar_configuracion(t_config_kernel* config);

@@ -25,7 +25,7 @@ int main(int argc, char* argv[]){
 
     //conexion a modulos e hilos
     
-    lanzar_hilos_conexion(planificador, io_manager);
+    t_args_servidores* args_servidores = lanzar_hilos_conexion(planificador, io_manager);
 
     lanzar_hilos_planificador(planificador, io_manager);
     
@@ -44,6 +44,7 @@ int main(int argc, char* argv[]){
     close(socket_servidor_dispatch);
     close(socket_servidor_interrupt);
     close(socket_servidor_io);
+    cerrar_conexiones_activas(planificador, io_manager);
 
     log_debug(logger, "Esperando a que los hilos finalicen...");
     
@@ -58,22 +59,23 @@ int main(int argc, char* argv[]){
     list_destroy(copia_hilos);
 
     // Liberar la memoria de la lista de hilos y los punteros pthread_t*
-    list_destroy_and_destroy_elements(g_lista_hilos, free); // El destructor es free
+    list_destroy_and_destroy_elements(g_lista_hilos, free); 
     
     pthread_mutex_destroy(&g_mutex_lista_hilos);
 
     // LIBERAR RECURSOS COMPARTIDOS 
+
     log_debug(logger, "Todos los hilos han finalizado. Liberando recursos...");
     
     liberar_io_manager(io_manager);
 
     liberar_planificadores(planificador);
 
+    free(args_servidores);
+
  	log_destroy(logger);
 
     liberar_configuracion(config_kernel);
-
-    printf("Kernel finalizado correctamente.\n");
 
     return 0;
 }

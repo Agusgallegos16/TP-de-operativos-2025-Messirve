@@ -11,7 +11,7 @@ int socket_servidor_interrupt = -1;
 int socket_servidor_io = -1;
 
 
-void lanzar_hilos_conexion(t_planificadores* planificador, t_io_manager* io_manager){
+t_args_servidores* lanzar_hilos_conexion(t_planificadores* planificador, t_io_manager* io_manager){
     t_args_servidores* args = malloc(sizeof(t_args_servidores));
     args->planificador = planificador;
     args->io_manager = io_manager;
@@ -36,6 +36,8 @@ void lanzar_hilos_conexion(t_planificadores* planificador, t_io_manager* io_mana
     pthread_mutex_lock(&g_mutex_lista_hilos);
     list_add(g_lista_hilos, hilo_servidor_io);
     pthread_mutex_unlock(&g_mutex_lista_hilos);
+
+    return args;
 }
 
 //Hilo IO
@@ -87,7 +89,6 @@ void servidor_io(void* arg){
         }
     }
     log_debug(logger, "Hilo Servidor IO finalizado.");
-    close(socket_servidor_io);
 }
 
 // Hilo que atiende a una nueva conexión en el puerto DISPATCH
@@ -275,8 +276,6 @@ void servidor_dispatch(void* arg){
         }
     }
     log_debug(logger, "Hilo Servidor Dispatch finalizado.");
-    
-    close(socket_servidor_dispatch);
 }
 
 void servidor_interrupt(void* arg){
@@ -301,7 +300,6 @@ void servidor_interrupt(void* arg){
         }
     }
     log_debug(logger, "Hilo Servidor Interrupt finalizado.");
-    close(socket_servidor_interrupt);
 }
 
 t_config_kernel* cargar_configuracion(char* path) {
