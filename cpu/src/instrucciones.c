@@ -70,7 +70,7 @@ void ejecutar_write(argsWRITE* args, t_log* logger, t_pcb* pcb) {
     // si no la encuentro hago la traduccion. voy a mp y traigo la pagina a cache. 
     // ESCRIBO. y cuando se desaloje al proceso, la cache va a actualizar a mp
 
-    log_debug(logger,"Ejecutando WRITE en la direccion %u los datos %s",args->direccion,args->valor);
+    // log_debug(logger,"Ejecutando WRITE en la direccion %u los datos %s",args->direccion,args->valor);
 
     int nro_pagina = args->direccion / paginacion.tam_pagina;
     int desplazamiento = args->direccion % paginacion.tam_pagina;
@@ -89,14 +89,14 @@ void ejecutar_write(argsWRITE* args, t_log* logger, t_pcb* pcb) {
 
     if (entrada == NULL && tlb->entradas > 0){
         marco = tlb_obtener_entrada(pcb->pid,nro_pagina);
-    }else if (tlb->entradas == 0){
+    } else if (tlb->entradas == 0){
         log_debug(logger,"TLB deshabilitada por archivo de config");
     }
 
     if (marco == -1){
         marco = mmu_calcular_direccion(args->direccion, pcb->pid, nro_pagina);
 
-        if (cpu_config->entradas_tlb > 0 && marco>0){
+        if (cpu_config->entradas_tlb > 0 && marco > 0){
             tlb_insertar_entrada(pcb->pid, nro_pagina, marco);    
         }
     }
@@ -108,6 +108,7 @@ void ejecutar_write(argsWRITE* args, t_log* logger, t_pcb* pcb) {
     }
 
     uint32_t direccion_fisica = marco + desplazamiento;
+    log_debug(logger,"La direccion fisica es %u", direccion_fisica);
     
     if(cpu_config->entradas_cache > 0 && marco > 0){
         cache_write(nro_pagina,desplazamiento,args->valor);
@@ -133,7 +134,7 @@ void ejecutar_read(argsREAD* args, t_log* logger, t_pcb* pcb){
 // a partir de la dirección lógica que se encuentra en el parámetro Dirección, de un tamaño
 // determinado por el parámetro Tamaño y lo imprime por pantalla y en el Log correspondiente.
 
-    log_debug(logger,"Ejecutando READ de la direccion %u con size %u",args->direccion, args->size);
+    // log_debug(logger,"Ejecutando READ de la direccion %u con size %u",args->direccion, args->size);
 
 
     int nro_pagina = args->direccion / paginacion.tam_pagina;
@@ -169,7 +170,7 @@ void ejecutar_read(argsREAD* args, t_log* logger, t_pcb* pcb){
     else{
         cadena = memoria_read(direccion_fisica, args->size, pcb->pid);
         if (cadena == NULL){
-            log_error(logger, "No se pudo realizar la operacion de escritura");
+            log_error(logger, "No se pudo realizar la operacion de lectura");
             return;
         }
     }
@@ -260,7 +261,7 @@ void ejecutar_exit(t_pcb* pcb){
 
 char* memoria_read (uint32_t direccion_fisica, uint32_t size, uint32_t pid) {
 
-    if(paginacion.tam_pagina < size){
+    if(size > paginacion.tam_pagina || paginacion.tam_pagina < (size + direccion_fisica)){
         log_error(logger, "El tamanio de datos a escribir es mayor al tamanio de pagina");
         return NULL;
     }
@@ -279,13 +280,23 @@ char* memoria_read (uint32_t direccion_fisica, uint32_t size, uint32_t pid) {
     
     if(header != HEADER_OK){
         log_error(logger,"Memoria no pudo responder la solicitud de lectura");
+        return NULL;
     }
     
     t_buffer *buffer_respuesta = buffer_create();
     stream_recv_buffer(sockets.memoria, buffer_respuesta);
 
+    log_trace(logger,"Leyendo datos pedidos a memoria...");
+    
     char* datos = buffer_read_string(buffer_respuesta);
 
+    if (datos == NULL) {
+        log_error(logger, "Error al leer string de memoria");
+        buffer_destroy(buffer_solicitud);
+        buffer_destroy(buffer_respuesta);
+        return NULL;
+    }
+    log_trace(logger,"Leyendo de memoria: %s", datos);
     buffer_destroy(buffer_solicitud);
     buffer_destroy(buffer_respuesta);
 
@@ -297,6 +308,8 @@ int memoria_write (uint32_t direccion_fisica, uint32_t size, char* valor, uint32
     if(paginacion.tam_pagina < size){
         log_error(logger, "El tamanio de datos a escribir es mayor al tamanio de pagina");
         return -1;
+    }else{
+        log_debug(logger,"Enviando solicitud de escritura a memoria...");
     }
 
     // Crear solicitud a memoria, enviando direccion fisica y tamanio a leer
@@ -308,10 +321,12 @@ int memoria_write (uint32_t direccion_fisica, uint32_t size, char* valor, uint32
     
     paquete_crear_y_enviar(sockets.memoria, HEADER_solicitud_memoria_escritura, buffer_solicitud);
 
+    buffer_destroy(buffer_solicitud);
+
     // Esperar la respuesta para ver que todo anduvo bien
     uint8_t header;
-    t_buffer* buffer = NULL;
-    paquete_recibir(sockets.memoria, &header, &buffer);
+    stream_recv_header(sockets.memoria,&header);
+    stream_recv_empty_buffer(sockets.memoria);
    
     
     if(header != HEADER_OK){
@@ -319,10 +334,7 @@ int memoria_write (uint32_t direccion_fisica, uint32_t size, char* valor, uint32
         log_debug(logger, "Header recibido: %u", header);
         return -1;
     }
-    
-    buffer_destroy(buffer);
-    buffer_destroy(buffer_solicitud);
-    
+        
     return 1;
 }
 

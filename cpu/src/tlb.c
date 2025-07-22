@@ -43,8 +43,8 @@ int tlb_obtener_entrada(uint32_t pid, uint32_t nro_pagina) {
             
             if (logger != NULL) {
                 log_info(logger, "PID: %d - TLB HIT - Pagina: %d", pid, nro_pagina);
+                break;
             }
-            break;
         }
     }
     list_iterator_destroy(iterator);
@@ -52,6 +52,7 @@ int tlb_obtener_entrada(uint32_t pid, uint32_t nro_pagina) {
     if (marco == -1 && logger != NULL) {
         log_info(logger, "PID: %d - TLB MISS - Pagina: %d", pid, nro_pagina);
     }
+    log_trace(logger,"TLB devolviendo el marco %d...", marco);
     return marco;
 }
 

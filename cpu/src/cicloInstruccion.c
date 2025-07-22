@@ -90,7 +90,7 @@ bool ejecutar_siguiente_instruccion(t_instruccion instruccion, t_pcb* pcb){
  
             argsWRITE* argsw = deserializar_write(buffer);
 
-            log_info(logger,"## PID: %u - Ejecutando: WRITE - Direccion: %u Valor: %s", pcb->pid, argsw->direccion, argsw->valor);
+            // log_info(logger,"## PID: %u - Ejecutando: WRITE - Direccion: %u Valor: %s", pcb->pid, argsw->direccion, argsw->valor);
             ejecutar_write(argsw,logger,pcb);
 
             free(argsw->valor);
@@ -105,8 +105,7 @@ bool ejecutar_siguiente_instruccion(t_instruccion instruccion, t_pcb* pcb){
 
             argsREAD* argsr = deserializar_read(buffer);
 
-            log_info(logger,"## PID: %u - Ejecutando: READ - Direccion: %u Size: %u" , pcb->pid, argsr->direccion, argsr->size);
-
+            // log_info(logger,"## PID: %u - Ejecutando: READ - Direccion: %u Size: %u" , pcb->pid, argsr->direccion, argsr->size);
             ejecutar_read(argsr,logger,pcb);
 
             free(argsr);           
@@ -194,9 +193,6 @@ bool ejecutar_siguiente_instruccion(t_instruccion instruccion, t_pcb* pcb){
             return true;
 
     }
-    if(buffer!= NULL){
-        buffer_destroy(buffer);
-    }
-    
+
     return false;
 }

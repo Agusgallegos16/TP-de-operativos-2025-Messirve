@@ -21,5 +21,8 @@ int mmu_calcular_direccion(uint32_t dir_logica, uint32_t pid, uint32_t nro_pagin
     int marco;
     buffer_read(respuesta,&marco,sizeof(int));
     log_info(logger,"PID: %u - OBTENER MARCO - Página: %u - Marco: %u", pid, nro_pagina, marco);
+
+    buffer_destroy(pedido);
+    buffer_destroy(respuesta);
     return marco;
 }

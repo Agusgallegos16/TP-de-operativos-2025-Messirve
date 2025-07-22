@@ -3,7 +3,7 @@
 // ----- Inicializacion / Destruccion -----
 
 void cache_inicializar(uint32_t capacidad) {
-    if(cpu_config->entradas_cache==0){
+    if(cpu_config->entradas_cache == 0){
         return;
     }
     cache = malloc(sizeof(t_cache));
@@ -252,7 +252,7 @@ char* traer_pagina_de_memoria (uint32_t direccion_fisica){
 
 void cache_desalojar_proceso (uint32_t pid){
 
-    if(cpu_config->entradas_cache){
+    if(cpu_config->entradas_cache == 0){
         return;
     }
 
