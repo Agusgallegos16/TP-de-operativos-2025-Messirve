@@ -16,15 +16,15 @@ void lanzar_hilos_conexion(t_planificadores* planificador, t_io_manager* io_mana
     args->planificador = planificador;
     args->io_manager = io_manager;
 
-    pthread_t hilo_servidor_dispatch;
-    pthread_create(&hilo_servidor_dispatch, NULL, (void*)servidor_dispatch, (void*)args);
+    pthread_t* hilo_servidor_dispatch;
+    pthread_create(hilo_servidor_dispatch, NULL, (void*)servidor_dispatch, (void*)args);
     
     pthread_mutex_lock(&g_mutex_lista_hilos);
     list_add(g_lista_hilos, &hilo_servidor_dispatch);
     pthread_mutex_unlock(&g_mutex_lista_hilos);
 
-    pthread_t hilo_servidor_interrupt;
-    pthread_create(&hilo_servidor_interrupt, NULL, (void*)servidor_interrupt, (void*)args);
+    pthread_t* hilo_servidor_interrupt;
+    pthread_create(hilo_servidor_interrupt, NULL, (void*)servidor_interrupt, (void*)args);
     
     pthread_mutex_lock(&g_mutex_lista_hilos);
     list_add(g_lista_hilos, &hilo_servidor_interrupt);
@@ -78,11 +78,11 @@ void servidor_io(void* arg){
             args->socket_cliente = socket_cliente;
             args->io_manager = io_manager;
 
-            pthread_t hilo_atencion;
-            pthread_create(&hilo_atencion, NULL, (void*)atender_conexion_io, (void*)args);
+            pthread_t* hilo_atencion = malloc(sizeof(pthread_t));;
+            pthread_create(hilo_atencion, NULL, (void*)atender_conexion_io, (void*)args);
             
             pthread_mutex_lock(&g_mutex_lista_hilos);
-            list_add(g_lista_hilos, &hilo_atencion);
+            list_add(g_lista_hilos, hilo_atencion);
             pthread_mutex_unlock(&g_mutex_lista_hilos);
         }
     }
@@ -266,11 +266,11 @@ void servidor_dispatch(void* arg){
             args->planificador = planificador;
             args->io_manager = io_manager;
 
-            pthread_t hilo_atencion;
-            pthread_create(&hilo_atencion, NULL, atender_conexion_dispatch, (void*)args);
+            pthread_t* hilo_atencion = malloc(sizeof(pthread_t));;
+            pthread_create(hilo_atencion, NULL, atender_conexion_dispatch, (void*)args);
             
             pthread_mutex_lock(&g_mutex_lista_hilos);
-            list_add(g_lista_hilos, &hilo_atencion);
+            list_add(g_lista_hilos, hilo_atencion);
             pthread_mutex_unlock(&g_mutex_lista_hilos);
         }
     }
@@ -293,10 +293,10 @@ void servidor_interrupt(void* arg){
             args->socket_cliente = socket_interrupt;
             args->planificador = planificador;
 
-            pthread_t hilo_atencion;
-            pthread_create(&hilo_atencion, NULL, (void*)atender_conexion_interrupt, (void*)args);
+            pthread_t* hilo_atencion = malloc(sizeof(pthread_t));;
+            pthread_create(hilo_atencion, NULL, (void*)atender_conexion_interrupt, (void*)args);
             pthread_mutex_lock(&g_mutex_lista_hilos);
-            list_add(g_lista_hilos, &hilo_atencion);
+            list_add(g_lista_hilos, hilo_atencion);
             pthread_mutex_unlock(&g_mutex_lista_hilos);
         }
     }

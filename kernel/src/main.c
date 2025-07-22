@@ -46,15 +46,20 @@ int main(int argc, char* argv[]){
     close(socket_servidor_io);
 
     log_debug(logger, "Esperando a que los hilos finalicen...");
-    pthread_mutex_lock(&g_mutex_lista_hilos);
-    for (int i = 0; i < list_size(g_lista_hilos); i++) {
-        pthread_t* hilo = list_get(g_lista_hilos, i);
-        pthread_join(*hilo, NULL);
-    }
-    pthread_mutex_unlock(&g_mutex_lista_hilos);
     
-    // Liberar la memoria de la lista de hilos
-    list_destroy_and_destroy_elements(g_lista_hilos, free);
+    pthread_mutex_lock(&g_mutex_lista_hilos);
+    t_list* copia_hilos = list_duplicate(g_lista_hilos);
+    pthread_mutex_unlock(&g_mutex_lista_hilos);
+
+    for (int i = 0; i < list_size(copia_hilos); i++) {
+        pthread_t* hilo = list_get(copia_hilos, i);
+        pthread_join(*hilo, NULL); 
+    }
+    list_destroy(copia_hilos);
+
+    // Liberar la memoria de la lista de hilos y los punteros pthread_t*
+    list_destroy_and_destroy_elements(g_lista_hilos, free); // El destructor es free
+    
     pthread_mutex_destroy(&g_mutex_lista_hilos);
 
     // LIBERAR RECURSOS COMPARTIDOS 

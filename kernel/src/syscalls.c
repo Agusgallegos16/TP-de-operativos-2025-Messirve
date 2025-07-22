@@ -348,7 +348,7 @@ void registrar_dispositivo_io(t_io_manager* io_manager, char* nombre_dispositivo
     pthread_create(hilo_oyente, NULL, (void*)hilo_escuchar_dispositivo_io, (void*)disp);
     
     pthread_mutex_lock(&g_mutex_lista_hilos);
-    list_add(g_lista_hilos, &hilo_oyente);
+    list_add(g_lista_hilos, hilo_oyente);
     pthread_mutex_unlock(&g_mutex_lista_hilos);
     
     pthread_mutex_unlock(&io_manager->mutex);
