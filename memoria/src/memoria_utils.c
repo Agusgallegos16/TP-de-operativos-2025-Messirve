@@ -208,6 +208,7 @@ void escribir_memoria(uint32_t pid, uint32_t direccion_fisica, char* datos, uint
     proceso->metricas->escrituras++;
 
     log_info(logger_memoria, "## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", pid, direccion_fisica, cantidad_de_bytes);
+    log_debug(logger_memoria, "Datos escritos: %s", datos);
 }
 
 

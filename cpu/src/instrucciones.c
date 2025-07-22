@@ -107,14 +107,14 @@ void ejecutar_write(argsWRITE* args, t_log* logger, t_pcb* pcb) {
         }
     }
 
-    uint32_t direccion_fisica = marco + desplazamiento;
+    uint32_t direccion_fisica = marco*paginacion.tam_pagina + desplazamiento;
     log_debug(logger,"La direccion fisica es %u", direccion_fisica);
     
     if(cpu_config->entradas_cache > 0 && marco > 0){
         cache_write(nro_pagina,desplazamiento,args->valor);
     }
     else {
-        int exito = memoria_write(direccion_fisica, sizeof(args->valor), args->valor, pcb->pid);
+        int exito = memoria_write(direccion_fisica, strlen(args->valor), args->valor, pcb->pid);
         if(exito < 0){
             log_error(logger, "No se pudo realizar la operacion de escritura");
             return;
@@ -175,12 +175,22 @@ void ejecutar_read(argsREAD* args, t_log* logger, t_pcb* pcb){
         }
     }
 
-    printf("[READ] PID %d leyó de memoria: %s\n", pcb->pid, cadena);
+    // esto lo agregue porque lo que devuelve memoria es un array de bytes que no termina en \0 entonces despues el log aveces muestra una basurita al final
+    char* buffer_log = malloc(args->size + 1);
+    memcpy(buffer_log, cadena, args->size);
+    buffer_log[args->size] = '\0';
 
-    log_info(logger, "PID: %d - Acción: LEER - Direccion Fisica: %u - Valor: %s", pcb->pid,
-     entrada->direccion_fisica, cadena);
+    printf("[READ] PID %d leyó de memoria: %s\n", pcb->pid, buffer_log);
+
+    for (int i = 0; i < args->size; i++){
+        printf("%02X ", cadena[i]);
+    }
+    printf("\n");
+
+    log_info(logger, "PID: %d - Acción: LEER - Direccion Fisica: %u - Valor: %s", pcb->pid, direccion_fisica, buffer_log);
 
     free(cadena);
+    free(buffer_log);
 }
 
 
@@ -275,17 +285,15 @@ char* memoria_read (uint32_t direccion_fisica, uint32_t size, uint32_t pid) {
     paquete_crear_y_enviar(sockets.memoria, HEADER_solicitud_memoria_lectura, buffer_solicitud);
 
     // Esperar la respuesta
+    t_buffer* buffer_respuesta;
     uint8_t header;
-    stream_recv_header(sockets.memoria, &header);
+    paquete_recibir(sockets.memoria, &header, &buffer_respuesta);
     
     if(header != HEADER_OK){
         log_error(logger,"Memoria no pudo responder la solicitud de lectura");
         return NULL;
     }
     
-    t_buffer *buffer_respuesta = buffer_create();
-    stream_recv_buffer(sockets.memoria, buffer_respuesta);
-
     log_trace(logger,"Leyendo datos pedidos a memoria...");
     
     char* datos = buffer_read_string(buffer_respuesta);

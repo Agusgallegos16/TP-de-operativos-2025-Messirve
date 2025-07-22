@@ -3,7 +3,7 @@
 
 static bool enviar_instruccion_y_parametros (int socket_cliente, char* instruccion){
 
-    log_debug(logger_memoria, "Instruccion: %s", instruccion);
+    // log_debug(logger_memoria, "Instruccion: %s", instruccion);
 
     if (instruccion == NULL){
         return false;
@@ -151,9 +151,10 @@ void* atender_cpu_memoria(void* socket_cliente_ptr){
             t_buffer* buffer_respuesta = buffer_create();
             buffer_add_string(buffer_respuesta, bytes_leidos);
             paquete_crear_y_enviar(socket_cliente, HEADER_OK, buffer_respuesta);
+
+            log_debug(logger_memoria, "## Se leyo en memoria los datos: %s", bytes_leidos);
             free(bytes_leidos);
             buffer_destroy(buffer_respuesta);
-            log_debug(logger_memoria, "## Se leyo en memoria");
         }
         else if (header == HEADER_solicitud_memoria_escritura){
 
@@ -172,7 +173,7 @@ void* atender_cpu_memoria(void* socket_cliente_ptr){
             free(datos);
 
             paquete_crear_y_enviar_vacio(socket_cliente, HEADER_OK);
-            log_debug(logger_memoria, "## Se escribio en memoria");
+            // log_debug(logger_memoria, "## Se escribio en memoria");
         }
         else if (header == HEADER_leer_pagina_completa){
 
@@ -187,9 +188,10 @@ void* atender_cpu_memoria(void* socket_cliente_ptr){
             t_buffer* buffer_respuesta = buffer_create();
             buffer_add_string(buffer_respuesta, bytes_leidos);
             paquete_crear_y_enviar(socket_cliente, HEADER_OK, buffer_respuesta);
+            
+            log_debug(logger_memoria, "## Se leyo pagina completa con los datos: %s", bytes_leidos);
             free(bytes_leidos);
             buffer_destroy(buffer_respuesta);
-            log_debug(logger_memoria, "## Se leyo pagina completa");
         }
         else if (header == HEADER_actualizar_pagina_completa){
 
@@ -206,7 +208,7 @@ void* atender_cpu_memoria(void* socket_cliente_ptr){
             free(datos);
 
             paquete_crear_y_enviar_vacio(socket_cliente, HEADER_OK);
-            log_debug(logger_memoria, "## Se actualizo pagina completa");
+            // log_debug(logger_memoria, "## Se actualizo pagina completa");
         }
         else{
             log_debug(logger_memoria, "## Operación desconocida.");

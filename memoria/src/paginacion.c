@@ -214,7 +214,7 @@ static t_proceso_memoria* crear_proceso (uint32_t pid, uint32_t tamanio, char* a
         }
         
         asignar_frame_a_pagina_pid(pid, i, frame_libre);
-        log_debug(logger_memoria, "PID %d: asignada pagina %d al frame %d", pid, i, frame_libre);
+        // log_debug(logger_memoria, "PID %d: asignada pagina %d al frame %d", pid, i, frame_libre);
 
     }
     // mutex frames unlock
