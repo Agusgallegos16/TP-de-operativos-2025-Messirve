@@ -97,14 +97,19 @@ t_tabla* descubrir_tabla(t_proceso_memoria* proceso, t_tabla* raiz, uint32_t pag
 static void asignar_frame_a_pagina_tabla(t_tabla* tabla, uint32_t pagina, int frame){  
 
     uint32_t entrada = pagina % config_memoria.entradas_por_tabla;
+    log_debug(logger_memoria, "Entrada de la tabla de ultimo nivel: %d", entrada);
     tabla->entradas[entrada].frame = frame;
+    log_debug(logger_memoria, "Se asigno el frame: %d", frame);
     tabla->entradas[entrada].validez = true;
+    log_debug(logger_memoria, "Se cambio la validez a true");
+
 }
 
 void asignar_frame_a_pagina_pid(uint32_t pid, uint32_t pagina, int frame){
 
     t_proceso_memoria* proceso = obtener_proceso_por_pid(pid);
     t_tabla* tabla = descubrir_tabla(proceso, proceso->tabla_raiz, pagina);
+    log_debug(logger_memoria, "PID: %d - Se descubrio la tabla del proceso", pid);
     asignar_frame_a_pagina_tabla(tabla, pagina, frame);
 }
 
@@ -181,25 +186,12 @@ static t_proceso_memoria* crear_proceso (uint32_t pid, uint32_t tamanio, char* a
     
     cargar_instrucciones(proceso, archivo_pseudocodigo);
 
+    log_debug(logger_memoria, "PID %d: Tamanio: %d, Paginas Necesarias: %d", proceso->pid, proceso->tamanio, proceso->paginas_necesarias);
+
     t_tabla* raiz = crear_tabla_vacia();
+    log_debug(logger_memoria, "se creo la tabla vacia para el proceso %d", pid);
     proceso->tabla_raiz = raiz;
 
-    for (int i = 0; i < proceso->paginas_necesarias; i++) {
-        
-        int frame_libre = obtener_frame_libre(); 
-        if (frame_libre == -1){
-            log_error(logger_memoria, "## PID: %d - No hay frame libre para cierta pagina del proceso", pid);
-            free(proceso->metricas);
-            list_destroy_and_destroy_elements(proceso->instrucciones, free);
-            free(proceso);
-            return NULL; // exit failure porque se verifica si hay frames suficientes antes de empezar a asignarlos, por lo que hay un error de sincronizacion
-        }
-        
-        asignar_frame_a_pagina_pid(pid, i, frame_libre);
-    }
-    // mutex frames unlock
-
-    // t_instrucciones_proceso* instrucciones = cargar_instrucciones(pid);
     char* pid_key = string_itoa(pid);
     // proceso->instrucciones = instrucciones;
     if (dictionary_has_key(pid_diccionario, pid_key)) {
@@ -212,8 +204,30 @@ static t_proceso_memoria* crear_proceso (uint32_t pid, uint32_t tamanio, char* a
         free(viejo);
     }   
     
+
     dictionary_put(pid_diccionario, pid_key, proceso);
     free(pid_key);
+
+    for (int i = 0; i < proceso->paginas_necesarias; i++) {
+        
+        int frame_libre = obtener_frame_libre(); 
+        log_debug(logger_memoria, "PID %d: intentando asignar pagina %d, frame_libre=%d", pid, i, frame_libre);
+
+        if (frame_libre == -1){
+            log_error(logger_memoria, "## PID: %d - No hay frame libre para cierta pagina del proceso", pid);
+            free(proceso->metricas);
+            list_destroy_and_destroy_elements(proceso->instrucciones, free);
+            free(proceso);
+            return NULL; // exit failure porque se verifica si hay frames suficientes antes de empezar a asignarlos, por lo que hay un error de sincronizacion
+        }
+        
+        asignar_frame_a_pagina_pid(pid, i, frame_libre);
+        log_debug(logger_memoria, "PID %d: asignada pagina %d al frame %d", pid, i, frame_libre);
+
+    }
+    log_debug(logger_memoria, "Se crearon las paginas necesarias para el proceso %d", pid);
+    // mutex frames unlock
+    
 
     log_info(logger_memoria, "## PID: %d - Proceso Creado - Tamaño: %d", pid, tamanio);
 
