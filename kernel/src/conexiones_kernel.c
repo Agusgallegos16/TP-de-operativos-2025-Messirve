@@ -67,7 +67,7 @@ void atender_conexion_io(void* args){
 void servidor_io(void* arg){
     t_args_servidores* argumentos = (t_args_servidores*)arg;
     t_io_manager* io_manager = argumentos->io_manager;
-    int socket_servidor_io = iniciar_servidor(config_kernel->puerto_escucha_io);
+    socket_servidor_io = iniciar_servidor(config_kernel->puerto_escucha_io);
     while(!g_shutdown_flag) {
         // Fase 1: Validamos que quien se conecta es un módulo de I/O
         int socket_cliente = esperar_atender_cliente(socket_servidor_io, logger, "IO");
@@ -255,7 +255,7 @@ void servidor_dispatch(void* arg){
     t_args_servidores* argumentos = (t_args_servidores*)arg;
     t_planificadores* planificador = argumentos->planificador;
     t_io_manager* io_manager = argumentos->io_manager;
-    int socket_servidor_dispatch = iniciar_servidor(config_kernel->puerto_escucha_dispatch);
+    socket_servidor_dispatch = iniciar_servidor(config_kernel->puerto_escucha_dispatch);
     log_info(logger, "Kernel esperando conexiones de CPU en puerto DISPATCH..."); 
     while(!g_shutdown_flag){
         int socket_dispatch = esperar_atender_cliente(socket_servidor_dispatch, logger, "CPU");
@@ -282,7 +282,7 @@ void servidor_dispatch(void* arg){
 void servidor_interrupt(void* arg){
     t_args_servidores* argumentos = (t_args_servidores*)arg;
     t_planificadores* planificador = argumentos->planificador;
-    int socket_servidor_interrupt = iniciar_servidor(config_kernel->puerto_escucha_interrupt);
+    socket_servidor_interrupt = iniciar_servidor(config_kernel->puerto_escucha_interrupt);
     log_info(logger, "Kernel esperando conexiones de CPU en puerto INTERRUPT...");
     
     while(!g_shutdown_flag) {
