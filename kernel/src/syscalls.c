@@ -266,24 +266,17 @@ void finalizar_io (t_io_manager* io_manager, int pid, char* nombre_dispositivo){
     }
     pthread_mutex_unlock(&io_manager->mutex);
     if (pcb_que_termino == NULL) {
-        log_warning(logger, "No se encontró el PCB con PID %d en la cola de BLOCKED de %s al finalizar IO.", pid, nombre_dispositivo);
+        log_warning(logger, "FIN_IO para PID %d recibido, pero el proceso ya no estaba en la cola de BLOCKED de %s.", pid, nombre_dispositivo);
+        // Aún así, intentamos liberar el dispositivo por si quedó ocupado.
+        liberar_dispositivo_por_pid(io_manager, pid);
+        return; 
     }
     // Buscar dispositivo y liberarlo
     pthread_mutex_lock(&io_manager->mutex);
-    t_dispositivo_io* disp = buscar_dispositivo(io_manager, nombre_dispositivo);
-    if(disp == NULL){
-        pthread_mutex_unlock(&io_manager->mutex);
-        log_error(logger, "Dispositivo %s no encontrado al finalizar IO", nombre_dispositivo);
-        return;
-    }
-    pthread_mutex_lock(&disp->mutex);
-    //liberar dispositivo
-    disp->disponible = true;
-    disp->pid_proceso_actual = -1;
-    pthread_mutex_unlock(&disp->mutex);
+    liberar_dispositivo_por_pid(io_manager, pid);
     pthread_mutex_unlock(&io_manager->mutex);
     log_info(logger, "## (%d) - Finalizó IO en %s. Dispositivo liberado.", pid, nombre_dispositivo);
-    
+        
     //reubicar proceso que termino
     if(pcb_que_termino->estado == SUSP_BLOCKED){ //si esta suspendido -> SUSP_READY
         actualizar_metricas_pcb(pcb_que_termino, SUSP_READY);
@@ -294,9 +287,9 @@ void finalizar_io (t_io_manager* io_manager, int pid, char* nombre_dispositivo){
         mover_a_ready(io_manager->planificador, pcb_que_termino);
     }
     //Verificar si hay más procesos esperando por este dispositivo
-    if (disp) {
-        intentar_despachar_io(io_manager, nombre_dispositivo);
-    }
+    
+    intentar_despachar_io(io_manager, nombre_dispositivo);
+    
 }
 
 t_dispositivo_io* buscar_dispositivo(t_io_manager* io_manager, char* nombre){
