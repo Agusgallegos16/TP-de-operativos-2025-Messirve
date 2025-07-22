@@ -345,6 +345,7 @@ void registrar_dispositivo_io(t_io_manager* io_manager, char* nombre_dispositivo
     pthread_mutex_unlock(&io_manager->mutex);
     log_debug(logger, "dispositivo %s registrado y mutex liberado", nombre_dispositivo);
 }
+
 //con mutex
 void intentar_despachar_io(t_io_manager* io_manager, char* nombre_dispositivo) {
     pthread_mutex_lock(&io_manager->mutex);
@@ -387,6 +388,7 @@ void intentar_despachar_io(t_io_manager* io_manager, char* nombre_dispositivo) {
         
         pthread_mutex_unlock(&io_manager->mutex);
 }
+
 //sin mutex
 void _intentar_despachar_io(t_io_manager* io_manager, char* nombre_dispositivo) {
     log_debug(logger,"iniciando despachar io %s...", nombre_dispositivo);

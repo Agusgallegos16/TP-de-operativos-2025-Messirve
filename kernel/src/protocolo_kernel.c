@@ -123,7 +123,6 @@ bool liberar_cpu(t_planificadores* planificador, int socket_dispatch){
             encontrada = true;
             sem_post(&planificador->semaforo_cpu_disponible);
             log_debug(logger, "CPU liberada - ID: %s, Socket Dispatch: %d", cpu->id, socket_dispatch);
-            pthread_mutex_unlock(&planificador->mutex_cpu);
             break;
         }
     }
