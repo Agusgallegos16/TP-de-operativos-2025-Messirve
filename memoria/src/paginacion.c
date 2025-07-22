@@ -173,7 +173,7 @@ static t_proceso_memoria* crear_proceso (uint32_t pid, uint32_t tamanio, char* a
 
     // mutex frames lock
     if (!hay_frames_suficientes(paginas_necesarias)){ 
-        log_error(logger_memoria, "PID: %d - Creación de proceso rechazada, no hay suficiente espacio en memoria para la creación de este proceso", pid); // kernel debe gestionar?
+        log_warning(logger_memoria, "PID: %d - Creación de proceso rechazada, no hay suficiente espacio en memoria para la creación de este proceso", pid); // kernel debe gestionar?
         // mutex frames unlock
         return NULL;
     }
@@ -186,10 +186,7 @@ static t_proceso_memoria* crear_proceso (uint32_t pid, uint32_t tamanio, char* a
     
     cargar_instrucciones(proceso, archivo_pseudocodigo);
 
-    log_debug(logger_memoria, "PID %d: Tamanio: %d, Paginas Necesarias: %d", proceso->pid, proceso->tamanio, proceso->paginas_necesarias);
-
     t_tabla* raiz = crear_tabla_vacia();
-    log_debug(logger_memoria, "se creo la tabla vacia para el proceso %d", pid);
     proceso->tabla_raiz = raiz;
 
     char* pid_key = string_itoa(pid);
@@ -211,7 +208,6 @@ static t_proceso_memoria* crear_proceso (uint32_t pid, uint32_t tamanio, char* a
     for (int i = 0; i < proceso->paginas_necesarias; i++) {
         
         int frame_libre = obtener_frame_libre(); 
-        log_debug(logger_memoria, "PID %d: intentando asignar pagina %d, frame_libre=%d", pid, i, frame_libre);
 
         if (frame_libre == -1){
             log_error(logger_memoria, "## PID: %d - No hay frame libre para cierta pagina del proceso", pid);
@@ -225,7 +221,6 @@ static t_proceso_memoria* crear_proceso (uint32_t pid, uint32_t tamanio, char* a
         log_debug(logger_memoria, "PID %d: asignada pagina %d al frame %d", pid, i, frame_libre);
 
     }
-    log_debug(logger_memoria, "Se crearon las paginas necesarias para el proceso %d", pid);
     // mutex frames unlock
     
 
