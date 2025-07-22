@@ -97,11 +97,8 @@ t_tabla* descubrir_tabla(t_proceso_memoria* proceso, t_tabla* raiz, uint32_t pag
 static void asignar_frame_a_pagina_tabla(t_tabla* tabla, uint32_t pagina, int frame){  
 
     uint32_t entrada = pagina % config_memoria.entradas_por_tabla;
-    log_debug(logger_memoria, "Entrada de la tabla de ultimo nivel: %d", entrada);
     tabla->entradas[entrada].frame = frame;
-    log_debug(logger_memoria, "Se asigno el frame: %d", frame);
     tabla->entradas[entrada].validez = true;
-    log_debug(logger_memoria, "Se cambio la validez a true");
 
 }
 
@@ -109,7 +106,6 @@ void asignar_frame_a_pagina_pid(uint32_t pid, uint32_t pagina, int frame){
 
     t_proceso_memoria* proceso = obtener_proceso_por_pid(pid);
     t_tabla* tabla = descubrir_tabla(proceso, proceso->tabla_raiz, pagina);
-    log_debug(logger_memoria, "PID: %d - Se descubrio la tabla del proceso", pid);
     asignar_frame_a_pagina_tabla(tabla, pagina, frame);
 }
 
