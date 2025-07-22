@@ -11,8 +11,10 @@ t_buffer *buffer_create(void)
     return self;
 }
 
-void buffer_destroy (t_buffer *self) 
-{
+void buffer_destroy (t_buffer *self) {
+     if (self == NULL) {
+        return;
+    }
     free(self->stream);
     free(self);
 
