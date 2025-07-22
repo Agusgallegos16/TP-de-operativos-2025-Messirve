@@ -17,6 +17,18 @@ void manejar_syscall_exit(t_planificadores* planificador, t_io_manager* io_manag
     
     int estado_anterior = pcb->estado;
     int socket_cpu_a_liberar = pcb->cpu_socket;
+    
+    if (estado_anterior == EXECUTE) {
+        pthread_mutex_lock(&planificador->mutex_execute);
+        
+        // Función para comparar PCBs, necesaria para list_remove_by_condition
+        bool _es_el_mismo_pcb(void* elemento) {
+            return (t_pcb*)elemento == pcb;
+        }
+        list_remove_by_condition(planificador->procesos_en_ejecucion, _es_el_mismo_pcb);
+
+        pthread_mutex_unlock(&planificador->mutex_execute);
+    }
 
     mover_a_exit(planificador, pcb);
     registrar_metricas_finales(pcb);
@@ -28,7 +40,8 @@ void manejar_syscall_exit(t_planificadores* planificador, t_io_manager* io_manag
     if(pcb->dispositivo_io != NULL){
         liberar_recursos_io(pcb, io_manager);
     }
-    if (estado_anterior == EXECUTE && socket_cpu_a_liberar != -1){
+    if (socket_cpu_a_liberar != -1){
+        
         liberar_cpu(planificador, socket_cpu_a_liberar);
         log_info(logger, "##(%d) - CPU liberada", pcb->pid);
     }
