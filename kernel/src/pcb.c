@@ -26,7 +26,7 @@ t_pcb* crear_pcb(uint32_t pid, const char* nombre_archivo_pseudocodigo, uint32_t
     
     pcb->burst_restante = 0;
     pcb->cpu_socket = -1;
-    pcb->tiempo_inicio_estado = temporal_gettime(temp);
+    pcb->tiempo_inicio_estado = get_timestamp_ms();
     pcb->dispositivo_io = NULL;
     pcb->tiempo_bloqueo_io = 0;
 
@@ -150,11 +150,15 @@ char* estado_a_string(t_estado estado) {
         "READY",
         "EXECUTE",
         "EXIT",
-        "BLOQUED",
+        "BLOCKED",
         "SUSP_BLOQUED",
         "SUSP_READY"
     };
-    return estados[estado];
+    if (estado >= NEW && estado <= SUSP_READY) {
+        return estados[estado];
+    }
+    log_error(logger, "estado desconocido");
+    return "DESCONOCIDO";
 }
 
 //funciones para actualizar metricas
@@ -192,7 +196,7 @@ void actualizar_metricas_pcb(t_pcb* pcb, t_estado nuevo_estado){
     pthread_mutex_unlock(&pcb->mutex_pcb);
     //log y actualizar estado
     log_info(logger, "## PID: %d - Cambio de estado: %s a %s", pcb->pid, estado_a_string(estado_anterior_log), estado_a_string(nuevo_estado));
-    
+
 }
 
 void remover_pcb_de_cola(t_queue* cola, t_pcb* pcb_a_remover) {

@@ -12,6 +12,9 @@ int main(int argc, char* argv[]){
         return EXIT_FAILURE;
     }
 
+    g_lista_hilos = list_create();
+    pthread_mutex_init(&g_mutex_lista_hilos, NULL);
+
     signal(SIGINT, handle_shutdown_signal);
 
     t_planificadores* planificador = inicializar_planificadores();
@@ -38,16 +41,24 @@ int main(int argc, char* argv[]){
         sem_post(&planificador->semaforo_cpu_disponible);
         sem_post(&planificador->semaforo_new);
     }
-
-    if (socket_servidor_dispatch != -1) close(socket_servidor_dispatch);
-    if (socket_servidor_interrupt != -1) close(socket_servidor_interrupt);
-    if (socket_servidor_io != -1) close(socket_servidor_io);
+    close(socket_servidor_dispatch);
+    close(socket_servidor_interrupt);
+    close(socket_servidor_io);
 
     log_debug(logger, "Esperando a que los hilos finalicen...");
-
-    while(atomic_load(&g_active_threads) > 0) {
-        sleep(1);
+    pthread_mutex_lock(&g_mutex_lista_hilos);
+    for (int i = 0; i < list_size(g_lista_hilos); i++) {
+        pthread_t* hilo = list_get(g_lista_hilos, i);
+        pthread_join(*hilo, NULL);
     }
+    pthread_mutex_unlock(&g_mutex_lista_hilos);
+    
+    // Liberar la memoria de la lista de hilos
+    list_destroy_and_destroy_elements(g_lista_hilos, free);
+    pthread_mutex_destroy(&g_mutex_lista_hilos);
+
+    // LIBERAR RECURSOS COMPARTIDOS 
+    log_debug(logger, "Todos los hilos han finalizado. Liberando recursos...");
     
     liberar_io_manager(io_manager);
 

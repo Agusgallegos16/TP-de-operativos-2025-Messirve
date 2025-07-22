@@ -10,11 +10,11 @@ extern t_config_kernel* config_kernel;
 extern uint32_t proximo_pid;
 extern pthread_mutex_t mutex_pid;
 extern sig_atomic_t g_shutdown_flag;
-extern atomic_int g_active_threads;
 extern int socket_servidor_dispatch;
 extern int socket_servidor_interrupt;
 extern int socket_servidor_io;
-
+extern pthread_mutex_t g_mutex_lista_hilos;
+extern t_list* g_lista_hilos;
 
 void lanzar_hilos_conexion(t_planificadores* planificador, t_io_manager* io_manager);
 

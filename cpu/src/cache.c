@@ -20,9 +20,10 @@ void cache_inicializar(uint32_t capacidad) {
 }
 
 void cache_destruir() {
-    if (cache == NULL){
+    if(cpu_config->entradas_cache==0 || cache == NULL){
         return;
     }
+
     list_destroy_and_destroy_elements(cache->entradas, (void(*)(void*))entrada_cache_destruir);
     list_iterator_destroy(cache->iterador_auxiliar);
     free(cache);

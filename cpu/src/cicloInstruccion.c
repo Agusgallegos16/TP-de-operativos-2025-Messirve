@@ -193,6 +193,6 @@ bool ejecutar_siguiente_instruccion(t_instruccion instruccion, t_pcb* pcb){
             return true;
 
     }
-
+    
     return false;
 }

@@ -3,6 +3,7 @@
 #include "planificador.h"
 #include <commons/log.h>
 #include "utils_kernel.h"
+
 //syscalls cpu
 /**
  * @brief Maneja la syscall INIT_PROC: crea un PCB y lo encola en NEW.

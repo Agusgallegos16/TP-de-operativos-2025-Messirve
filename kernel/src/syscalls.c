@@ -31,6 +31,7 @@ void manejar_syscall_exit(t_planificadores* planificador, t_io_manager* io_manag
     }
 
     mover_a_exit(planificador, pcb);
+
     registrar_metricas_finales(pcb);
     
     bool memoria_liberada = manejar_espacio_memoria(pcb);
@@ -45,7 +46,12 @@ void manejar_syscall_exit(t_planificadores* planificador, t_io_manager* io_manag
         liberar_cpu(planificador, socket_cpu_a_liberar);
         log_info(logger, "##(%d) - CPU liberada", pcb->pid);
     }
-    if (!queue_is_empty(planificador->cola_new)){
+
+    pthread_mutex_lock(&planificador->mutex_new);
+    bool hay_nuevos = !queue_is_empty(planificador->cola_new);
+    pthread_mutex_unlock(&planificador->mutex_new);
+
+    if (hay_nuevos){
         sem_post(&planificador->semaforo_new);
     }
     log_debug(logger, "## (%d) - EXIT completado", pcb->pid);
@@ -54,6 +60,7 @@ void manejar_syscall_exit(t_planificadores* planificador, t_io_manager* io_manag
 void registrar_metricas_finales(t_pcb* pcb){
     if (pcb == NULL) return;
     pthread_mutex_lock(&pcb->mutex_pcb);
+
     uint32_t* p_new_count = dictionary_get(pcb->metricas_estado, "NEW");
     uint64_t* p_new_time  = dictionary_get(pcb->metricas_tiempo, "NEW");
 
@@ -337,10 +344,12 @@ void registrar_dispositivo_io(t_io_manager* io_manager, char* nombre_dispositivo
         log_debug(logger, "Creada nueva cola de espera para dispositivos tipo '%s'", nombre_dispositivo);
     }
 
-    pthread_t hilo_oyente;
-    pthread_create(&hilo_oyente, NULL, hilo_escuchar_dispositivo_io, (void*)disp);
-    atomic_fetch_add(&g_active_threads, 1);
-    pthread_detach(hilo_oyente);
+    pthread_t* hilo_oyente = malloc(sizeof(pthread_t)); 
+    pthread_create(hilo_oyente, NULL, (void*)hilo_escuchar_dispositivo_io, (void*)disp);
+    
+    pthread_mutex_lock(&g_mutex_lista_hilos);
+    list_add(g_lista_hilos, &hilo_oyente);
+    pthread_mutex_unlock(&g_mutex_lista_hilos);
     
     pthread_mutex_unlock(&io_manager->mutex);
     log_debug(logger, "dispositivo %s registrado y mutex liberado", nombre_dispositivo);
@@ -453,7 +462,6 @@ void* hilo_escuchar_dispositivo_io(void* arg){
         }
         buffer_destroy(buffer_respuesta);
     }
-    atomic_fetch_sub(&g_active_threads, 1);
     log_debug(logger, "Hilo escuhar io finalizado.");
     return NULL;
 }
@@ -462,30 +470,32 @@ void manejar_desconexion_io(t_io_manager* io_manager, t_dispositivo_io* disposit
     
     t_list* pcb_a_finalizar = list_create();
     log_debug(logger, "Manejando desconexión de IO '%s'...", dispositivo_desconectado->nombre);
-
+    int pid_ejecutando = dispositivo_desconectado->pid_proceso_actual;
+    
     pthread_mutex_lock(&io_manager->mutex);
-    log_debug(logger, "paso el mutex de manejar desc io");
-    // Finalizar el proceso que estaba en ejecución
-     if (dispositivo_desconectado->pid_proceso_actual != -1) {
-        pthread_mutex_unlock(&io_manager->mutex);
-        t_pcb* pcb_ejecutando = buscar_pcb_global(io_manager->planificador, io_manager, dispositivo_desconectado->pid_proceso_actual);
-        pthread_mutex_lock(&io_manager->mutex);
-        if (pcb_ejecutando) {
-            list_add(pcb_a_finalizar, pcb_ejecutando);
-        }
-    }
-    // 2. Recolectamos los PCBs que estaban en la cola de espera
+    // Recolectamos los PCBs que estaban en la cola de espera
     t_queue* cola_afectada = dictionary_get(io_manager->colas_de_espera, dispositivo_desconectado->nombre);
     if (cola_afectada) {
         while(!queue_is_empty(cola_afectada)) {
             list_add(pcb_a_finalizar, queue_pop(cola_afectada));
         }
     }
-    // 3. Quitamos el dispositivo de la lista
+    //Quitamos el dispositivo de la lista
     bool _es_el_dispositivo(void* elem){return (t_dispositivo_io*)elem == dispositivo_desconectado; }
     list_remove_by_condition(io_manager->dispositivos, _es_el_dispositivo);
-
+    
     pthread_mutex_unlock(&io_manager->mutex);
+    // Finalizar el proceso que estaba en ejecución
+     if (pid_ejecutando != -1) {
+        t_pcb* pcb_ejecutando = buscar_pcb_global(io_manager->planificador, io_manager, dispositivo_desconectado->pid_proceso_actual);
+        if (pcb_ejecutando){
+            // Verificamos que no esté ya en la lista para evitar doble procesamiento
+            bool _ya_esta_en_lista(void* elem) { return (t_pcb*)elem == pcb_ejecutando; }
+            if (!list_any_satisfy(pcb_a_finalizar, _ya_esta_en_lista)) {
+                list_add(pcb_a_finalizar, pcb_ejecutando);
+            }
+        }
+    }
 
     // 4. AHORA, fuera de todo mutex del io_manager, procesamos la finalización.
     log_warning(logger, "## Desconexión de IO '%s'. Finalizando %d procesos asociados.", dispositivo_desconectado->nombre, list_size(pcb_a_finalizar));
@@ -496,9 +506,7 @@ void manejar_desconexion_io(t_io_manager* io_manager, t_dispositivo_io* disposit
         manejar_syscall_exit(io_manager->planificador, io_manager, pcb);
     }
 
-    // Liberamos la lista temporal.
     list_destroy(pcb_a_finalizar);
-
     // Liberamos la memoria del dispositivo desconectado
     destruir_dispositivo_io(dispositivo_desconectado);
 }

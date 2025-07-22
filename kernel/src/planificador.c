@@ -34,25 +34,33 @@ void lanzar_hilos_planificador(t_planificadores* planificador, t_io_manager* io_
     //corto plazo
     pthread_t hilo_corto_plazo;
     pthread_create(&hilo_corto_plazo, NULL, hilo_planificador_corto_plazo, planificador);
-    atomic_fetch_add(&g_active_threads, 1);
-    pthread_detach(hilo_corto_plazo);
+    
+    pthread_mutex_lock(&g_mutex_lista_hilos);
+    list_add(g_lista_hilos, &hilo_corto_plazo);
+    pthread_mutex_unlock(&g_mutex_lista_hilos);
     
     //medio plazo
     pthread_t hilo_mediano_plazo;
     pthread_create(&hilo_mediano_plazo, NULL, hilo_planificador_mediano_plazo, io_manager);
-    atomic_fetch_add(&g_active_threads, 1);
-    pthread_detach(hilo_mediano_plazo);
+    
+    pthread_mutex_lock(&g_mutex_lista_hilos);
+    list_add(g_lista_hilos, &hilo_mediano_plazo);
+    pthread_mutex_unlock(&g_mutex_lista_hilos);
 
     //largo plazo
     pthread_t hilo_largo_plazo;
     pthread_create(&hilo_largo_plazo, NULL, hilo_planificador_largo_plazo, planificador);
-    atomic_fetch_add(&g_active_threads, 1);
-    pthread_detach(hilo_largo_plazo);
+    
+    pthread_mutex_lock(&g_mutex_lista_hilos);
+    list_add(g_lista_hilos, &hilo_largo_plazo);
+    pthread_mutex_unlock(&g_mutex_lista_hilos);
 
     pthread_t hilo_enter;
     pthread_create(&hilo_enter, NULL, esperar_enter_largo_plazo, planificador);
-    atomic_fetch_add(&g_active_threads, 1);
-    pthread_detach(hilo_enter);
+    
+    pthread_mutex_lock(&g_mutex_lista_hilos);
+    list_add(g_lista_hilos, &hilo_enter);
+    pthread_mutex_unlock(&g_mutex_lista_hilos);
 }
 
 void liberar_planificadores(t_planificadores* planificador) {
@@ -149,9 +157,11 @@ void* hilo_planificador_corto_plazo(void* arg) {
     t_planificadores* planificador = (t_planificadores*)arg;
     while (!g_shutdown_flag) {
         // 1. Espera a que haya un PROCESO disponible
+        pthread_mutex_lock(&planificador->mutex_ready);
         if(queue_is_empty(planificador->cola_ready)){
             log_warning(logger, "cola ready vacia");
         }
+        pthread_mutex_unlock(&planificador->mutex_ready);
         sem_wait(&planificador->semaforo_ready);
         if (g_shutdown_flag) break;
         log_debug(logger, "esperando cpus disponbles...");
@@ -190,7 +200,6 @@ void* hilo_planificador_corto_plazo(void* arg) {
         }
     
     }
-    atomic_fetch_sub(&g_active_threads, 1);
     log_debug(logger, "Hilo de Corto Plazo finalizado.");
     return NULL;
 }
@@ -266,7 +275,6 @@ void *hilo_planificador_mediano_plazo(void *arg){
 
         sleep(1);
     }
-    atomic_fetch_sub(&g_active_threads, 1);
     log_debug(logger, "Hilo de Mediano Plazo finalizado.");
     return NULL;
 }
@@ -277,7 +285,7 @@ void verificar_procesos_blocked(t_io_manager *io_manager, t_planificadores *plan
     log_debug(logger, "verificando procesos en blocked");
     
     pthread_mutex_lock(&io_manager->mutex);
-    t_temporal* ahora = temporal_create();
+    uint64_t ahora_ms = get_timestamp_ms();
     t_list* lista_de_colas = dictionary_elements(io_manager->colas_de_espera);
 
     for (int i = 0; i < list_size(lista_de_colas); i++){
@@ -289,17 +297,15 @@ void verificar_procesos_blocked(t_io_manager *io_manager, t_planificadores *plan
 
         for (int j = 0; j < list_size(pcb_en_cola); j++){
             t_pcb *pcb = list_get(pcb_en_cola, j);
-            uint64_t tiempo_blocked = temporal_gettime(ahora) - pcb->tiempo_inicio_estado;
+             uint64_t tiempo_blocked = ahora_ms - pcb->tiempo_inicio_estado;
 
             if (tiempo_blocked > config_kernel->tiempo_suspension){
                 list_add(pcb_a_suspender, pcb);
-                j--;
             }
         }
         list_destroy(pcb_en_cola);
     }
     list_destroy(lista_de_colas);
-    temporal_destroy(ahora);
     pthread_mutex_unlock(&io_manager->mutex);
 
     if (!list_is_empty(pcb_a_suspender)) {
@@ -433,7 +439,6 @@ void* hilo_planificador_largo_plazo(void* arg) {
             log_warning(logger, "Memoria sin espacio para PID %d. Queda en NEW a la espera de que se libere memoria.", pcb_a_evaluar->pid);
         }
     }
-    atomic_fetch_sub(&g_active_threads, 1);
     log_debug(logger, "Hilo de Largo Plazo finalizado.");
     return NULL;
 }
@@ -446,8 +451,12 @@ void mover_a_new(t_planificadores *planificador, t_pcb *pcb)
     pthread_mutex_lock(&planificador->mutex_new);
     queue_push(planificador->cola_new, pcb);
     pthread_mutex_unlock(&planificador->mutex_new);
+    char* clave_new = estado_a_string(NEW);
+    uint32_t* contador = dictionary_get(pcb->metricas_estado, clave_new);
+    if(contador) {
+        (*contador)++;
+    }
     sem_post(&planificador->semaforo_new);
-    actualizar_metricas_pcb(pcb, NEW);
     log_info(logger, "## (%d) se crea el proceso - Estado: New", pcb->pid);
 }
 
@@ -500,7 +509,6 @@ void *esperar_enter_largo_plazo(void *arg){
     t_planificadores *planificador = (t_planificadores *)arg;
     getchar();
     sem_post(&planificador->sem_largo_plazo);
-    atomic_fetch_sub(&g_active_threads, 1);
     return NULL;
 }
 

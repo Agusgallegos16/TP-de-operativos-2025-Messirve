@@ -4,7 +4,8 @@ t_config_kernel* config_kernel;
 uint32_t proximo_pid = 1;
 pthread_mutex_t mutex_pid;
 sig_atomic_t g_shutdown_flag = 0;
-atomic_int g_active_threads = 0;
+pthread_mutex_t g_mutex_lista_hilos;;
+t_list* g_lista_hilos;
 int socket_servidor_dispatch = -1;
 int socket_servidor_interrupt = -1;
 int socket_servidor_io = -1;
@@ -17,20 +18,25 @@ void lanzar_hilos_conexion(t_planificadores* planificador, t_io_manager* io_mana
 
     pthread_t hilo_servidor_dispatch;
     pthread_create(&hilo_servidor_dispatch, NULL, (void*)servidor_dispatch, (void*)args);
-    atomic_fetch_add(&g_active_threads, 1);
-    pthread_detach(hilo_servidor_dispatch);
+    
+    pthread_mutex_lock(&g_mutex_lista_hilos);
+    list_add(g_lista_hilos, &hilo_servidor_dispatch);
+    pthread_mutex_unlock(&g_mutex_lista_hilos);
 
     pthread_t hilo_servidor_interrupt;
     pthread_create(&hilo_servidor_interrupt, NULL, (void*)servidor_interrupt, (void*)args);
-    atomic_fetch_add(&g_active_threads, 1);
-    pthread_detach(hilo_servidor_interrupt);
+    
+    pthread_mutex_lock(&g_mutex_lista_hilos);
+    list_add(g_lista_hilos, &hilo_servidor_interrupt);
+    pthread_mutex_unlock(&g_mutex_lista_hilos);
 
     pthread_t hilo_servidor_io;
     pthread_create(&hilo_servidor_io, NULL, (void*)servidor_io, (void*)args);
-    atomic_fetch_add(&g_active_threads, 1);
-    pthread_detach(hilo_servidor_io);
+    
+    pthread_mutex_lock(&g_mutex_lista_hilos);
+    list_add(g_lista_hilos, &hilo_servidor_io);
+    pthread_mutex_unlock(&g_mutex_lista_hilos);
 }
-
 
 //Hilo IO
 void atender_conexion_io(void* args){
@@ -56,7 +62,6 @@ void atender_conexion_io(void* args){
     buffer_destroy(buffer);
     }
     log_info(logger, "Hilo de atención de conexión I/O finalizado.");
-    atomic_fetch_sub(&g_active_threads, 1);
 }
 
 void servidor_io(void* arg){
@@ -75,11 +80,13 @@ void servidor_io(void* arg){
 
             pthread_t hilo_atencion;
             pthread_create(&hilo_atencion, NULL, (void*)atender_conexion_io, (void*)args);
-            pthread_detach(hilo_atencion);
+            
+            pthread_mutex_lock(&g_mutex_lista_hilos);
+            list_add(g_lista_hilos, &hilo_atencion);
+            pthread_mutex_unlock(&g_mutex_lista_hilos);
         }
     }
     log_debug(logger, "Hilo Servidor IO finalizado.");
-    atomic_fetch_sub(&g_active_threads, 1);
     close(socket_servidor_io);
 }
 
@@ -209,7 +216,6 @@ void* atender_conexion_dispatch(void* args){
         }
         buffer_destroy(buffer);
     }
-    atomic_fetch_sub(&g_active_threads, 1);
     log_debug(logger, "hilo atencion dispatch finalizado");
     return NULL;
 }
@@ -242,7 +248,6 @@ void atender_conexion_interrupt(void* args){
         buffer_destroy(buffer);
     }
     log_info(logger, "Hilo de atención de conexión INTERRUPT finalizado.");
-    atomic_fetch_sub(&g_active_threads, 1);
 }
 
 //hilos servidores CPU
@@ -263,11 +268,14 @@ void servidor_dispatch(void* arg){
 
             pthread_t hilo_atencion;
             pthread_create(&hilo_atencion, NULL, atender_conexion_dispatch, (void*)args);
-            pthread_detach(hilo_atencion);
+            
+            pthread_mutex_lock(&g_mutex_lista_hilos);
+            list_add(g_lista_hilos, &hilo_atencion);
+            pthread_mutex_unlock(&g_mutex_lista_hilos);
         }
     }
     log_debug(logger, "Hilo Servidor Dispatch finalizado.");
-    atomic_fetch_sub(&g_active_threads, 1);
+    
     close(socket_servidor_dispatch);
 }
 
@@ -287,11 +295,12 @@ void servidor_interrupt(void* arg){
 
             pthread_t hilo_atencion;
             pthread_create(&hilo_atencion, NULL, (void*)atender_conexion_interrupt, (void*)args);
-            pthread_detach(hilo_atencion);
+            pthread_mutex_lock(&g_mutex_lista_hilos);
+            list_add(g_lista_hilos, &hilo_atencion);
+            pthread_mutex_unlock(&g_mutex_lista_hilos);
         }
     }
     log_debug(logger, "Hilo Servidor Interrupt finalizado.");
-    atomic_fetch_sub(&g_active_threads, 1);
     close(socket_servidor_interrupt);
 }
 
