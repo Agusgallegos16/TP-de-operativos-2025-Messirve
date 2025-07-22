@@ -182,7 +182,7 @@ char* obtener_instruccion_pedida(uint32_t pid, uint32_t pc){
 }
 
 // Falta hacer free a lo que retorna, devuelve uint8_t* osea que se puede recorrer byte por byte por aritmetica de punteros
-uint8_t* leer_memoria(uint32_t pid, uint32_t direccion_fisica, uint32_t cantidad_de_bytes){ 
+char* leer_memoria(uint32_t pid, uint32_t direccion_fisica, uint32_t cantidad_de_bytes){ 
 
     if (direccion_fisica + cantidad_de_bytes > config_memoria.tam_memoria) {
         log_error(logger_memoria, "## Acceso fuera de los límites de memoria");
@@ -190,7 +190,7 @@ uint8_t* leer_memoria(uint32_t pid, uint32_t direccion_fisica, uint32_t cantidad
         return NULL;
     }
 
-    void* buffer = malloc(cantidad_de_bytes);      
+    char* buffer = malloc(cantidad_de_bytes);      
     memcpy(buffer, memoria_principal + direccion_fisica, cantidad_de_bytes);
 
     t_proceso_memoria* proceso = obtener_proceso_por_pid(pid);
@@ -200,7 +200,7 @@ uint8_t* leer_memoria(uint32_t pid, uint32_t direccion_fisica, uint32_t cantidad
     return buffer;
 }
 
-void escribir_memoria(uint32_t pid, uint32_t direccion_fisica, void* datos, uint32_t cantidad_de_bytes) {
+void escribir_memoria(uint32_t pid, uint32_t direccion_fisica, char* datos, uint32_t cantidad_de_bytes) {
 
     memcpy(memoria_principal + direccion_fisica, datos, cantidad_de_bytes);
 

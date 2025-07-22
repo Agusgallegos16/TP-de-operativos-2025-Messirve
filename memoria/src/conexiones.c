@@ -146,10 +146,10 @@ void* atender_cpu_memoria(void* socket_cliente_ptr){
             buffer_read(buffer, &cantidad_de_bytes, sizeof(uint32_t));
 
             usleep(config_memoria.retardo_memoria * 1000); // retardo memoria
-            uint8_t* bytes_leidos = leer_memoria(pid, direccion_fisica, cantidad_de_bytes);
+            char* bytes_leidos = leer_memoria(pid, direccion_fisica, cantidad_de_bytes);
 
             t_buffer* buffer_respuesta = buffer_create();
-            buffer_add(buffer_respuesta, bytes_leidos, cantidad_de_bytes);
+            buffer_add_string(buffer_respuesta, bytes_leidos);
             paquete_crear_y_enviar(socket_cliente, HEADER_OK, buffer_respuesta);
             free(bytes_leidos);
             buffer_destroy(buffer_respuesta);
@@ -163,8 +163,8 @@ void* atender_cpu_memoria(void* socket_cliente_ptr){
             buffer_read(buffer, &pid, sizeof(uint32_t));
             buffer_read(buffer, &direccion_fisica, sizeof(uint32_t));
             buffer_read(buffer, &cantidad_de_bytes, sizeof(uint32_t));
-            void* datos = malloc(cantidad_de_bytes);
-            buffer_read(buffer, datos, cantidad_de_bytes);
+            char* datos = malloc(cantidad_de_bytes);
+            datos = buffer_read_string(buffer);
 
             usleep(config_memoria.retardo_memoria * 1000); // retardo memoria
             escribir_memoria(pid, direccion_fisica, datos, cantidad_de_bytes);
@@ -182,10 +182,10 @@ void* atender_cpu_memoria(void* socket_cliente_ptr){
             buffer_read(buffer, &direccion_fisica, sizeof(uint32_t));
 
             usleep(config_memoria.retardo_memoria * 1000); // retardo memoria
-            uint8_t* bytes_leidos = leer_memoria(pid, direccion_fisica, config_memoria.tam_pagina);
+            char* bytes_leidos = leer_memoria(pid, direccion_fisica, config_memoria.tam_pagina);
 
             t_buffer* buffer_respuesta = buffer_create();
-            buffer_add(buffer_respuesta, bytes_leidos, config_memoria.tam_pagina);
+            buffer_add_string(buffer_respuesta, bytes_leidos);
             paquete_crear_y_enviar(socket_cliente, HEADER_OK, buffer_respuesta);
             free(bytes_leidos);
             buffer_destroy(buffer_respuesta);
@@ -195,10 +195,10 @@ void* atender_cpu_memoria(void* socket_cliente_ptr){
 
             uint32_t pid;
             uint32_t direccion_fisica;
-            void* datos = malloc(config_memoria.tam_pagina);
+            char* datos = malloc(config_memoria.tam_pagina);
             buffer_read(buffer, &pid, sizeof(uint32_t));
             buffer_read(buffer, &direccion_fisica, sizeof(uint32_t));
-            buffer_read(buffer, datos, config_memoria.tam_pagina);
+            datos = buffer_read_string(buffer);
 
             usleep(config_memoria.retardo_memoria * 1000); // retardo memoria
             escribir_memoria(pid, direccion_fisica, datos, config_memoria.tam_pagina);
