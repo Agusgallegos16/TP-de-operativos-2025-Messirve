@@ -36,7 +36,7 @@ void atender_kernel_io(int socket_kernel){
         log_info(logger, "Esperando mensaje de kernel");
         //recibe header y buffer
         uint8_t header;
-        t_buffer* buffer = buffer_create();
+        t_buffer* buffer = NULL;
         
         if (paquete_recibir(socket_kernel, &header, &buffer) <= 0){
             if (g_shutdown_flag) {
@@ -44,7 +44,6 @@ void atender_kernel_io(int socket_kernel){
             } else {
                 log_error(logger, "Se perdió la conexión con el Kernel.");
             }
-            buffer_destroy(buffer);
             break;
         }
         switch(header){

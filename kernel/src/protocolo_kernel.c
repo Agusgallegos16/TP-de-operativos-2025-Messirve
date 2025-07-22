@@ -199,7 +199,7 @@ t_buffer* realizar_transaccion_con_memoria(t_header header_peticion, t_buffer* b
     paquete_crear_y_enviar(socket_memoria, header_peticion, buffer_peticion);
     buffer_destroy(buffer_peticion);
     // 3. ESPERAR RESPUESTA
-    t_buffer* buffer_respuesta = buffer_create();
+    t_buffer* buffer_respuesta = NULL;
     if (paquete_recibir(socket_memoria, header_respuesta, &buffer_respuesta) == -1) {
         log_error(logger, "Fallo al recibir respuesta de Memoria.");
         close(socket_memoria);

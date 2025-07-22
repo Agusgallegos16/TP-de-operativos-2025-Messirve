@@ -6,7 +6,6 @@ t_planificadores *inicializar_planificadores(){
     // Corto plazo
     planificador->cola_ready = queue_create();
     planificador->cpus_conectadas = list_create();
-    planificador->dispositivos = list_create();
     planificador->procesos_en_ejecucion = list_create();
     pthread_mutex_init(&planificador->mutex_ready, NULL);
     pthread_mutex_init(&planificador->mutex_execute, NULL);
@@ -67,6 +66,11 @@ void liberar_planificadores(t_planificadores* planificador) {
     list_add_all(todos_los_pcbs, planificador->cola_exit->elements);
     list_add_all(todos_los_pcbs, planificador->procesos_en_ejecucion);
 
+    t_list* pcb_unicos = list_duplicate(todos_los_pcbs);
+    list_clean(todos_los_pcbs); 
+    list_add_all(todos_los_pcbs, pcb_unicos);
+    list_destroy(pcb_unicos);
+
     list_destroy_and_destroy_elements(todos_los_pcbs, (void*)destruir_pcb);
 
     queue_destroy(planificador->cola_new);
@@ -77,7 +81,7 @@ void liberar_planificadores(t_planificadores* planificador) {
     list_destroy(planificador->procesos_en_ejecucion);
 
     list_destroy_and_destroy_elements(planificador->cpus_conectadas, (void*)destruir_cpu_conectada);
-
+    
     // Mutexes
     pthread_mutex_destroy(&planificador->mutex_execute);
     pthread_mutex_destroy(&planificador->mutex_susp);
@@ -92,6 +96,7 @@ void liberar_planificadores(t_planificadores* planificador) {
     sem_destroy(&planificador->semaforo_cpu_disponible);
 
     free(planificador);
+    log_debug(logger, "planificadores liberados");
 }
 
 // planificador corto plazo
@@ -534,4 +539,5 @@ void liberar_io_manager(t_io_manager* io_manager) {
     pthread_mutex_destroy(&io_manager->mutex);
     // Liberar la estructura completa
     free(io_manager);
+    log_debug(logger, "io manager liberada");
 }

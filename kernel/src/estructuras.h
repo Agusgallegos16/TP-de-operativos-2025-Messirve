@@ -60,7 +60,6 @@ typedef struct{
 typedef struct{
     //corto plazo
     t_list* cpus_conectadas;
-    t_list* dispositivos;
     t_list* procesos_en_ejecucion;
     t_queue* cola_ready;
     pthread_mutex_t mutex_ready;

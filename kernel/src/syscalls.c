@@ -418,7 +418,7 @@ void* hilo_escuchar_dispositivo_io(void* arg){
 
     while (!g_shutdown_flag) {
         uint8_t header;
-        t_buffer* buffer_respuesta;
+        t_buffer* buffer_respuesta = NULL;
         //en caso de desconexion
         if(paquete_recibir(dispositivo->socket, &header, &buffer_respuesta) <= 0) {
             log_error(logger, "Se perdió la conexión con el dispositivo '%s'. Finalizando procesos asociados.", dispositivo->nombre);
