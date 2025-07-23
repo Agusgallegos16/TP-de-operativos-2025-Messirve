@@ -340,6 +340,7 @@ t_config_kernel* cargar_configuracion(char* path) {
     t_config_kernel* config = malloc(sizeof(t_config_kernel));
     
     // Cargar valores
+    config->ip_kernel = strdup(config_get_string_value(config_file, "IP_KERNEL"));
     config->ip_memoria = strdup(config_get_string_value(config_file, "IP_MEMORIA"));
     config->puerto_memoria = strdup(config_get_string_value(config_file, "PUERTO_MEMORIA"));
     config->puerto_escucha_dispatch = strdup(config_get_string_value(config_file, "PUERTO_ESCUCHA_DISPATCH"));
@@ -357,6 +358,7 @@ t_config_kernel* cargar_configuracion(char* path) {
 }
 
 void liberar_configuracion(t_config_kernel* config) {
+    free(config->ip_kernel);
     free(config->ip_memoria);
     free(config->puerto_memoria);
     free(config->puerto_escucha_dispatch);

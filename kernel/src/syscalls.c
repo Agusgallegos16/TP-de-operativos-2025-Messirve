@@ -180,7 +180,7 @@ void liberar_recursos_io(t_pcb* pcb, t_io_manager* io_manager){
     }
     pthread_mutex_unlock(&io_manager->mutex);
 
-    if (dispositivo_a_liberar != NULL) {
+    if (dispositivo_a_liberar != NULL && !g_shutdown_flag) {
         log_debug(logger, "## (%d) - Liberando IO activa en %s", pcb->pid, dispositivo_a_liberar->nombre);
         intentar_despachar_io(io_manager, dispositivo_a_liberar->nombre);
     }
