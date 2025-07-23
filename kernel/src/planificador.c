@@ -343,8 +343,6 @@ void suspender_proceso(t_planificadores *planificador, t_pcb *pcb, t_io_manager*
     uint8_t header_respuesta;
     t_buffer* buffer_respuesta = realizar_transaccion_con_memoria(HEADER_swap_out, buffer_peticion, &header_respuesta);
 
-    buffer_destroy(buffer_peticion);
-
     if (buffer_respuesta != NULL && header_respuesta == HEADER_swap_out_exitoso) {
         log_info(logger, "## PID: (%d) - Memoria confirmó SWAP_OUT. Proceso suspendido.", pcb->pid);
         buffer_destroy(buffer_respuesta);
@@ -370,8 +368,6 @@ void cargar_procesos_susp_ready(t_planificadores *planificador){
 
             uint8_t header_respuesta_swap;
             t_buffer* buffer_respuesta_swap = realizar_transaccion_con_memoria(HEADER_swap_in, buffer_peticion_swap, &header_respuesta_swap);
-        
-            buffer_destroy(buffer_peticion_swap);
 
         if (buffer_respuesta_swap != NULL && header_respuesta_swap == HEADER_swap_in_exitoso){
             log_info(logger, "## PID: (%d) - Memoria confirmó SWAP_IN.", pcb->pid);

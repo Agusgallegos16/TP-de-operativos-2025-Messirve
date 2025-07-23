@@ -163,3 +163,43 @@ void despertar_servidor(const char* ip, const char* puerto) {
 
     freeaddrinfo(server_info);
 }
+
+void cerrar_hilos_kernel (t_planificadores* planificador, t_io_manager* io_manager){
+    
+    for (int i = 0; i < 10; i++){ 
+        sem_post(&planificador->semaforo_ready);
+        sem_post(&planificador->semaforo_cpu_disponible);
+        sem_post(&planificador->semaforo_new);
+        sem_post(&planificador->sem_largo_plazo);
+    }
+    if (socket_servidor_dispatch != -1) close(socket_servidor_dispatch);
+    if (socket_servidor_interrupt != -1) close(socket_servidor_interrupt);
+    if (socket_servidor_io != -1) close(socket_servidor_io);
+
+    despertar_servidor(config_kernel->ip_kernel, config_kernel->puerto_escucha_dispatch);
+    despertar_servidor(config_kernel->ip_kernel, config_kernel->puerto_escucha_interrupt);
+    despertar_servidor(config_kernel->ip_kernel, config_kernel->puerto_escucha_io);
+
+    cerrar_conexiones_activas(planificador, io_manager);
+
+    log_debug(logger, "Esperando a que los hilos finalicen...");
+    
+    pthread_mutex_lock(&g_mutex_lista_hilos);
+    t_list* copia_hilos = list_duplicate(g_lista_hilos);
+    pthread_mutex_unlock(&g_mutex_lista_hilos);
+    
+    for (int i = 0; i < list_size(copia_hilos); i++) {
+        pthread_t* hilo = list_get(copia_hilos, i);
+        //log_debug(logger, "MAIN: Intentando hacer join con hilo ID Ptr: %p...", hilo);
+        pthread_join(*hilo, NULL); 
+       // log_debug(logger, "[JOIN] Hilo %p finalizado.", hilo);
+    }
+    list_destroy(copia_hilos);
+
+    // Liberar la memoria de la lista de hilos y los punteros pthread_t*
+    list_destroy_and_destroy_elements(g_lista_hilos, free); 
+    
+    pthread_mutex_destroy(&g_mutex_lista_hilos);
+
+    pthread_mutex_destroy(&g_mutex_finalizacion_proceso);
+}

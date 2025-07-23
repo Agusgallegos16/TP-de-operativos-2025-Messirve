@@ -207,7 +207,7 @@ void manejar_dump_memory(t_planificadores* planificador, t_io_manager* io_manage
     buffer_add(buffer_peticion, &(pcb->pid), sizeof(uint32_t));
     uint8_t header_respuesta;
     t_buffer* buffer_respuesta = realizar_transaccion_con_memoria(HEADER_dump_memoria, buffer_peticion, &header_respuesta);
-    buffer_destroy(buffer_peticion);
+    
    //segun la respuesta de memoria
     if (buffer_respuesta == NULL) {
         log_error(logger, "## PID: %d - Falló la comunicación con Memoria durante el DUMP. Pasando a EXIT.", pcb->pid);

@@ -119,6 +119,7 @@ void* atender_conexion_dispatch(void* args){
     } else {
         log_warning(logger, "Fallo el handshake para CPU id (%d) ", socket_dispatch);
         close(socket_dispatch);
+        buffer_destroy(buffer_handshake);
         return NULL;
     }
     pthread_mutex_lock(&g_mutex_sockets_activos);
