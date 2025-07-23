@@ -96,11 +96,11 @@ void ejecutar_write(argsWRITE* args, t_log* logger, t_pcb* pcb) {
     if (marco == -1){
         marco = mmu_calcular_direccion(args->direccion, pcb->pid, nro_pagina);
 
-        if (cpu_config->entradas_tlb > 0 && marco > 0){
+        if (cpu_config->entradas_tlb > 0 && marco >= 0){
             tlb_insertar_entrada(pcb->pid, nro_pagina, marco);    
         }
     }
-    if(entrada == NULL && cpu_config->entradas_cache > 0 && marco > 0){
+    if(entrada == NULL && cpu_config->entradas_cache > 0 && marco >= 0){
         int exito = cache_traer_contenido(pcb->pid, nro_pagina, marco);
         if(exito < 0){
             return;
