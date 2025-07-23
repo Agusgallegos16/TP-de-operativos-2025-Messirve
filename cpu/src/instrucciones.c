@@ -110,7 +110,7 @@ void ejecutar_write(argsWRITE* args, t_log* logger, t_pcb* pcb) {
     uint32_t direccion_fisica = marco*paginacion.tam_pagina + desplazamiento;
     log_debug(logger,"La direccion fisica es %u", direccion_fisica);
     
-    if(cpu_config->entradas_cache > 0 && marco > 0){
+    if(cpu_config->entradas_cache > 0 && marco >= 0){
         cache_write(nro_pagina,desplazamiento,args->valor);
     }
     else {
@@ -152,11 +152,11 @@ void ejecutar_read(argsREAD* args, t_log* logger, t_pcb* pcb){
 
     if (marco == -1){
         marco = mmu_calcular_direccion(args->direccion, pcb->pid, nro_pagina);
-        if (cpu_config->entradas_tlb > 0 && marco > 0){
+        if (cpu_config->entradas_tlb > 0 && marco >= 0){
             tlb_insertar_entrada(pcb->pid, nro_pagina, marco);    
         }
     }
-    if(entrada == NULL && cpu_config->entradas_cache > 0 && marco > 0){
+    if(entrada == NULL && cpu_config->entradas_cache > 0 && marco >= 0){
         cache_traer_contenido(pcb->pid, nro_pagina, marco);
     }
 
@@ -165,7 +165,7 @@ void ejecutar_read(argsREAD* args, t_log* logger, t_pcb* pcb){
 
     char* cadena = NULL;
     
-    if(cpu_config->entradas_cache > 0 && marco > 0){
+    if(cpu_config->entradas_cache > 0 && marco >= 0){
         cadena = cache_read(nro_pagina, desplazamiento, args->size);
     }
     else{

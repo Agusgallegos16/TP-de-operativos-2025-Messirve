@@ -80,7 +80,7 @@ void sockets_inicializar(t_sockets *socks, int dispatch, int interrupt, int memo
     socks->memoria = memoria;
 
     if(socks != NULL){
-        log_debug(logger,"Estructura con sockets inicializada");
+        // log_debug(logger,"Estructura con sockets inicializada");
     }
 }
 
@@ -108,7 +108,7 @@ void solicitar_informacion_memoria(t_paginacion* paginacion){
 
 
     if(headerRespuesta == HEADER_OK){
-        log_debug(logger,"Informacion de memoria recibida");
+        // log_debug(logger,"Informacion de memoria recibida");
     }else{
         log_debug(logger,"Informacion de memoria NO recibia");
     }
