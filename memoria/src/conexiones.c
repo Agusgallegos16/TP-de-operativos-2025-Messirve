@@ -267,7 +267,7 @@ void* atender_kernel_memoria(void* socket_cliente_ptr){
             paquete_crear_y_enviar_vacio(socket_cliente, HEADER_dump_error);
         }
     }
-    else if (header == HEADER_swap_in) {
+    else if (header == HEADER_swap_out) {
      
         uint32_t pid;
         buffer_read(buffer, &pid, sizeof(uint32_t));
@@ -276,13 +276,13 @@ void* atender_kernel_memoria(void* socket_cliente_ptr){
         int r = suspender_proceso_mutex(pid);
 
         if (r >= 0){
-            paquete_crear_y_enviar_vacio(socket_cliente, HEADER_swap_in_exitoso);
+            paquete_crear_y_enviar_vacio(socket_cliente, HEADER_manejo_exitoso);
         }
         else{
-            paquete_crear_y_enviar_vacio(socket_cliente, HEADER_swap_in_fallido);
+            paquete_crear_y_enviar_vacio(socket_cliente, HEADER_swap_out_fallido);
         }
     }
-    else if (header == HEADER_swap_out) {
+    else if (header == HEADER_swap_in) {
                     
         uint32_t pid;
         buffer_read(buffer, &pid, sizeof(uint32_t));
@@ -291,10 +291,10 @@ void* atender_kernel_memoria(void* socket_cliente_ptr){
         int r = subir_proceso_desde_swap_mutex(pid);
 
         if (r >= 0){
-            paquete_crear_y_enviar_vacio(socket_cliente, HEADER_manejo_exitoso);
+            paquete_crear_y_enviar_vacio(socket_cliente, HEADER_swap_in_exitoso);
         }
         else{
-            paquete_crear_y_enviar_vacio(socket_cliente, HEADER_swap_out_fallido);
+            paquete_crear_y_enviar_vacio(socket_cliente, HEADER_swap_in_fallido);
         }
     }
     else if (header == HEADER_finalizar_proceso) {
