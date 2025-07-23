@@ -36,7 +36,6 @@ int main(int argc, char* argv[]){
     while(!g_shutdown_flag){
         sleep(5);
     }
-
     
     log_info(logger, "Iniciando finalización del Kernel...");
     
@@ -60,6 +59,7 @@ int main(int argc, char* argv[]){
 
     for (int i = 0; i < list_size(copia_hilos); i++) {
         pthread_t* hilo = list_get(copia_hilos, i);
+        log_debug(logger, "MAIN: Intentando hacer join con hilo ID Ptr: %p...", hilo);
         pthread_join(*hilo, NULL); 
     }
     list_destroy(copia_hilos);

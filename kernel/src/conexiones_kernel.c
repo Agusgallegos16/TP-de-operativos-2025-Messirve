@@ -25,6 +25,7 @@ t_args_servidores* lanzar_hilos_conexion(t_planificadores* planificador, t_io_ma
     pthread_mutex_lock(&g_mutex_lista_hilos);
     list_add(g_lista_hilos, hilo_servidor_dispatch);
     pthread_mutex_unlock(&g_mutex_lista_hilos);
+    log_debug(logger, "Creado hilo 'servidor dispatch' con ID Ptr: %p", hilo_servidor_dispatch);
 
     pthread_t* hilo_servidor_interrupt = malloc(sizeof(pthread_t));;
     pthread_create(hilo_servidor_interrupt, NULL, (void*)servidor_interrupt, (void*)args);
@@ -32,6 +33,7 @@ t_args_servidores* lanzar_hilos_conexion(t_planificadores* planificador, t_io_ma
     pthread_mutex_lock(&g_mutex_lista_hilos);
     list_add(g_lista_hilos, hilo_servidor_interrupt);
     pthread_mutex_unlock(&g_mutex_lista_hilos);
+    log_debug(logger, "Creado hilo 'servidor interrupt' con ID Ptr: %p", hilo_servidor_interrupt);
 
     pthread_t* hilo_servidor_io = malloc(sizeof(pthread_t));;
     pthread_create(hilo_servidor_io, NULL, (void*)servidor_io, (void*)args);
@@ -39,6 +41,7 @@ t_args_servidores* lanzar_hilos_conexion(t_planificadores* planificador, t_io_ma
     pthread_mutex_lock(&g_mutex_lista_hilos);
     list_add(g_lista_hilos, hilo_servidor_io);
     pthread_mutex_unlock(&g_mutex_lista_hilos);
+    log_debug(logger, "Creado hilo 'servidor io' con ID Ptr: %p", hilo_servidor_io);
 
     return args;
 }
@@ -89,6 +92,7 @@ void servidor_io(void* arg){
             pthread_mutex_lock(&g_mutex_lista_hilos);
             list_add(g_lista_hilos, hilo_atencion);
             pthread_mutex_unlock(&g_mutex_lista_hilos);
+            log_debug(logger, "Creado hilo 'atencion io' con ID Ptr: %p", hilo_atencion);
         }
     }
     log_debug(logger, "Hilo Servidor IO finalizado.");
@@ -258,10 +262,23 @@ void atender_conexion_interrupt(void* args){
         } else {
             log_warning(logger, "Paquete inesperado en handshake INTERRUPT. Header: %d", header);
             close(socket_interrupt);
+            buffer_destroy(buffer);
+            close(socket_interrupt);
+            return NULL;
         }
         buffer_destroy(buffer);
     }
+    while(!g_shutdown_flag) {
+        t_buffer* buffer_ping = NULL;
+        uint8_t header_ping;
+        if (paquete_recibir(socket_interrupt, &header_ping, &buffer_ping) <= 0) {
+            break; 
+        }
+        // Si recibimos algo inesperado, lo ignoramos y seguimos esperando.
+        buffer_destroy(buffer_ping);
+    }
     log_info(logger, "Hilo de atención de conexión INTERRUPT finalizado.");
+    return NULL;
 }
 
 //hilos servidores CPU
@@ -286,6 +303,7 @@ void servidor_dispatch(void* arg){
             pthread_mutex_lock(&g_mutex_lista_hilos);
             list_add(g_lista_hilos, hilo_atencion);
             pthread_mutex_unlock(&g_mutex_lista_hilos);
+            log_debug(logger, "Creado hilo 'atencion dispatch' con ID Ptr: %p", hilo_atencion);
         }
     }
     log_debug(logger, "Hilo Servidor Dispatch finalizado.");
@@ -310,6 +328,7 @@ void servidor_interrupt(void* arg){
             pthread_mutex_lock(&g_mutex_lista_hilos);
             list_add(g_lista_hilos, hilo_atencion);
             pthread_mutex_unlock(&g_mutex_lista_hilos);
+            log_debug(logger, "Creado hilo 'atencion interrupt' con ID Ptr: %p", hilo_atencion);
         }
     }
     log_debug(logger, "Hilo Servidor Interrupt finalizado.");

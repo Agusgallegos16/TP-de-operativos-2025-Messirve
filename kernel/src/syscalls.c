@@ -362,6 +362,7 @@ void registrar_dispositivo_io(t_io_manager* io_manager, char* nombre_dispositivo
     pthread_mutex_lock(&g_mutex_lista_hilos);
     list_add(g_lista_hilos, hilo_oyente);
     pthread_mutex_unlock(&g_mutex_lista_hilos);
+    log_debug(logger, "Creado hilo 'oyente disp io' con ID Ptr: %p", hilo_oyente);
     
     pthread_mutex_unlock(&io_manager->mutex);
     log_debug(logger, "dispositivo %s registrado y mutex liberado", nombre_dispositivo);

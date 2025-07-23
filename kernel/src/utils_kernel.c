@@ -93,30 +93,48 @@ uint64_t get_timestamp_ms() {
 void cerrar_conexiones_activas(t_planificadores* planificador, t_io_manager* io_manager) {
     log_debug(logger, "Cerrando conexiones activas de CPUs e I/O...");
 
-    // Cerrar sockets de CPUs
-    pthread_mutex_lock(&g_mutex_sockets_activos);
+    // --- FASE 1: Recolectar Sockets de CPU ---
+    t_list* sockets_cpu = list_create();
+    
+    pthread_mutex_lock(&planificador->mutex_cpu);
+    for (int i = 0; i < list_size(planificador->cpus_conectadas); i++) {
+        t_cpu_conectada* cpu = list_get(planificador->cpus_conectadas, i);
+        list_add(sockets_cpu, (void*)(intptr_t)cpu->socket_dispatch);
+        list_add(sockets_cpu, (void*)(intptr_t)cpu->socket_interrupt);
+    }
+    pthread_mutex_unlock(&planificador->mutex_cpu);
 
-        for (int i = 0; i < list_size(g_sockets_cpu_activos); i++) {
-        int* socket_ptr = list_get(g_sockets_cpu_activos, i);
-        if (socket_ptr) {
-            close(*socket_ptr);
-        }
+    // --- FASE 2: Recolectar Sockets de I/O ---
+    t_list* sockets_io = list_create();
+    pthread_mutex_lock(&io_manager->mutex);
+    for (int i = 0; i < list_size(io_manager->dispositivos); i++) {
+        t_dispositivo_io* disp = list_get(io_manager->dispositivos, i);
+        list_add(sockets_io, (void*)(intptr_t)disp->socket);
     }
-        for (int i = 0; i < list_size(g_sockets_io_activos); i++) {
-        int* socket_ptr = list_get(g_sockets_io_activos, i);
-        if (socket_ptr) {
-            close(*socket_ptr);
-        }
-    }
-    pthread_mutex_unlock(&g_mutex_sockets_activos);
-}
+    pthread_mutex_unlock(&io_manager->mutex);
 
-bool pid_esta_en_lista(t_list* lista_de_pids, int pid_buscado) {
-    for (int i = 0; i < list_size(lista_de_pids); i++) {
-        int* pid_en_lista = list_get(lista_de_pids, i);
-        if (*pid_en_lista == pid_buscado) {
-            return true;
+    
+    // Ya no tenemos ningún lock tomado, así que no hay riesgo de deadlock.
+    
+    log_debug(logger, "Cerrando %d sockets de CPU...", list_size(sockets_cpu));
+    for (int i = 0; i < list_size(sockets_cpu); i++) {
+        void* socket_ptr = list_get(sockets_cpu, i);
+        int socket_fd = (int)(intptr_t)socket_ptr;
+        if (socket_fd != -1) {
+            close(socket_fd);
         }
     }
-    return false;
+
+    log_debug(logger, "Cerrando %d sockets de I/O...", list_size(sockets_io));
+    for (int i = 0; i < list_size(sockets_io); i++) {
+        void* socket_ptr = list_get(sockets_io, i);
+        int socket_fd = (int)(intptr_t)socket_ptr;
+        if (socket_fd != -1) {
+            close(socket_fd);
+        }
+    }
+
+    // --- FASE 4: Limpieza ---
+    list_destroy(sockets_cpu);
+    list_destroy(sockets_io);
 }
