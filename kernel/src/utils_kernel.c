@@ -45,7 +45,14 @@ bool inicializar_modulos_principales(int argc, char* argv[]) {
         free(path_log);
         return false;
     }
-    
+
+    g_lista_hilos = list_create();
+    pthread_mutex_init(&g_mutex_lista_hilos, NULL);
+    pthread_mutex_init(&g_mutex_sockets_activos, NULL);
+    pthread_mutex_init(&g_mutex_finalizacion_proceso, NULL);
+    g_sockets_cpu_activos = list_create();
+    g_sockets_io_activos = list_create();
+
     free(path_log);
     return true;
 }
@@ -87,19 +94,29 @@ void cerrar_conexiones_activas(t_planificadores* planificador, t_io_manager* io_
     log_debug(logger, "Cerrando conexiones activas de CPUs e I/O...");
 
     // Cerrar sockets de CPUs
-    pthread_mutex_lock(&planificador->mutex_cpu);
-    for (int i = 0; i < list_size(planificador->cpus_conectadas); i++) {
-        t_cpu_conectada* cpu = list_get(planificador->cpus_conectadas, i);
-        close(cpu->socket_dispatch);
-        close(cpu->socket_interrupt);
-    }
-    pthread_mutex_unlock(&planificador->mutex_cpu);
+    pthread_mutex_lock(&g_mutex_sockets_activos);
 
-    // Cerrar sockets de I/O
-    pthread_mutex_lock(&io_manager->mutex);
-    for (int i = 0; i < list_size(io_manager->dispositivos); i++) {
-        t_dispositivo_io* disp = list_get(io_manager->dispositivos, i);
-        close(disp->socket);
+        for (int i = 0; i < list_size(g_sockets_cpu_activos); i++) {
+        int* socket_ptr = list_get(g_sockets_cpu_activos, i);
+        if (socket_ptr) {
+            close(*socket_ptr);
+        }
     }
-    pthread_mutex_unlock(&io_manager->mutex);
+        for (int i = 0; i < list_size(g_sockets_io_activos); i++) {
+        int* socket_ptr = list_get(g_sockets_io_activos, i);
+        if (socket_ptr) {
+            close(*socket_ptr);
+        }
+    }
+    pthread_mutex_unlock(&g_mutex_sockets_activos);
+}
+
+bool pid_esta_en_lista(t_list* lista_de_pids, int pid_buscado) {
+    for (int i = 0; i < list_size(lista_de_pids); i++) {
+        int* pid_en_lista = list_get(lista_de_pids, i);
+        if (*pid_en_lista == pid_buscado) {
+            return true;
+        }
+    }
+    return false;
 }

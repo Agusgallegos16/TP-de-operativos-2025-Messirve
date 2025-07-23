@@ -9,7 +9,10 @@ t_list* g_lista_hilos;
 int socket_servidor_dispatch = -1;
 int socket_servidor_interrupt = -1;
 int socket_servidor_io = -1;
-
+pthread_mutex_t g_mutex_sockets_activos;
+t_list* g_sockets_cpu_activos;
+t_list* g_sockets_io_activos;
+pthread_mutex_t g_mutex_finalizacion_proceso;
 
 t_args_servidores* lanzar_hilos_conexion(t_planificadores* planificador, t_io_manager* io_manager){
     t_args_servidores* args = malloc(sizeof(t_args_servidores));
@@ -114,6 +117,9 @@ void* atender_conexion_dispatch(void* args){
         close(socket_dispatch);
         return NULL;
     }
+    pthread_mutex_lock(&g_mutex_sockets_activos);
+    list_add(g_sockets_cpu_activos, &socket_dispatch);
+    pthread_mutex_unlock(&g_mutex_sockets_activos);
     while(1){
         uint8_t header;
         t_buffer* buffer = NULL;
@@ -217,6 +223,13 @@ void* atender_conexion_dispatch(void* args){
         }
         buffer_destroy(buffer);
     }
+    pthread_mutex_lock(&g_mutex_sockets_activos);
+    bool _es_el_socket(void* elemento) {
+        return *(int*)elemento == socket_dispatch;
+    }
+    list_remove_by_condition(g_sockets_cpu_activos, _es_el_socket);
+    pthread_mutex_unlock(&g_mutex_sockets_activos);
+    
     log_debug(logger, "hilo atencion dispatch finalizado");
     return NULL;
 }

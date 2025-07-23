@@ -2,7 +2,6 @@
 
 void handle_shutdown_signal(int signum){
     g_shutdown_flag = 1;
-    log_info(logger, "Señal de finalización recibida. Terminando el Kernel de forma ordenada...");
 }
 
 int main(int argc, char* argv[]){
@@ -12,10 +11,15 @@ int main(int argc, char* argv[]){
         return EXIT_FAILURE;
     }
 
-    g_lista_hilos = list_create();
-    pthread_mutex_init(&g_mutex_lista_hilos, NULL);
+    struct sigaction sa;
+    sa.sa_handler = handle_shutdown_signal;
+    sigemptyset(&sa.sa_mask); 
+    sa.sa_flags = 0; 
 
-    signal(SIGINT, handle_shutdown_signal);
+    if (sigaction(SIGINT, &sa, NULL) == -1) {
+        perror("Error al configurar sigaction para SIGINT");
+        exit(EXIT_FAILURE);
+    }
 
     t_planificadores* planificador = inicializar_planificadores();
 
@@ -36,14 +40,16 @@ int main(int argc, char* argv[]){
     
     log_info(logger, "Iniciando finalización del Kernel...");
     
-    for (int i = 0; i < 100; i++){ 
+    for (int i = 0; i < 10; i++){ 
         sem_post(&planificador->semaforo_ready);
         sem_post(&planificador->semaforo_cpu_disponible);
         sem_post(&planificador->semaforo_new);
+        sem_post(&planificador->sem_largo_plazo);
     }
-    close(socket_servidor_dispatch);
-    close(socket_servidor_interrupt);
-    close(socket_servidor_io);
+    if (socket_servidor_dispatch != -1) close(socket_servidor_dispatch);
+    if (socket_servidor_interrupt != -1) close(socket_servidor_interrupt);
+    if (socket_servidor_io != -1) close(socket_servidor_io);
+
     cerrar_conexiones_activas(planificador, io_manager);
 
     log_debug(logger, "Esperando a que los hilos finalicen...");
@@ -62,6 +68,8 @@ int main(int argc, char* argv[]){
     list_destroy_and_destroy_elements(g_lista_hilos, free); 
     
     pthread_mutex_destroy(&g_mutex_lista_hilos);
+
+    pthread_mutex_destroy(&g_mutex_finalizacion_proceso);
 
     // LIBERAR RECURSOS COMPARTIDOS 
 

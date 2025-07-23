@@ -16,6 +16,8 @@ void manejar_init_proc(char* archivo_pseudocodigo, uint32_t tamanio, t_planifica
 
 void manejar_syscall_exit(t_planificadores* planificador, t_io_manager* io_manager, t_pcb* pcb);
 
+void _finalizar_proceso(t_planificadores* planificador, t_io_manager* io_manager, t_pcb* pcb);
+
 void registrar_metricas_finales(t_pcb* pcb);
 
 bool manejar_espacio_memoria(t_pcb* pcb);

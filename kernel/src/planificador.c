@@ -280,7 +280,6 @@ void *hilo_planificador_mediano_plazo(void *arg){
 void verificar_procesos_blocked(t_io_manager *io_manager, t_planificadores *planificador){
     // verificar procesos blocked para suspender
     t_list* pcb_a_suspender = list_create();
-    log_debug(logger, "verificando procesos en blocked");
     
     pthread_mutex_lock(&io_manager->mutex);
     uint64_t ahora_ms = get_timestamp_ms();

@@ -11,4 +11,5 @@ void liberar_dispositivo_por_pid(t_io_manager* io_manager, int pid);
 void queue_destroy_with_pcbs(void* queue_void);
 uint64_t get_timestamp_ms();
 void cerrar_conexiones_activas(t_planificadores* planificador, t_io_manager* io_manager);
+bool pid_esta_en_lista(t_list* lista_de_pids, int pid_buscado);
 #endif

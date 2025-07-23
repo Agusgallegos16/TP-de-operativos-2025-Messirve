@@ -15,6 +15,11 @@ extern int socket_servidor_interrupt;
 extern int socket_servidor_io;
 extern pthread_mutex_t g_mutex_lista_hilos;
 extern t_list* g_lista_hilos;
+extern pthread_mutex_t g_mutex_sockets_activos;
+extern t_list* g_sockets_cpu_activos;
+extern t_list* g_sockets_io_activos;
+extern pthread_mutex_t g_mutex_finalizacion_proceso;
+
 
 t_args_servidores* lanzar_hilos_conexion(t_planificadores* planificador, t_io_manager* io_manager);
 
