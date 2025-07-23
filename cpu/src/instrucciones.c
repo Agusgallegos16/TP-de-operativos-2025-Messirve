@@ -84,7 +84,7 @@ void ejecutar_write(argsWRITE* args, t_log* logger, t_pcb* pcb) {
     if(cpu_config->entradas_cache > 0){
         entrada = cache_obtener_entrada(pcb->pid,nro_pagina);
     }else{
-        log_debug(logger,"CACHE deshabilitada por archivo de config");
+        // log_debug(logger,"CACHE deshabilitada por archivo de config");
     }
 
     if (entrada == NULL && tlb->entradas > 0){
@@ -160,7 +160,8 @@ void ejecutar_read(argsREAD* args, t_log* logger, t_pcb* pcb){
         cache_traer_contenido(pcb->pid, nro_pagina, marco);
     }
 
-    uint32_t direccion_fisica = marco + desplazamiento;
+    uint32_t direccion_fisica = marco*paginacion.tam_pagina + desplazamiento;
+    log_debug(logger,"La direccion fisica es %u", direccion_fisica);
 
     char* cadena = NULL;
     
@@ -168,7 +169,7 @@ void ejecutar_read(argsREAD* args, t_log* logger, t_pcb* pcb){
         cadena = cache_read(nro_pagina, desplazamiento, args->size);
     }
     else{
-        cadena = memoria_read(direccion_fisica, args->size, pcb->pid);
+        cadena = memoria_read(direccion_fisica, args->size, pcb->pid, marco);
         if (cadena == NULL){
             log_error(logger, "No se pudo realizar la operacion de lectura");
             return;
@@ -180,12 +181,13 @@ void ejecutar_read(argsREAD* args, t_log* logger, t_pcb* pcb){
     memcpy(buffer_log, cadena, args->size);
     buffer_log[args->size] = '\0';
 
-    printf("[READ] PID %d leyó de memoria: %s\n", pcb->pid, buffer_log);
+    // printf("[READ] PID %d leyó de memoria: %s\n", pcb->pid, buffer_log);
+    // for (int i = 0; i < args->size; i++){
+    //     printf("%02X ", cadena[i]);
+    // }
+    // printf("\n");
 
-    for (int i = 0; i < args->size; i++){
-        printf("%02X ", cadena[i]);
-    }
-    printf("\n");
+    printf("[READ] PID %d leyó de memoria: %s\n", pcb->pid, buffer_log);
 
     log_info(logger, "PID: %d - Acción: LEER - Direccion Fisica: %u - Valor: %s", pcb->pid, direccion_fisica, buffer_log);
 
@@ -269,9 +271,9 @@ void ejecutar_exit(t_pcb* pcb){
 // ====== FUNCIONES AUXILIARES =======
 
 
-char* memoria_read (uint32_t direccion_fisica, uint32_t size, uint32_t pid) {
+char* memoria_read (uint32_t direccion_fisica, uint32_t size, uint32_t pid, uint32_t marco) {
 
-    if(size > paginacion.tam_pagina || paginacion.tam_pagina < (size + direccion_fisica)){
+    if((marco + size) > paginacion.tam_pagina){
         log_error(logger, "El tamanio de datos a escribir es mayor al tamanio de pagina");
         return NULL;
     }
@@ -294,8 +296,6 @@ char* memoria_read (uint32_t direccion_fisica, uint32_t size, uint32_t pid) {
         return NULL;
     }
     
-    log_trace(logger,"Leyendo datos pedidos a memoria...");
-    
     char* datos = buffer_read_string(buffer_respuesta);
 
     if (datos == NULL) {
@@ -304,7 +304,6 @@ char* memoria_read (uint32_t direccion_fisica, uint32_t size, uint32_t pid) {
         buffer_destroy(buffer_respuesta);
         return NULL;
     }
-    log_trace(logger,"Leyendo de memoria: %s", datos);
     buffer_destroy(buffer_solicitud);
     buffer_destroy(buffer_respuesta);
 

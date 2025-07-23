@@ -52,7 +52,7 @@ int tlb_obtener_entrada(uint32_t pid, uint32_t nro_pagina) {
     if (marco == -1 && logger != NULL) {
         log_info(logger, "PID: %d - TLB MISS - Pagina: %d", pid, nro_pagina);
     }
-    log_trace(logger,"TLB devolviendo el marco %d...", marco);
+    // log_trace(logger,"TLB devolviendo el marco %d...", marco);
     return marco;
 }
 
@@ -88,7 +88,7 @@ void tlb_insertar_entrada(uint32_t nuevoPid, uint32_t nuevoNro_pagina, uint32_t 
     // Agregar al final de la lista
     list_add(tlb->entradas, nueva_entrada);
     tlb->cantidad++;
-    log_info(logger,"PID: %u - TLB Add - Pagina: %u\n", nuevoPid, nuevoNro_pagina);
+    log_info(logger,"PID: %u - TLB Add - Pagina: %u", nuevoPid, nuevoNro_pagina);
 
 }
 
