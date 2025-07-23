@@ -195,11 +195,9 @@ static int suspender_proceso(uint32_t pid){
     }
 
     for (int i = 0; i < proceso->paginas_necesarias; i++){
-        
-        uint32_t pagina = obtener_pagina_de_tabla_de_ultimo_nivel(i);
-        
-        if (bajar_pagina_a_swap(proceso, pagina) == -1){
-            log_debug(logger_memoria,"PID: %d - Se rechazó la suspension del proceso, error al bajar cierta pagina a SWAP", pid);
+                
+        if (bajar_pagina_a_swap(proceso, i) == -1){
+            log_debug(logger_memoria,"PID: %d - Error al bajar cierta pagina a SWAP", pid);
         }
     }
 

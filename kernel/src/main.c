@@ -48,9 +48,12 @@ int main(int argc, char* argv[]){
 
     free(args_servidores);
 
+    liberar_configuracion(config_kernel);
+
+    log_info(logger, "Kernel finalizado exitosamente.");
  	log_destroy(logger);
 
-    liberar_configuracion(config_kernel);
+    
 
     return 0;
 }
