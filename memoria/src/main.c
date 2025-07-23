@@ -35,6 +35,7 @@ int main(int argc, char* argv[]) {
     reservar_memoria_principal();
     inicializar_frames();
     inicializar_sincronizacion();
+    inicializar_swap();
 
 // ======= conexion MEMORIA(servidor) - KERNEL(cliente) - CPU(cliente) =========
     

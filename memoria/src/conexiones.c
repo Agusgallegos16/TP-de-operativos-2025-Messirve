@@ -276,7 +276,7 @@ void* atender_kernel_memoria(void* socket_cliente_ptr){
         int r = suspender_proceso_mutex(pid);
 
         if (r >= 0){
-            paquete_crear_y_enviar_vacio(socket_cliente, HEADER_manejo_exitoso);
+            paquete_crear_y_enviar_vacio(socket_cliente, HEADER_swap_out_exitoso);
         }
         else{
             paquete_crear_y_enviar_vacio(socket_cliente, HEADER_swap_out_fallido);

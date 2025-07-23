@@ -154,6 +154,7 @@ static int bajar_pagina_a_swap(t_proceso_memoria* proceso, uint32_t pagina){ // 
         
         bitarray_clean_bit(bitmap_swap, pagina_libre);
         paginas_libres_swap++;
+        log_error(logger_memoria, "## PID: %d - Se rechazo la bajada a swap de la pagina %d, error al escribir frame en SWAP", proceso->pid, pagina);
         return -1;
     }
     
@@ -183,12 +184,11 @@ static int suspender_proceso(uint32_t pid){
     
     t_proceso_memoria* proceso = obtener_proceso_por_pid(pid);
 
-    
 
     if(paginas_libres_swap < proceso->paginas_necesarias){
         
         if (!truncar_swap()){
-            log_warning(logger_memoria, "## PID: %d - Se rechazó la suspension del proceso, espacio insuficiente y error al agrandarlo", proceso->pid);
+            log_warning(logger_memoria, "## PID: %d - Se rechazó la suspension del proceso, espacio insuficiente y error al agrandarlo", pid);
             //mutex bitmap_swap unlock
             return -1; // kernel debe gestionar?
         }
@@ -198,7 +198,9 @@ static int suspender_proceso(uint32_t pid){
         
         uint32_t pagina = obtener_pagina_de_tabla_de_ultimo_nivel(i);
         
-        bajar_pagina_a_swap(proceso, pagina);
+        if (bajar_pagina_a_swap(proceso, pagina) == -1){
+            log_debug(logger_memoria,"PID: %d - Se rechazó la suspension del proceso, error al bajar cierta pagina a SWAP", pid);
+        }
     }
 
     proceso->metricas->bajadas_a_swap++;
