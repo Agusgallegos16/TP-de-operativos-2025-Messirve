@@ -32,7 +32,7 @@ bool fue_modificada(t_entrada_cache* victima);
 
 // ----- Operaciones de Memoria -----
 void actualizar_memoria(char* pagina, uint32_t direccion_fisica);
-char* traer_pagina_de_memoria(uint32_t direccion_fisica);
+char* traer_pagina_de_memoria(uint32_t direccion_fisica, uint32_t pid);
 
 // ----- Gestión de Procesos -----
 void cache_desalojar_proceso(uint32_t pid);

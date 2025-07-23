@@ -264,7 +264,7 @@ void atender_conexion_interrupt(void* args){
             close(socket_interrupt);
             buffer_destroy(buffer);
             close(socket_interrupt);
-            return NULL;
+            return;
         }
         buffer_destroy(buffer);
     }
@@ -278,7 +278,7 @@ void atender_conexion_interrupt(void* args){
         buffer_destroy(buffer_ping);
     }
     log_info(logger, "Hilo de atención de conexión INTERRUPT finalizado.");
-    return NULL;
+    return;
 }
 
 //hilos servidores CPU

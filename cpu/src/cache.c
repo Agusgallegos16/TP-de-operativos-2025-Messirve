@@ -131,8 +131,8 @@ t_entrada_cache* cache_obtener_entrada(uint32_t pid, uint32_t nro_pagina) {
 
 int cache_traer_contenido(uint32_t pid, uint32_t nro_pagina, uint32_t direccion_fisica) {
 
-    t_entrada_cache* victima;
-
+    t_entrada_cache* victima = NULL;
+    
     if (cache->cantidad == cache->capacidad){
         if (strcmp(cpu_config->reemplazo_cache, "CLOCK")){
             victima = cache_eliminar_victima_clock();
@@ -146,10 +146,12 @@ int cache_traer_contenido(uint32_t pid, uint32_t nro_pagina, uint32_t direccion_
         }
     }
     
-    char* nuevaPagina = traer_pagina_de_memoria(direccion_fisica);
+    log_trace(logger,"Buscando contenido en memoria...");
+
+    char* nuevaPagina = traer_pagina_de_memoria(direccion_fisica, pid);
 
     if(nuevaPagina == NULL){
-        log_debug(logger,"No se pudo traer la nueva pagina a CACHE");
+        log_error(logger,"No se pudo traer la nueva pagina a CACHE");
         return -1;
     }
 
@@ -159,6 +161,8 @@ int cache_traer_contenido(uint32_t pid, uint32_t nro_pagina, uint32_t direccion_
     victima->nro_pagina = nro_pagina;
     victima->pid = pid;
     victima->tam_pagina = paginacion.tam_pagina;
+
+    cache->cantidad++;
 
     log_info(logger,"PID: %u - Cache Add - Pagina: %u\n", pid, nro_pagina);
 
@@ -226,29 +230,47 @@ void actualizar_memoria (char* contenido, uint32_t direccion_fisica) {
     buffer_destroy(buffer_serializado);
 }
 
-char* traer_pagina_de_memoria (uint32_t direccion_fisica){
+char* traer_pagina_de_memoria (uint32_t direccion_fisica, uint32_t pid){
 
     // mandar por socket la direccion y recibir el contenido (pagina)
     t_buffer *buffer_serializado = buffer_create();
+    buffer_add(buffer_serializado, &pid, sizeof(uint32_t));
     buffer_add(buffer_serializado, &direccion_fisica, sizeof(uint32_t));
     paquete_crear_y_enviar(sockets.memoria, HEADER_leer_pagina_completa, buffer_serializado);
-    buffer_destroy(buffer_serializado);
 
-    t_buffer* buffer = buffer_create();
-    uint8_t headerRespuesta;
-    stream_recv_header(sockets.memoria, &headerRespuesta);
-
-    if(headerRespuesta != HEADER_OK){
-        log_error(logger, "Memoria no envio la pagina para agregar a cache");
+    // Esperar la respuesta
+    t_buffer* buffer_respuesta;
+    uint8_t header;
+    paquete_recibir(sockets.memoria, &header, &buffer_respuesta);
+    
+    if(header != HEADER_OK){
+        log_error(logger,"Memoria no pudo responder la solicitud de lectura");
         return NULL;
     }
-
-    stream_recv_buffer (sockets.memoria, buffer);
-    char* pagina = buffer_read_string(buffer);
-
-    buffer_destroy(buffer);
     
-    return pagina;
+    char* datos = buffer_read_string(buffer_respuesta);
+
+    if (datos == NULL) {
+        log_error(logger, "Error al leer pagina de memoria");
+        buffer_destroy(buffer_serializado);
+        buffer_destroy(buffer_respuesta);
+        return NULL;
+    }else{
+        log_trace(logger,"Llego la pagina desde memoria");
+    }
+
+    buffer_destroy(buffer_serializado);
+    buffer_destroy(buffer_respuesta);
+
+    char* buffer_log = malloc(paginacion.tam_pagina + 1);
+    memcpy(buffer_log, datos, paginacion.tam_pagina);
+    buffer_log[paginacion.tam_pagina] = '\0';
+
+    free(datos);
+    
+    log_trace(logger,"Se trajo de memoria: %s", buffer_log);
+
+    return buffer_log;
 }
 
 void cache_desalojar_proceso (uint32_t pid){
@@ -339,29 +361,29 @@ void cache_write(uint32_t nro_pagina, uint32_t desplazamiento, char* datos){
 }
 
 
-void cache_agregar_entrada(uint32_t nro_pagina, char* datos, uint32_t pid, uint32_t dirFisica){
+// void cache_agregar_entrada(uint32_t nro_pagina, char* datos, uint32_t pid, uint32_t dirFisica){
    
-    t_entrada_cache* nueva_entrada = malloc(sizeof(t_entrada_cache));
+//     t_entrada_cache* nueva_entrada = malloc(sizeof(t_entrada_cache));
 
-    // Inicializar campos
-    nueva_entrada->pid = pid;
-    nueva_entrada->nro_pagina = nro_pagina;
-    nueva_entrada->bit_uso = 0;
-    nueva_entrada->bit_modificado = 0;
-    nueva_entrada->tam_pagina = paginacion.tam_pagina;
-    nueva_entrada->direccion_fisica = dirFisica;
+//     // Inicializar campos
+//     nueva_entrada->pid = pid;
+//     nueva_entrada->nro_pagina = nro_pagina;
+//     nueva_entrada->bit_uso = 0;
+//     nueva_entrada->bit_modificado = 0;
+//     nueva_entrada->tam_pagina = paginacion.tam_pagina;
+//     nueva_entrada->direccion_fisica = dirFisica;
     
-    // Asignar contenido
-    if (datos != NULL) {
-        nueva_entrada->contenido = strdup(datos);
-        nueva_entrada->tam_pagina = strlen(datos) + 1;
-    } else {
-        nueva_entrada->contenido = NULL;
-        nueva_entrada->tam_pagina = 0;
-    }
+//     // Asignar contenido
+//     if (datos != NULL) {
+//         nueva_entrada->contenido = strdup(datos);
+//         nueva_entrada->tam_pagina = strlen(datos) + 1;
+//     } else {
+//         nueva_entrada->contenido = NULL;
+//         nueva_entrada->tam_pagina = 0;
+//     }
     
-    list_add(cache->entradas, nueva_entrada);
-}
+//     list_add(cache->entradas, nueva_entrada);
+// }
 
 // ======== Funciones auxiliares para algoritmoss ==========
 

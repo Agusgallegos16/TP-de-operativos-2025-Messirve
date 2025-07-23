@@ -87,10 +87,10 @@ void ejecutar_write(argsWRITE* args, t_log* logger, t_pcb* pcb) {
         // log_debug(logger,"CACHE deshabilitada por archivo de config");
     }
 
-    if (entrada == NULL && tlb->entradas > 0){
+    if (entrada == NULL && cpu_config->entradas_tlb > 0){
         marco = tlb_obtener_entrada(pcb->pid,nro_pagina);
     } else if (tlb->entradas == 0){
-        log_debug(logger,"TLB deshabilitada por archivo de config");
+        // log_debug(logger,"TLB deshabilitada por archivo de config");
     }
 
     if (marco == -1){
@@ -146,7 +146,7 @@ void ejecutar_read(argsREAD* args, t_log* logger, t_pcb* pcb){
         entrada = cache_obtener_entrada(pcb->pid,nro_pagina);
     }
 
-    if (entrada == NULL && tlb->entradas > 0){
+    if (entrada == NULL && cpu_config->entradas_tlb > 0){
         marco = tlb_obtener_entrada(pcb->pid,nro_pagina);
     }
 
