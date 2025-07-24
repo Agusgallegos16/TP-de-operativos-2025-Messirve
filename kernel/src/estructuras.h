@@ -92,7 +92,7 @@ typedef struct{
     char* nombre;
     int socket;
     bool disponible;
-    uint32_t pid_proceso_actual;
+    t_pcb* pcb_actual;
     pthread_mutex_t mutex;
     t_io_manager* io_manager;
 } t_dispositivo_io;

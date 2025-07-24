@@ -65,20 +65,6 @@ t_pcb* remover_pcb_de_cola_por_pid(t_queue* cola, int pid) {
     return list_remove_by_condition(cola->elements, _es_el_pcb);
 }
 
-void liberar_dispositivo_por_pid(t_io_manager* io_manager, int pid) {
-    
-    for(int i = 0; i < list_size(io_manager->dispositivos); i++) {
-        t_dispositivo_io* disp = list_get(io_manager->dispositivos, i);
-        pthread_mutex_lock(&disp->mutex);
-        if (disp->pid_proceso_actual == pid) {
-            disp->disponible = true;
-            disp->pid_proceso_actual = -1;
-        }
-        pthread_mutex_unlock(&disp->mutex);
-    }
-    
-}
-
 void queue_destroy_with_pcbs(void* queue_void) {
     t_queue* cola = (t_queue*)queue_void;
     queue_destroy_and_destroy_elements(cola, (void*)destruir_pcb);

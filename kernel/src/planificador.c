@@ -288,32 +288,25 @@ void verificar_procesos_blocked(t_io_manager *io_manager, t_planificadores *plan
     pthread_mutex_lock(&io_manager->mutex);
     uint64_t ahora_ms = get_timestamp_ms();
 
-    for (int i = 0; i < list_size(io_manager->dispositivos); i++) {
+    for (int i = 0; i < list_size(io_manager->dispositivos); i++){
         t_dispositivo_io* disp = list_get(io_manager->dispositivos, i);
         
-        pthread_mutex_lock(&disp->mutex);
-        if (!disp->disponible && disp->pid_proceso_actual != -1) {
+        if (!disp->disponible && disp->pcb_actual != NULL){
             // Este dispositivo está ocupado, veamos hace cuánto.
-            t_pcb* pcb_en_io = NULL;
-             t_list* colas = dictionary_elements(io_manager->colas_de_espera);
-             for(int j=0; j < list_size(colas); j++){
-                pcb_en_io = buscar_pcb_en_cola(list_get(colas, j), disp->pid_proceso_actual);
-                if(pcb_en_io) break;
-             }
-            list_destroy(colas);
-            if (pcb_en_io && pcb_en_io->tiempo_inicio_io_real > 0) {
+            t_pcb* pcb_en_io = disp->pcb_actual;
+    
+            if (pcb_en_io && pcb_en_io->tiempo_inicio_io_real > 0){
                 uint64_t tiempo_en_io_real = ahora_ms - pcb_en_io->tiempo_inicio_io_real;
 
-                if (tiempo_en_io_real > config_kernel->tiempo_suspension) {
+                if (tiempo_en_io_real > config_kernel->tiempo_suspension){
                     list_add(pcb_a_suspender, pcb_en_io);
                 }
             }
         }
-        pthread_mutex_unlock(&disp->mutex);
     }
     pthread_mutex_unlock(&io_manager->mutex);
-
-    if (!list_is_empty(pcb_a_suspender)) {
+    
+    if (!list_is_empty(pcb_a_suspender)){
         log_debug(logger, "Se encontraron %d procesos para suspender.", list_size(pcb_a_suspender));
         
         for(int i = 0; i < list_size(pcb_a_suspender); i++) {

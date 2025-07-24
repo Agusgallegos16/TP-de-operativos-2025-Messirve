@@ -112,6 +112,20 @@ t_pcb* buscar_pcb_global(t_planificadores* planificador, t_io_manager* io_manage
         }
     }
     list_destroy(todas_las_colas_io);
+    
+    if (pcb_encontrado) return pcb_encontrado;
+
+    log_debug(logger, "Buscando pcb global en IO...");
+
+    for (int i = 0; i < list_size(io_manager->dispositivos); i++) {
+        t_dispositivo_io* disp = list_get(io_manager->dispositivos, i);
+        pthread_mutex_lock(&disp->mutex);
+        if (disp->pcb_actual != NULL && disp->pcb_actual->pid == pid) {
+            pcb_encontrado = disp->pcb_actual;
+        }
+        pthread_mutex_unlock(&disp->mutex);
+        if (pcb_encontrado) break;
+    }
     pthread_mutex_unlock(&io_manager->mutex);
     if (pcb_encontrado) return pcb_encontrado;
     
