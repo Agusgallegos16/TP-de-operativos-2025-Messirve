@@ -14,4 +14,5 @@ void cerrar_conexiones_activas(t_planificadores* planificador, t_io_manager* io_
 bool pid_esta_en_lista(t_list* lista_de_pids, int pid_buscado);
 void despertar_servidor(const char* ip, const char* puerto);
 void cerrar_hilos_kernel (t_planificadores* planificador, t_io_manager* io_manager);
+void finalizar_procesos_activos(t_planificadores* planificador, t_io_manager* io_manager);
 #endif

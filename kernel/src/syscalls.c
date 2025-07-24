@@ -19,7 +19,7 @@ void _finalizar_proceso(t_planificadores* planificador, t_io_manager* io_manager
         log_error(logger, "Parámetros inválidos en EXIT");
         return;
     }
-    log_debug(logger, "## (%d) - Iniciando Exit (Estado actual: %s)", pcb->pid, estado_a_string(pcb->estado));
+    log_debug(logger, "## PID: %d - Iniciando Exit (Estado actual: %s)", pcb->pid, estado_a_string(pcb->estado));
     
     int estado_anterior = pcb->estado;
     int socket_cpu_a_liberar = pcb->cpu_socket;
@@ -41,7 +41,7 @@ void _finalizar_proceso(t_planificadores* planificador, t_io_manager* io_manager
     
     bool memoria_liberada = manejar_espacio_memoria(pcb);
     if(!memoria_liberada){
-        log_warning(logger, "## (%d) - Memoria no confirmo la liberacion", pcb->pid);
+        log_warning(logger, "## PID: %d - Memoria no confirmo la liberacion", pcb->pid);
     }
     if(pcb->dispositivo_io != NULL){
         liberar_recursos_io(pcb, io_manager);
@@ -49,7 +49,7 @@ void _finalizar_proceso(t_planificadores* planificador, t_io_manager* io_manager
     if (socket_cpu_a_liberar != -1){
         
         liberar_cpu(planificador, socket_cpu_a_liberar);
-        log_info(logger, "##(%d) - CPU liberada", pcb->pid);
+        log_info(logger, "## PID: %d - CPU liberada", pcb->pid);
     }
 
     pthread_mutex_lock(&planificador->mutex_new);
@@ -59,7 +59,7 @@ void _finalizar_proceso(t_planificadores* planificador, t_io_manager* io_manager
     if(hay_nuevos){
         sem_post(&planificador->semaforo_new);
     }
-    log_debug(logger, "## (%d) - EXIT completado", pcb->pid);
+    log_debug(logger, "## PID: %d  - EXIT completado", pcb->pid);
 }
 
 void registrar_metricas_finales(t_pcb* pcb){
@@ -110,7 +110,7 @@ void registrar_metricas_finales(t_pcb* pcb){
     
     pthread_mutex_unlock(&pcb->mutex_pcb);
     
-    log_info(logger, "## (%d) - Metricas de estado:\n"
+    log_info(logger, "## PID: %d  - Metricas de estado:\n"
         "  NEW:          %u (%" PRIu64 " ms)\n"
         "  READY:        %u (%" PRIu64 " ms)\n"
         "  EXECUTE:      %u (%" PRIu64 " ms)\n"
@@ -161,7 +161,7 @@ void liberar_recursos_io(t_pcb* pcb, t_io_manager* io_manager){
     t_queue* cola_del_dispositivo = dictionary_get(io_manager->colas_de_espera, pcb->dispositivo_io);
     if (cola_del_dispositivo) {
         remover_pcb_de_cola(cola_del_dispositivo, pcb);
-        log_debug(logger, "## (%d) - Removido de la cola de espera de %s", pcb->pid, pcb->dispositivo_io);
+        log_debug(logger, "## PID: %d  - Removido de la cola de espera de %s", pcb->pid, pcb->dispositivo_io);
     }
 
     //Buscar en todos los dispositivos
@@ -181,7 +181,7 @@ void liberar_recursos_io(t_pcb* pcb, t_io_manager* io_manager){
     pthread_mutex_unlock(&io_manager->mutex);
 
     if (dispositivo_a_liberar != NULL && !g_shutdown_flag) {
-        log_debug(logger, "## (%d) - Liberando IO activa en %s", pcb->pid, dispositivo_a_liberar->nombre);
+        log_debug(logger, "## PID: %d - Liberando IO activa en %s", pcb->pid, dispositivo_a_liberar->nombre);
         intentar_despachar_io(io_manager, dispositivo_a_liberar->nombre);
     }
     if (pcb->dispositivo_io) {
@@ -198,7 +198,7 @@ void manejar_dump_memory(t_planificadores* planificador, t_io_manager* io_manage
         log_error(logger, "## PID: %d - Error: DUMP_MEMORY solo se salla desde EXEC", pcb->pid);
         return;
     }
-    log_info(logger, "## (%d) - Solicitó syscall: DUMP_MEMORY", pcb->pid);
+    log_info(logger, "## PID: %d  - Solicitó syscall: DUMP_MEMORY", pcb->pid);
     //bloquea el proceso
     bloquear_proceso(pcb, planificador);
     log_debug(logger, "## PID: %d - BLOQUEADO (Esperando dump)", pcb->pid);
@@ -271,7 +271,7 @@ void manejar_IO(t_planificadores* planificador, t_io_manager* io_manager, t_pcb*
     pthread_mutex_unlock(&pcb->mutex_pcb);
     
     queue_push(cola_espera, pcb);
-    log_debug(logger, "## PID: (%d) encolado en la cola de espera de '%s'", pcb->pid, nombre_dispositivo);
+    log_debug(logger, "## PID: %d  encolado en la cola de espera de '%s'", pcb->pid, nombre_dispositivo);
     
     mover_a_bloqued(planificador, pcb);
 
@@ -317,7 +317,7 @@ void finalizar_io (t_io_manager* io_manager, int pid, char* nombre_dispositivo){
     
     liberar_dispositivo_por_pid(io_manager, pid);
 
-    log_info(logger, "## (%d) - Finalizó IO en %s. Dispositivo liberado.", pid, nombre_dispositivo);
+    log_info(logger, "## PID: %d  - Finalizó IO en %s. Dispositivo liberado.", pid, nombre_dispositivo);
 
     intentar_despachar_io(io_manager, nombre_dispositivo);
     
@@ -407,7 +407,7 @@ void intentar_despachar_io(t_io_manager* io_manager, char* nombre_dispositivo) {
             paquete_crear_y_enviar(dispositivo_libre->socket, HEADER_tiempo_io, buffer);
             buffer_destroy(buffer);
 
-            log_debug(logger, "## PID %d despachado a la instancia de IO '%s' (socket %d)", pcb_a_despachar->pid, dispositivo_libre->nombre, dispositivo_libre->socket);
+            log_debug(logger, "## PID: %d despachado a la instancia de IO '%s' (socket %d)", pcb_a_despachar->pid, dispositivo_libre->nombre, dispositivo_libre->socket);
             pthread_mutex_unlock(&dispositivo_libre->mutex);
         }
         
@@ -448,7 +448,7 @@ void _intentar_despachar_io(t_io_manager* io_manager, char* nombre_dispositivo) 
             paquete_crear_y_enviar(dispositivo_libre->socket, HEADER_tiempo_io, buffer);
             buffer_destroy(buffer);
 
-            log_debug(logger, "## PID %d despachado a la instancia de IO '%s' (socket %d)", pcb_a_despachar->pid, dispositivo_libre->nombre, dispositivo_libre->socket);
+            log_debug(logger, "## PID: %d despachado a la instancia de IO '%s' (socket %d)", pcb_a_despachar->pid, dispositivo_libre->nombre, dispositivo_libre->socket);
             pthread_mutex_unlock(&dispositivo_libre->mutex);
         }
 }
@@ -473,7 +473,7 @@ void* hilo_escuchar_dispositivo_io(void* arg){
             uint32_t pid_finalizado;
             buffer_read(buffer_respuesta, &pid_finalizado, sizeof(uint32_t));
             
-            log_info(logger, "##PID %d. Recibio FIN_IO del dispositivo '%s'", pid_finalizado, dispositivo->nombre);
+            log_info(logger, "##PID: %d - Recibio FIN_IO del dispositivo '%s'", pid_finalizado, dispositivo->nombre);
             finalizar_io(io_manager, pid_finalizado, dispositivo->nombre);
         } else {
             log_warning(logger, "Dispositivo '%s' envió un header inesperado: %d", dispositivo->nombre, header);
@@ -515,7 +515,7 @@ void manejar_desconexion_io(t_io_manager* io_manager, t_dispositivo_io* disposit
     }
 
     // 4. AHORA, fuera de todo mutex del io_manager, procesamos la finalización.
-    log_warning(logger, "## Desconexión de IO '%s'. Finalizando %d procesos asociados.", dispositivo_desconectado->nombre, list_size(pcbs_a_finalizar));
+    log_warning(logger, "Desconexión de IO '%s'. Finalizando %d procesos asociados.", dispositivo_desconectado->nombre, list_size(pcbs_a_finalizar));
 
     if (cola_afectada != NULL) {
         while (!queue_is_empty(cola_afectada)) {

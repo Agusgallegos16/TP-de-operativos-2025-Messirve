@@ -35,10 +35,11 @@ int main(int argc, char* argv[]){
     }
     
     log_info(logger, "Iniciando finalización del Kernel...");
-    
+
     cerrar_hilos_kernel(planificador, io_manager);
 
     // LIBERAR RECURSOS COMPARTIDOS 
+    finalizar_procesos_activos(planificador, io_manager);
     
     liberar_io_manager(io_manager);
 
@@ -49,7 +50,7 @@ int main(int argc, char* argv[]){
     liberar_configuracion(config_kernel);
 
     log_info(logger, "Kernel finalizado exitosamente.");
-    
+
  	log_destroy(logger);
 
     return 0;

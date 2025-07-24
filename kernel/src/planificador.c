@@ -335,7 +335,7 @@ void suspender_proceso(t_planificadores *planificador, t_pcb *pcb, t_io_manager*
     pthread_mutex_unlock(&planificador->mutex_susp);
     pthread_mutex_unlock(&io_manager->mutex);
     // Swap out
-    log_debug(logger, "## PID: (%d) - Iniciando suspensión. Enviando SWAP_OUT a Memoria.", pcb->pid);
+    log_debug(logger, "## PID: %d - Iniciando suspensión. Enviando SWAP_OUT a Memoria.", pcb->pid);
     
     t_buffer* buffer_peticion = buffer_create();
     buffer_add(buffer_peticion, &pcb->pid, sizeof(uint32_t));
@@ -344,10 +344,10 @@ void suspender_proceso(t_planificadores *planificador, t_pcb *pcb, t_io_manager*
     t_buffer* buffer_respuesta = realizar_transaccion_con_memoria(HEADER_swap_out, buffer_peticion, &header_respuesta);
 
     if (buffer_respuesta != NULL && header_respuesta == HEADER_swap_out_exitoso) {
-        log_info(logger, "## PID: (%d) - Memoria confirmó SWAP_OUT. Proceso suspendido.", pcb->pid);
+        log_info(logger, "## PID: %d - Memoria confirmó SWAP_OUT. Proceso suspendido.", pcb->pid);
         buffer_destroy(buffer_respuesta);
     } else {
-        log_error(logger, "## PID: (%d) - Memoria falló al realizar SWAP_OUT.", pcb->pid);
+        log_error(logger, "## PID: %d - Memoria falló al realizar SWAP_OUT.", pcb->pid);
         if (buffer_respuesta) buffer_destroy(buffer_respuesta);
     }
 }
@@ -362,7 +362,7 @@ void cargar_procesos_susp_ready(t_planificadores *planificador){
     // Solicitar espacio en memoria principal.
         if (solicitar_espacio_a_memoria(pcb)){
             // Si hay espacio, ordena el SWAP IN.
-            log_debug(logger, "## PID: (%d) - Espacio asignado. Enviando SWAP_IN a Memoria.", pcb->pid);
+            log_debug(logger, "## PID: %d - Espacio asignado. Enviando SWAP_IN a Memoria.", pcb->pid);
             t_buffer* buffer_peticion_swap = buffer_create();
             buffer_add(buffer_peticion_swap, &pcb->pid, sizeof(uint32_t));
 
@@ -370,12 +370,12 @@ void cargar_procesos_susp_ready(t_planificadores *planificador){
             t_buffer* buffer_respuesta_swap = realizar_transaccion_con_memoria(HEADER_swap_in, buffer_peticion_swap, &header_respuesta_swap);
 
         if (buffer_respuesta_swap != NULL && header_respuesta_swap == HEADER_swap_in_exitoso){
-            log_info(logger, "## PID: (%d) - Memoria confirmó SWAP_IN.", pcb->pid);
+            log_info(logger, "## PID: %d - Memoria confirmó SWAP_IN.", pcb->pid);
             
             // Si ambos pasos fueron exitosos, lo movemos a READY.
             pcb = queue_pop(planificador->cola_susp_ready);
             mover_a_ready(planificador, pcb);
-            log_debug(logger, "## PID: (%d) - Proceso des-suspendido y movido a READY.", pcb->pid);
+            log_debug(logger, "## PID: %d - Proceso des-suspendido y movido a READY.", pcb->pid);
 
             buffer_destroy(buffer_respuesta_swap);
         }
@@ -453,12 +453,12 @@ void mover_a_new(t_planificadores *planificador, t_pcb *pcb)
         (*contador)++;
     }
     sem_post(&planificador->semaforo_new);
-    log_info(logger, "## (%d) se crea el proceso - Estado: New", pcb->pid);
+    log_info(logger, "## PID: %d - Se crea el proceso, Estado: New", pcb->pid);
 }
 
 void mover_a_exit(t_planificadores *planificador, t_pcb *pcb){
     if (pcb == NULL || planificador == NULL){
-        log_error(logger, "## (%d) - Parametros invalidos en exit", pcb->pid);
+        log_error(logger, "## PID: %d - Parametros invalidos en exit", pcb->pid);
     }
 
     // Encolar para liberación
@@ -468,7 +468,7 @@ void mover_a_exit(t_planificadores *planificador, t_pcb *pcb){
     
     actualizar_metricas_pcb(pcb, EXIT);
     
-    log_info(logger, "PID %d finalizado (EXIT)", pcb->pid);
+    log_info(logger, "## PID: %d finalizado (EXIT)", pcb->pid);
 }
 
 // algoritmo PMCP

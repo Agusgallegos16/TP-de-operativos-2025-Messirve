@@ -18,7 +18,7 @@ bool enviar_a_cpu(t_planificadores* planificador, t_cpu_conectada* cpu, t_pcb* p
     
     paquete_crear_y_enviar(cpu->socket_dispatch, HEADER_pcb, buffer);
     
-    log_info(logger, "PID %d enviado a CPU %s (PC: %d, socket: %d)", pcb->pid, cpu->id, pc_para_log, cpu->socket_dispatch);
+    log_info(logger, "## PID: %d enviado a CPU %s (PC: %d, socket: %d)", pcb->pid, cpu->id, pc_para_log, cpu->socket_dispatch);
     buffer_destroy(buffer);
     return true;
 }

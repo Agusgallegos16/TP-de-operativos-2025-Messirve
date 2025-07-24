@@ -205,3 +205,35 @@ void cerrar_hilos_kernel (t_planificadores* planificador, t_io_manager* io_manag
 
     log_debug(logger, "Todos los hilos han finalizado. Liberando recursos...");
 }
+
+void finalizar_procesos_activos(t_planificadores* planificador, t_io_manager* io_manager) {
+    log_debug(logger, "Finalizando todos los procesos activos del sistema...");
+
+    // 1. Creamos una lista temporal para no modificar las originales mientras iteramos.
+    t_list* pcb_a_finalizar = list_create();
+
+   
+    list_add_all(pcb_a_finalizar, planificador->cola_new->elements);
+    list_add_all(pcb_a_finalizar, planificador->cola_ready->elements);
+    list_add_all(pcb_a_finalizar, planificador->procesos_en_ejecucion);
+    list_add_all(pcb_a_finalizar, planificador->cola_susp_blocked->elements);
+    list_add_all(pcb_a_finalizar, planificador->cola_susp_ready->elements);
+
+    t_list* colas_io = dictionary_elements(io_manager->colas_de_espera);
+    for(int i=0; i < list_size(colas_io); i++) {
+        t_queue* cola = list_get(colas_io, i);
+        list_add_all(pcb_a_finalizar, cola->elements);
+    }
+    list_destroy(colas_io);
+    
+
+    log_debug(logger, "Se finalizarán %d procesos.", list_size(pcb_a_finalizar));
+
+    // Usamos un bucle for simple para iterar y finalizar cada PCB.
+    for (int i = 0; i < list_size(pcb_a_finalizar); i++) {
+        t_pcb* pcb = list_get(pcb_a_finalizar, i);
+        manejar_syscall_exit(planificador, io_manager, pcb);
+    }
+    
+    list_destroy(pcb_a_finalizar);
+}
