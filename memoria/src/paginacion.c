@@ -256,6 +256,7 @@ t_proceso_memoria* obtener_proceso_por_pid(uint32_t pid){
 int obtener_frame_de_pagina(t_proceso_memoria* proceso, uint32_t pagina){
 
     t_tabla* tabla = descubrir_tabla(proceso, proceso->tabla_raiz, pagina);
+  
     if (tabla->entradas[pagina % config_memoria.entradas_por_tabla].validez){
 
         return (int)(tabla->entradas[pagina % config_memoria.entradas_por_tabla].frame);
@@ -275,8 +276,7 @@ int obtener_frame_de_pagina_pid(uint32_t pid, uint32_t pagina){
 int obtener_frame_de_pagina_y_sacar_validez(t_proceso_memoria* proceso, uint32_t pagina){
 
     t_tabla* tabla = descubrir_tabla(proceso, proceso->tabla_raiz, pagina);
-    pagina = obtener_pagina_de_tabla_de_ultimo_nivel(pagina);
-
+    
     if (tabla->entradas[pagina % config_memoria.entradas_por_tabla].validez){
         tabla->entradas[pagina % config_memoria.entradas_por_tabla].validez = false;
         return (int)(tabla->entradas[pagina % config_memoria.entradas_por_tabla].frame);

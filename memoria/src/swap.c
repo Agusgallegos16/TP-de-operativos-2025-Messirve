@@ -100,7 +100,7 @@ static bool truncar_swap(){
 static int obtener_pagina_libre_swap(){
     // mutex bitmap_swap lock
     for (int i = 0; i < cantidad_paginas_swap; i++) {
-        if (bitarray_test_bit(bitmap_swap, i) ==  false) { 
+        if (bitarray_test_bit(bitmap_swap, i) == false) { 
             bitarray_set_bit(bitmap_swap, i);
             paginas_libres_swap--;
             // mutex bitmap_swap unlock
@@ -124,7 +124,7 @@ static int escribir_frame_en_swap(uint32_t frame, uint32_t posicion_swap){
 
     ssize_t bytes_escritos = write(fd_swap, origen, config_memoria.tam_pagina);
     if (bytes_escritos != config_memoria.tam_pagina) {
-        log_error(logger_memoria, "## Error al escribir en swap");
+        log_error(logger_memoria, "## Error en write al escribir en swap");
         return -1;
     }
     // mutex leer_o_escribir_swap unlock
@@ -145,6 +145,8 @@ static int bajar_pagina_a_swap(t_proceso_memoria* proceso, uint32_t pagina){ // 
 
     //mutex paginas_en_swap lock
     int pagina_libre = obtener_pagina_libre_swap();
+    // bool mi_bool = bitarray_test_bit(bitmap_swap, 0);
+    // log_debug(logger_memoria, "## Bitarray posicion 0: %s", mi_bool ? "True" : "False");
     if (pagina_libre == -1){
         log_error(logger_memoria, "## PID: %d - Se rechazo la bajada a swap de la pagina %d, no se encontro pagina libre en SWAP", proceso->pid, pagina);
         return -1;
@@ -170,6 +172,7 @@ static int bajar_pagina_a_swap(t_proceso_memoria* proceso, uint32_t pagina){ // 
 
     
     list_add(paginas_en_swap, nueva);
+    // log_debug(logger_memoria, "## PID %d - Se agrego la pagina %d a SWAP en la posicion %d", nueva->pid, nueva->pagina_proceso, nueva->posicion_swap);
     // mutex paginas_en_swap unlock
 
     // mutex metricas lock ??
@@ -226,14 +229,20 @@ int suspender_proceso_mutex (uint32_t pid){
 // usar con mutex, hay que hacer free
 static t_pagina_swap* buscar_pagina_en_swap(uint32_t pid, uint32_t pagina) {
     
-    for (int i = 0; i < list_size(paginas_en_swap); i++) {
-        t_pagina_swap* entrada = list_get(paginas_en_swap, i);
-        if (entrada->pid == pid && entrada->pagina_proceso == pagina)
+    int size = list_size(paginas_en_swap);
+    t_pagina_swap* entrada = NULL;
+
+    for (int i = 0; i < size; i++) {
+        entrada = list_get(paginas_en_swap, i);
+        // log_debug(logger_memoria, "## PID %d - Revisando la pagina %d en la posicion %d", entrada->pid, entrada->pagina_proceso, entrada->posicion_swap);
+
+        if (entrada->pid == pid && entrada->pagina_proceso == pagina){
             
+            // log_debug(logger_memoria, "## PID %d - Se encontro la pagina %d en SWAP en la posicion %d", pid, pagina, entrada->posicion_swap);
             return entrada;
+        }
     }
     return NULL;
-    
 
 }
 
@@ -253,7 +262,7 @@ static void subir_desde_swap(uint32_t pid, uint32_t pagina){
     // mutex paginas_en_swap lock
     t_pagina_swap* pagina_swap = buscar_pagina_en_swap(pid, pagina);
     
-    if (!pagina_swap) {
+    if (pagina_swap == NULL) {
         log_error(logger_memoria, "## PID: %d, Pagina: %d - No se encontró la pagina en swap o fue eliminada", pid, pagina); // kernel debe gestionar?
         liberar_frame(frame);
         // mutex paginas_en_swap unlock
@@ -313,6 +322,9 @@ static void subir_desde_swap(uint32_t pid, uint32_t pagina){
     escribir_frame(pid, frame, buffer);
     asignar_frame_a_pagina_pid(pid, pagina, frame);
 
+    t_proceso_memoria* proceso = obtener_proceso_por_pid(pid);
+    proceso->metricas->subidas_a_memoria++;
+
     free(buffer);
 }
 
@@ -326,14 +338,10 @@ static int subir_proceso_desde_swap(uint32_t pid){
         return -1;
     }
 
-    for (int i = 0; i < proceso->paginas_necesarias; i++){
+    for (uint32_t i = 0; i < proceso->paginas_necesarias; i++){
         
         subir_desde_swap(pid, i);
     }    
-
-
-    proceso->metricas->subidas_a_memoria++;
-
 
     log_info(logger_memoria, "## PID: %d - Proceso restaurado desde SWAP", proceso->pid);
 
