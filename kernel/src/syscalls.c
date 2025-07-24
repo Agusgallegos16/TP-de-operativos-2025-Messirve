@@ -289,7 +289,7 @@ void finalizar_io (t_io_manager* io_manager, int pid, char* nombre_dispositivo){
     t_pcb* pcb_que_termino = buscar_pcb_global(io_manager->planificador, io_manager, pid);
     
     if (pcb_que_termino == NULL) {
-        log_warning(logger, "FIN_IO para PID %d recibido, pero el proceso ya no estaba en la cola de BLOCKED de %s.", pid, nombre_dispositivo);
+        log_debug(logger, "FIN_IO para PID %d recibido, pero el proceso ya no estaba en la cola de BLOCKED de %s.", pid, nombre_dispositivo);
         liberar_dispositivo_por_pid(io_manager, pid);
         return; 
     }
@@ -463,7 +463,7 @@ void* hilo_escuchar_dispositivo_io(void* arg){
         t_buffer* buffer_respuesta = NULL;
         //en caso de desconexion
         if(paquete_recibir(dispositivo->socket, &header, &buffer_respuesta) <= 0) {
-            log_error(logger, "Se perdió la conexión con el dispositivo '%s'. Finalizando procesos asociados.", dispositivo->nombre);
+            log_warning(logger, "Se perdió la conexión con el dispositivo '%s'. Finalizando procesos asociados.", dispositivo->nombre);
             int socket_desconectado = dispositivo->socket;
             manejar_desconexion_io(dispositivo->io_manager, dispositivo);
             log_debug(logger, "Hilo de escucha para el socket %d finalizado por desconexión.", socket_desconectado);

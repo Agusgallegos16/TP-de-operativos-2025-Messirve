@@ -151,7 +151,7 @@ char* estado_a_string(t_estado estado) {
         "EXECUTE",
         "EXIT",
         "BLOCKED",
-        "SUSP_BLOQUED",
+        "SUSP_BLOCKED",
         "SUSP_READY"
     };
     if (estado >= NEW && estado <= SUSP_READY) {

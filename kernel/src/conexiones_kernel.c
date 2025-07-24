@@ -116,6 +116,7 @@ void* atender_conexion_dispatch(void* args){
         log_info(logger, "Recibido ID '%s' en conexión DISPATCH.", id_cpu);
         registrar_socket_cpu(planificador, id_cpu, socket_dispatch, -1);
         free(id_cpu);
+        buffer_destroy(buffer_handshake);
     } else {
         log_warning(logger, "Fallo el handshake para CPU id (%d) ", socket_dispatch);
         close(socket_dispatch);

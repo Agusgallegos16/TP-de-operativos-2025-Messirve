@@ -160,7 +160,7 @@ void* hilo_planificador_corto_plazo(void* arg) {
         // 1. Espera a que haya un PROCESO disponible
         pthread_mutex_lock(&planificador->mutex_ready);
         if(queue_is_empty(planificador->cola_ready)){
-            log_warning(logger, "cola ready vacia");
+            log_debug(logger, "cola ready vacia");
         }
         pthread_mutex_unlock(&planificador->mutex_ready);
         sem_wait(&planificador->semaforo_ready);
@@ -479,9 +479,7 @@ bool comparar_proceso_por_tamanio(void *a, void *b)
     return pcb1->tamanio < pcb2->tamanio;
 }
 
-void ordenar_cola_new_PMCP(t_planificadores *planificador)
-{
-    pthread_mutex_lock(&planificador->mutex_new);
+void ordenar_cola_new_PMCP(t_planificadores *planificador){
     t_list *temp = list_create();
     while (!queue_is_empty(planificador->cola_new))
     {
@@ -498,7 +496,6 @@ void ordenar_cola_new_PMCP(t_planificadores *planificador)
         queue_push(planificador->cola_new, pcb);
     }
     list_destroy(temp);
-    pthread_mutex_unlock(&planificador->mutex_new);
 }
 
 void *esperar_enter_largo_plazo(void *arg){
