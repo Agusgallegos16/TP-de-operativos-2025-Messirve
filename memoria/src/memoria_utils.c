@@ -192,11 +192,15 @@ char* leer_memoria(uint32_t pid, uint32_t direccion_fisica, uint32_t cantidad_de
 
     char* buffer = malloc(cantidad_de_bytes);      
     memcpy(buffer, memoria_principal + direccion_fisica, cantidad_de_bytes);
-
+    
     t_proceso_memoria* proceso = obtener_proceso_por_pid(pid);
     proceso->metricas->lecturas++;
-    log_info(logger_memoria, "## PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", pid, direccion_fisica, cantidad_de_bytes);
 
+    if(proceso->metricas->escrituras<=0){
+        return NULL;
+    } else {
+        log_info(logger_memoria, "## PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", pid, direccion_fisica, cantidad_de_bytes);
+    }
     return buffer;
 }
 

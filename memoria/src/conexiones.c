@@ -185,13 +185,24 @@ void* atender_cpu_memoria(void* socket_cliente_ptr){
             usleep(config_memoria.retardo_memoria * 1000); // retardo memoria
             char* bytes_leidos = leer_memoria(pid, direccion_fisica, config_memoria.tam_pagina);
 
-            t_buffer* buffer_respuesta = buffer_create();
-            buffer_add_string(buffer_respuesta, bytes_leidos);
-            paquete_crear_y_enviar(socket_cliente, HEADER_OK, buffer_respuesta);
+            if(bytes_leidos == NULL){
+                paquete_crear_y_enviar_vacio(socket_cliente,HEADER_pagina_vacia);
+            }
+            else{
+                t_buffer* buffer_respuesta = buffer_create();
+                buffer_add_string(buffer_respuesta, bytes_leidos);
+                paquete_crear_y_enviar(socket_cliente, HEADER_OK, buffer_respuesta);
+                
+                char* buffer_log = malloc(config_memoria.tam_pagina + 1);
+                memcpy(buffer_log, bytes_leidos, config_memoria.tam_pagina);
+                buffer_log[config_memoria.tam_pagina] = '\0';
+                
+                log_debug(logger_memoria, "## Se leyo pagina completa con los datos: %s", bytes_leidos);
+                free(bytes_leidos);
+                free(buffer_log);
+                buffer_destroy(buffer_respuesta);
+            }
             
-            log_debug(logger_memoria, "## Se leyo pagina completa con los datos: %s", bytes_leidos);
-            free(bytes_leidos);
-            buffer_destroy(buffer_respuesta);
         }
         else if (header == HEADER_actualizar_pagina_completa){
 

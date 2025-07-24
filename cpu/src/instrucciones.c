@@ -70,10 +70,11 @@ void ejecutar_write(argsWRITE* args, t_log* logger, t_pcb* pcb) {
     // si no la encuentro hago la traduccion. voy a mp y traigo la pagina a cache. 
     // ESCRIBO. y cuando se desaloje al proceso, la cache va a actualizar a mp
 
-    // log_debug(logger,"Ejecutando WRITE en la direccion %u los datos %s",args->direccion,args->valor);
+    log_trace(logger,"Ejecutando WRITE");
 
     int nro_pagina = args->direccion / paginacion.tam_pagina;
     int desplazamiento = args->direccion % paginacion.tam_pagina;
+    
     if(desplazamiento>paginacion.tam_pagina){
         log_warning(logger,"El desplazamiento es mayor al tamanio de pagina");
         log_error(logger,"No se puede realizar la instruccion de escritura del proceso %u", pcb->pid);
@@ -108,7 +109,7 @@ void ejecutar_write(argsWRITE* args, t_log* logger, t_pcb* pcb) {
     }
 
     uint32_t direccion_fisica = marco*paginacion.tam_pagina + desplazamiento;
-    log_debug(logger,"La direccion fisica es %u", direccion_fisica);
+    // log_debug(logger,"La direccion fisica es %u", direccion_fisica);
     
     if(cpu_config->entradas_cache > 0 && marco >= 0){
         cache_write(nro_pagina,desplazamiento,args->valor);
@@ -135,7 +136,7 @@ void ejecutar_read(argsREAD* args, t_log* logger, t_pcb* pcb){
 // determinado por el parámetro Tamaño y lo imprime por pantalla y en el Log correspondiente.
 
     // log_debug(logger,"Ejecutando READ de la direccion %u con size %u",args->direccion, args->size);
-
+    log_trace(logger,"Ejecutando READ");
 
     int nro_pagina = args->direccion / paginacion.tam_pagina;
     int desplazamiento = args->direccion % paginacion.tam_pagina;
@@ -161,7 +162,7 @@ void ejecutar_read(argsREAD* args, t_log* logger, t_pcb* pcb){
     }
 
     uint32_t direccion_fisica = marco*paginacion.tam_pagina + desplazamiento;
-    log_debug(logger,"La direccion fisica es %u", direccion_fisica);
+    // log_debug(logger,"La direccion fisica es %u", direccion_fisica);
 
     char* cadena = NULL;
     
