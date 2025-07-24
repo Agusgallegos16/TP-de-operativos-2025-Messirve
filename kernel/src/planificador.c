@@ -357,14 +357,14 @@ void cargar_procesos_susp_ready(t_planificadores *planificador){
         t_pcb *pcb = queue_peek(planificador->cola_susp_ready);
 
     // Solicitar espacio en memoria principal.
-        if (solicitar_espacio_a_memoria(pcb)){
-            // Si hay espacio, ordena el SWAP IN.
-            log_debug(logger, "## PID: %d - Espacio asignado. Enviando SWAP_IN a Memoria.", pcb->pid);
-            t_buffer* buffer_peticion_swap = buffer_create();
-            buffer_add(buffer_peticion_swap, &pcb->pid, sizeof(uint32_t));
+        // if (solicitar_espacio_a_memoria(pcb)){
+        //     // Si hay espacio, ordena el SWAP IN.
+        //     log_debug(logger, "## PID: %d - Espacio asignado. Enviando SWAP_IN a Memoria.", pcb->pid);
+        t_buffer* buffer_peticion_swap = buffer_create();
+        buffer_add(buffer_peticion_swap, &pcb->pid, sizeof(uint32_t));
 
-            uint8_t header_respuesta_swap;
-            t_buffer* buffer_respuesta_swap = realizar_transaccion_con_memoria(HEADER_swap_in, buffer_peticion_swap, &header_respuesta_swap);
+        uint8_t header_respuesta_swap;
+        t_buffer* buffer_respuesta_swap = realizar_transaccion_con_memoria(HEADER_swap_in, buffer_peticion_swap, &header_respuesta_swap);
 
         if (buffer_respuesta_swap != NULL && header_respuesta_swap == HEADER_swap_in_exitoso){
             log_info(logger, "## PID: %d - Memoria confirmó SWAP_IN.", pcb->pid);
@@ -382,10 +382,10 @@ void cargar_procesos_susp_ready(t_planificadores *planificador){
                 }
                 break;
             }
-        }else{
-            log_debug(logger, "No hay más memoria para cargar procesos de SUSP_READY.");
-            break; 
-            }
+        // }else{
+        //     log_debug(logger, "No hay más memoria para cargar procesos de SUSP_READY.");
+        //     break; 
+        //     }
         } 
      pthread_mutex_unlock(&planificador->mutex_susp);
 }
