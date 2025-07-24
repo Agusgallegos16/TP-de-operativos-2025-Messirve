@@ -198,6 +198,11 @@ bool solicitar_espacio_a_memoria(t_pcb* pcb){
 
 t_buffer* realizar_transaccion_con_memoria(t_header header_peticion, t_buffer* buffer_peticion, uint8_t* header_respuesta){
     // 1. CONECTAR
+    if (g_shutdown_flag) {
+        log_debug(logger, "Transacción con Memoria cancelada, el Kernel está en modo shutdown.");
+        buffer_destroy(buffer_peticion); 
+        return NULL;
+    }
     int socket_memoria = conectar_a_servidor(config_kernel->puerto_memoria, config_kernel->ip_memoria, logger, "MEMORIA", "Kernel");
     if (socket_memoria == -1) {
         log_error(logger, "No se pudo conectar con Memoria para realizar una transacción.");

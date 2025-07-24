@@ -190,9 +190,9 @@ void cerrar_hilos_kernel (t_planificadores* planificador, t_io_manager* io_manag
     
     for (int i = 0; i < list_size(copia_hilos); i++) {
         pthread_t* hilo = list_get(copia_hilos, i);
-        //log_debug(logger, "MAIN: Intentando hacer join con hilo ID Ptr: %p...", hilo);
+        log_debug(logger, "MAIN: Intentando hacer join con hilo ID Ptr: %p...", hilo);
         pthread_join(*hilo, NULL); 
-       // log_debug(logger, "[JOIN] Hilo %p finalizado.", hilo);
+        log_debug(logger, "[JOIN] Hilo %p finalizado.", hilo);
     }
     list_destroy(copia_hilos);
 

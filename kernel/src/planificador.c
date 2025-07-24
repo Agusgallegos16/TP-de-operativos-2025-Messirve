@@ -403,6 +403,7 @@ void* hilo_planificador_largo_plazo(void* arg) {
         // 2. Verificamos la cola de mayor prioridad (SUSP_READY)
         pthread_mutex_lock(&planificador->mutex_susp);
         if (!queue_is_empty(planificador->cola_susp_ready)) {
+            pthread_mutex_unlock(&planificador->mutex_susp);
             sem_post(&planificador->semaforo_new);
             sleep(1); 
             continue;
