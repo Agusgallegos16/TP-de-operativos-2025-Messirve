@@ -281,31 +281,36 @@ void *hilo_planificador_mediano_plazo(void *arg){
 }
 
 void verificar_procesos_blocked(t_io_manager *io_manager, t_planificadores *planificador){
+    
     // verificar procesos blocked para suspender
     t_list* pcb_a_suspender = list_create();
     
     pthread_mutex_lock(&io_manager->mutex);
     uint64_t ahora_ms = get_timestamp_ms();
-    t_list* lista_de_colas = dictionary_elements(io_manager->colas_de_espera);
 
-    for (int i = 0; i < list_size(lista_de_colas); i++){
-        t_queue* cola_actual = list_get(lista_de_colas, i);
+    for (int i = 0; i < list_size(io_manager->dispositivos); i++) {
+        t_dispositivo_io* disp = list_get(io_manager->dispositivos, i);
         
-        // Usamos una lista temporal para no modificar la cola mientras la recorremos
-        t_list* pcb_en_cola = list_create();
-        list_add_all(pcb_en_cola, cola_actual->elements);
+        pthread_mutex_lock(&disp->mutex);
+        if (!disp->disponible && disp->pid_proceso_actual != -1) {
+            // Este dispositivo está ocupado, veamos hace cuánto.
+            t_pcb* pcb_en_io = NULL;
+             t_list* colas = dictionary_elements(io_manager->colas_de_espera);
+             for(int j=0; j < list_size(colas); j++){
+                pcb_en_io = buscar_pcb_en_cola(list_get(colas, j), disp->pid_proceso_actual);
+                if(pcb_en_io) break;
+             }
+            list_destroy(colas);
+            if (pcb_en_io && pcb_en_io->tiempo_inicio_io_real > 0) {
+                uint64_t tiempo_en_io_real = ahora_ms - pcb_en_io->tiempo_inicio_io_real;
 
-        for (int j = 0; j < list_size(pcb_en_cola); j++){
-            t_pcb *pcb = list_get(pcb_en_cola, j);
-             uint64_t tiempo_blocked = ahora_ms - pcb->tiempo_inicio_estado;
-
-            if (tiempo_blocked > config_kernel->tiempo_suspension){
-                list_add(pcb_a_suspender, pcb);
+                if (tiempo_en_io_real > config_kernel->tiempo_suspension) {
+                    list_add(pcb_a_suspender, pcb_en_io);
+                }
             }
         }
-        list_destroy(pcb_en_cola);
+        pthread_mutex_unlock(&disp->mutex);
     }
-    list_destroy(lista_de_colas);
     pthread_mutex_unlock(&io_manager->mutex);
 
     if (!list_is_empty(pcb_a_suspender)) {
@@ -316,7 +321,6 @@ void verificar_procesos_blocked(t_io_manager *io_manager, t_planificadores *plan
             suspender_proceso(planificador, pcb, io_manager);
         }
     }
-
     list_destroy(pcb_a_suspender);
 }
 
@@ -378,7 +382,13 @@ void cargar_procesos_susp_ready(t_planificadores *planificador){
             log_debug(logger, "## PID: %d - Proceso des-suspendido y movido a READY.", pcb->pid);
 
             buffer_destroy(buffer_respuesta_swap);
-        }
+            }else{
+                log_error(logger, "## PID: %d - Memoria falló al realizar SWAP_IN.", pcb->pid);
+                if (buffer_respuesta_swap != NULL) {
+                    buffer_destroy(buffer_respuesta_swap);
+                }
+                break;
+            }
         }else{
             log_debug(logger, "No hay más memoria para cargar procesos de SUSP_READY.");
             break; 

@@ -399,6 +399,7 @@ void intentar_despachar_io(t_io_manager* io_manager, char* nombre_dispositivo) {
             // 3. Ocupamos el dispositivo y le enviamos la petición
             dispositivo_libre->disponible = false;
             dispositivo_libre->pid_proceso_actual = pcb_a_despachar->pid;
+            pcb_a_despachar->tiempo_inicio_io_real = get_timestamp_ms();
 
             t_buffer* buffer = buffer_create();
             buffer_add(buffer, &pcb_a_despachar->pid, sizeof(uint32_t));
@@ -440,7 +441,8 @@ void _intentar_despachar_io(t_io_manager* io_manager, char* nombre_dispositivo) 
             // 3. Ocupamos el dispositivo y le enviamos la petición
             dispositivo_libre->disponible = false;
             dispositivo_libre->pid_proceso_actual = pcb_a_despachar->pid;
-
+            pcb_a_despachar->tiempo_inicio_io_real = get_timestamp_ms();
+            
             t_buffer* buffer = buffer_create();
             buffer_add(buffer, &pcb_a_despachar->pid, sizeof(uint32_t));
             buffer_add(buffer, &pcb_a_despachar->tiempo_bloqueo_io, sizeof(uint32_t));
