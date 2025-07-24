@@ -55,7 +55,7 @@ char* generar_path_log(const char* path_config) {
 //reserva la memoria principal
 void reservar_memoria_principal() {
     uint32_t tamanio = config_memoria.tam_memoria;
-    memoria_principal = malloc(tamanio);
+    memoria_principal = calloc(tamanio, 1);
     if (!memoria_principal) {
         perror("No se pudo reservar memoria principal");
         exit(EXIT_FAILURE);

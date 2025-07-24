@@ -204,7 +204,7 @@ static int suspender_proceso(uint32_t pid){
         }
     }
 
-    proceso->metricas->bajadas_a_swap++;
+    // proceso->metricas->bajadas_a_swap++;
 
     log_info(logger_memoria, "## PID: %d - Proceso suspendido", proceso->pid);
 
