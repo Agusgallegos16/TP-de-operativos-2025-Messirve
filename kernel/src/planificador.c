@@ -309,7 +309,7 @@ void verificar_procesos_blocked(t_io_manager *io_manager, t_planificadores *plan
     pthread_mutex_unlock(&io_manager->mutex);
 
     if (!list_is_empty(pcb_a_suspender)) {
-        log_info(logger, "Se encontraron %d procesos para suspender.", list_size(pcb_a_suspender));
+        log_debug(logger, "Se encontraron %d procesos para suspender.", list_size(pcb_a_suspender));
         
         for(int i = 0; i < list_size(pcb_a_suspender); i++) {
             t_pcb* pcb = list_get(pcb_a_suspender, i);

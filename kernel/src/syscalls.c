@@ -201,7 +201,7 @@ void manejar_dump_memory(t_planificadores* planificador, t_io_manager* io_manage
     log_info(logger, "## (%d) - Solicitó syscall: DUMP_MEMORY", pcb->pid);
     //bloquea el proceso
     bloquear_proceso(pcb, planificador);
-    log_info(logger, "## PID: %d - BLOQUEADO (Esperando dump)", pcb->pid);
+    log_debug(logger, "## PID: %d - BLOQUEADO (Esperando dump)", pcb->pid);
     //envia la solicitud a memoria
     t_buffer* buffer_peticion = buffer_create();
     buffer_add(buffer_peticion, &(pcb->pid), sizeof(uint32_t));
@@ -271,7 +271,7 @@ void manejar_IO(t_planificadores* planificador, t_io_manager* io_manager, t_pcb*
     pthread_mutex_unlock(&pcb->mutex_pcb);
     
     queue_push(cola_espera, pcb);
-    log_info(logger, "## PID: (%d) encolado en la cola de espera de '%s'", pcb->pid, nombre_dispositivo);
+    log_debug(logger, "## PID: (%d) encolado en la cola de espera de '%s'", pcb->pid, nombre_dispositivo);
     
     mover_a_bloqued(planificador, pcb);
 
@@ -286,38 +286,41 @@ void finalizar_io (t_io_manager* io_manager, int pid, char* nombre_dispositivo){
         log_error(logger, "Error: Parámetros inválidos en finalizar_io");
         return;
     }
-    t_pcb* pcb_que_termino = NULL;
-    
-    pthread_mutex_lock(&io_manager->mutex);
-
-    // Buscar dispositivo y liberarlo
-    liberar_dispositivo_por_pid(io_manager, pid);
-    log_info(logger, "## (%d) - Finalizó IO en %s. Dispositivo liberado.", pid, nombre_dispositivo);
-    
-    // Buscar PCB que terminó su I/O
-    t_queue* cola_espera = dictionary_get(io_manager->colas_de_espera, nombre_dispositivo);
-    if (cola_espera) {
-        pcb_que_termino = remover_pcb_de_cola_por_pid(cola_espera, pid);
-    }
-    
-    _intentar_despachar_io(io_manager, nombre_dispositivo);
-
-    pthread_mutex_unlock(&io_manager->mutex);
+    t_pcb* pcb_que_termino = buscar_pcb_global(io_manager->planificador, io_manager, pid);
     
     if (pcb_que_termino == NULL) {
         log_warning(logger, "FIN_IO para PID %d recibido, pero el proceso ya no estaba en la cola de BLOCKED de %s.", pid, nombre_dispositivo);
+        liberar_dispositivo_por_pid(io_manager, pid);
         return; 
     }
-    //reubicar proceso que termino
-    if(pcb_que_termino->estado == SUSP_BLOCKED){ //si esta suspendido -> SUSP_READY
-        actualizar_metricas_pcb(pcb_que_termino, SUSP_READY);
-        
+    
+    if (pcb_que_termino->estado == BLOCKED) {
+        // Si estaba en BLOCKED, lo sacamos de la cola de espera de IO.
+        pthread_mutex_lock(&io_manager->mutex);
+        t_queue* cola_espera = dictionary_get(io_manager->colas_de_espera, nombre_dispositivo);
+        if (cola_espera) {
+            remover_pcb_de_cola(cola_espera, pcb_que_termino);
+        }
+        pthread_mutex_unlock(&io_manager->mutex);
+        // Y lo movemos a READY.
+        mover_a_ready(io_manager->planificador, pcb_que_termino);
+    }else if (pcb_que_termino->estado == SUSP_BLOCKED){
         pthread_mutex_lock(&io_manager->planificador->mutex_susp);
+        remover_pcb_de_cola(io_manager->planificador->cola_susp_blocked, pcb_que_termino);
+    
         queue_push(io_manager->planificador->cola_susp_ready, pcb_que_termino);
         pthread_mutex_unlock(&io_manager->planificador->mutex_susp);
+        actualizar_metricas_pcb(pcb_que_termino, SUSP_READY);
     }else{
-        mover_a_ready(io_manager->planificador, pcb_que_termino);
-    }   
+        log_warning(logger, "FIN_IO para PID %d recibido, pero el proceso estaba en un estado inesperado: %s", pid, estado_a_string(pcb_que_termino->estado));
+    }
+    
+    liberar_dispositivo_por_pid(io_manager, pid);
+
+    log_info(logger, "## (%d) - Finalizó IO en %s. Dispositivo liberado.", pid, nombre_dispositivo);
+
+    intentar_despachar_io(io_manager, nombre_dispositivo);
+    
 }
 
 t_dispositivo_io* buscar_dispositivo(t_io_manager* io_manager, char* nombre){

@@ -69,7 +69,7 @@ void atender_conexion_io(void* args){
         }
     buffer_destroy(buffer);
     }
-    log_info(logger, "Hilo de atención de conexión I/O finalizado.");
+    log_debug(logger, "Hilo de atención de conexión I/O finalizado.");
 }
 
 void servidor_io(void* arg){
@@ -278,7 +278,7 @@ void atender_conexion_interrupt(void* args){
         // Si recibimos algo inesperado, lo ignoramos y seguimos esperando.
         buffer_destroy(buffer_ping);
     }
-    log_info(logger, "Hilo de atención de conexión INTERRUPT finalizado.");
+    log_debug(logger, "Hilo de atención de conexión INTERRUPT finalizado.");
     return;
 }
 

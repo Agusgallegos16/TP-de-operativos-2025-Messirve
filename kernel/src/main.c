@@ -39,8 +39,6 @@ int main(int argc, char* argv[]){
     cerrar_hilos_kernel(planificador, io_manager);
 
     // LIBERAR RECURSOS COMPARTIDOS 
-
-    log_debug(logger, "Todos los hilos han finalizado. Liberando recursos...");
     
     liberar_io_manager(io_manager);
 
@@ -51,9 +49,8 @@ int main(int argc, char* argv[]){
     liberar_configuracion(config_kernel);
 
     log_info(logger, "Kernel finalizado exitosamente.");
- 	log_destroy(logger);
-
     
+ 	log_destroy(logger);
 
     return 0;
 }

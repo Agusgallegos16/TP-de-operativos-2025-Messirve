@@ -127,11 +127,11 @@ int conectar_a_servidor(const char* puerto, const char* ip, t_log* logger, const
     recv(socket_cliente, &respuesta, sizeof(t_handshake), MSG_WAITALL);
 
     if(respuesta == HANDSHAKE_OK_CONTINUE){
-        log_info(logger, "Handshake exitoso con %s", nombreServidor);
+        log_debug(logger, "Handshake exitoso con %s", nombreServidor);
         return socket_cliente;
     }
     else{
-        log_info(logger, "Handshake fallido con %s", nombreServidor);
+        log_warning(logger, "Handshake fallido con %s", nombreServidor);
         return -1;
     }    
 

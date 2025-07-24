@@ -202,4 +202,6 @@ void cerrar_hilos_kernel (t_planificadores* planificador, t_io_manager* io_manag
     pthread_mutex_destroy(&g_mutex_lista_hilos);
 
     pthread_mutex_destroy(&g_mutex_finalizacion_proceso);
+
+    log_debug(logger, "Todos los hilos han finalizado. Liberando recursos...");
 }
