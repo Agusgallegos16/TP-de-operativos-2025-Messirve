@@ -181,12 +181,6 @@ void ejecutar_read(argsREAD* args, t_log* logger, t_pcb* pcb){
     memcpy(buffer_log, cadena, args->size);
     buffer_log[args->size] = '\0';
 
-    // printf("[READ] PID %d leyó de memoria: %s\n", pcb->pid, buffer_log);
-    // for (int i = 0; i < args->size; i++){
-    //     printf("%02X ", cadena[i]);
-    // }
-    // printf("\n");
-
     printf("[READ] PID %d leyó de memoria: %s\n", pcb->pid, buffer_log);
 
     log_info(logger, "PID: %d - Acción: LEER - Direccion Fisica: %u - Valor: %s", pcb->pid, direccion_fisica, buffer_log);
@@ -213,6 +207,11 @@ void ejecutar_io(argsIO* args, t_pcb* pcb){
     buffer_add(buffer, &pcb->pid, sizeof(uint32_t));
     buffer_add(buffer,&pcb->programCounter,sizeof(uint32_t));
     buffer_add(buffer,&args->tiempo,sizeof(uint32_t));
+    
+    uint32_t tiempoActual = temporal_gettime(tiempoEjecucion);
+    uint32_t tiempoEnEjecucion = tiempoActual - pcb->tiempo_inicio;
+    buffer_add(buffer, &tiempoEnEjecucion, sizeof(uint32_t));
+
     buffer_add_string(buffer, args->dispositivo);
     paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_IO, buffer);
 
