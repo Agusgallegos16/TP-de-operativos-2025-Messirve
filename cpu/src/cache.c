@@ -134,27 +134,32 @@ int cache_traer_contenido(uint32_t pid, uint32_t nro_pagina, uint32_t marco) {
 
     t_entrada_cache* victima = NULL;
     uint32_t direccion_fisica = marco*paginacion.tam_pagina;
+    int indice = -1;
     
-    if (cache->cantidad == cache->capacidad){
+    if(cache->cantidad < cache->capacidad){
+        log_trace(logger,"Todavia hay entradas libres en CACHE");
+
+    // Inicializar una entrada vacia en la posicion del iterador
+        
+        victima = malloc(sizeof(t_entrada_cache));
+        indice = list_iterator_index(cache->iterador_auxiliar);
+        list_add_in_index(cache->entradas,indice,victima);
+
+    }else if(cache->cantidad == cache->capacidad){
         log_trace(logger,"Seleccionando victima de CACHE...");
 
         if (strcmp(cpu_config->reemplazo_cache, "CLOCK")==0){
             victima = cache_eliminar_victima_clock();
             log_debug(logger,"Se elimino victima CACHE - Pagina %u por CLOCK", victima->nro_pagina);
+            cache->cantidad--;
 
         }else if (strcmp(cpu_config->reemplazo_cache, "CLOCK-M")==0){
             victima = cache_eliminar_victima_clock_m();
             log_debug(logger,"Se elimino victima CACHE - Pagina %u por CLOCK-M", victima->nro_pagina);
-
+            cache->cantidad--;
         }
-    }else{
-        log_trace(logger,"Todavia hay entradas libres en CACHE");
-
-    // Inicializar una entrada vacia en la posicion del iterador
-        victima = malloc(sizeof(t_entrada_cache));
-        int indice = list_iterator_index(cache->iterador_auxiliar);
-        list_add_in_index(cache->entradas,indice,victima);
-
+    } else{
+        log_error(logger,"La cache tiene mas paginas cargadas de las permitidas");
     }
     
     log_trace(logger,"Buscando contenido en memoria...");
@@ -176,8 +181,21 @@ int cache_traer_contenido(uint32_t pid, uint32_t nro_pagina, uint32_t marco) {
 
     cache->cantidad++;
 
-    log_info(logger,"PID: %u - Cache Add - Pagina: %u", pid, nro_pagina);
+    if(indice>=0){
 
+        if(indice <= (cpu_config->entradas_cache - 1)){
+               list_iterator_next(cache->iterador_auxiliar);
+        }
+        else{
+            t_list_iterator* nuevoIterador = list_iterator_create(cache->entradas);
+            list_iterator_next(nuevoIterador);
+
+            list_iterator_destroy(cache->iterador_auxiliar);
+            cache->iterador_auxiliar = nuevoIterador;
+        }
+    }
+    
+    log_info(logger,"PID: %u - Cache Add - Pagina: %u", pid, nro_pagina);
     return 1;
 }
 
@@ -291,22 +309,22 @@ char* traer_pagina_de_memoria (uint32_t direccion_fisica, uint32_t pid){
             return NULL;
         }
         
-        char* buffer_log = malloc(paginacion.tam_pagina + 1);
-        memcpy(buffer_log, datos, paginacion.tam_pagina);
-        buffer_log[paginacion.tam_pagina] = '\0';
+        char* buffer = malloc(paginacion.tam_pagina + 1);
+        memcpy(buffer, datos, paginacion.tam_pagina);
+        buffer[paginacion.tam_pagina] = '\0';
 
-        if(strlen(buffer_log)==0){
+        if(strlen(buffer)==0){
 
-            memset(buffer_log, ' ', paginacion.tam_pagina);
-            buffer_log[paginacion.tam_pagina] = '\0';
+            memset(buffer, ' ', paginacion.tam_pagina);
+            buffer[paginacion.tam_pagina] = '\0';
             log_trace(logger,"Se trajo de memoria una pagina vacia con header_ok");
         }
 
         free(datos);
         
-        log_trace(logger,"Se trajo de memoria: %s", buffer_log);
+        log_trace(logger,"Se trajo de memoria: %s", buffer);
 
-        return buffer_log;  
+        return buffer;  
     } 
 
     else if(header == HEADER_pagina_vacia){
@@ -424,7 +442,7 @@ t_entrada_cache* primeraVueltaClockM(){
     }
     
     while(list_iterator_has_next(primeraMediaVuelta)) {
-        t_entrada_cache* entrada = list_iterator_next(primeraMediaVuelta);
+        t_entrada_cache* entrada = list_get(cache->entradas, list_iterator_index(primeraMediaVuelta));
 
         if (entrada->bit_uso == 0 && entrada->bit_modificado == 0){ // encontre la victima
             // muevo el puntero y devuelvo la entrada
@@ -432,6 +450,7 @@ t_entrada_cache* primeraVueltaClockM(){
             cache->iterador_auxiliar = primeraMediaVuelta;
             return entrada; 
         }
+        list_iterator_next(primeraMediaVuelta);
         // va modificando el bit de uso
         cache_eliminar_uso(entrada->nro_pagina);
     }
@@ -440,7 +459,7 @@ t_entrada_cache* primeraVueltaClockM(){
 
     t_list_iterator* primeraVuelta = list_iterator_create(cache->entradas);
     while(list_iterator_has_next(primeraVuelta) && list_iterator_index(primeraVuelta)!=list_iterator_index(cache->iterador_auxiliar)) {
-        t_entrada_cache* entrada = list_iterator_next(primeraVuelta);
+        t_entrada_cache* entrada = list_get(cache->entradas, list_iterator_index(primeraVuelta));
         
         if (list_iterator_index(primeraVuelta) == list_iterator_index(cache->iterador_auxiliar)){
             list_iterator_destroy(primeraVuelta);
@@ -452,6 +471,7 @@ t_entrada_cache* primeraVueltaClockM(){
             cache->iterador_auxiliar = primeraVuelta;
             return entrada; 
         }
+        list_iterator_next(primeraVuelta);
         // va modificando el bit de uso
         cache_eliminar_uso(entrada->nro_pagina);
     }
@@ -472,7 +492,7 @@ t_entrada_cache* terceraVueltaClockM(){
     }
 
     while(list_iterator_has_next(terceraMediaVuelta)) {
-        t_entrada_cache* entrada = list_iterator_next(terceraMediaVuelta);
+        t_entrada_cache* entrada = list_get(cache->entradas, list_iterator_index(terceraMediaVuelta));
         
         if (entrada->bit_uso == 0 && entrada->bit_modificado == 1){ // encontre la victima
             // muevo el puntero y devuelvo la entrada
@@ -481,12 +501,13 @@ t_entrada_cache* terceraVueltaClockM(){
             return entrada; 
         }
     }
+    list_iterator_next(terceraMediaVuelta);
     list_iterator_destroy(terceraMediaVuelta);
 
 
     t_list_iterator* terceraVuelta = cache->iterador_auxiliar;
     while(list_iterator_has_next(terceraVuelta) && list_iterator_index(terceraVuelta)!=list_iterator_index(cache->iterador_auxiliar)) {
-        t_entrada_cache* entrada = list_iterator_next(terceraVuelta);
+        t_entrada_cache* entrada = list_get(cache->entradas, list_iterator_index(terceraVuelta));
         
         if (list_iterator_index(terceraVuelta) == list_iterator_index(cache->iterador_auxiliar)){
             list_iterator_destroy(terceraVuelta);
@@ -498,6 +519,7 @@ t_entrada_cache* terceraVueltaClockM(){
             cache->iterador_auxiliar = terceraVuelta;
             return entrada; 
         }
+        list_iterator_next(terceraVuelta);
     }
     list_iterator_destroy(terceraVuelta);
 
@@ -517,17 +539,21 @@ t_entrada_cache* primeraVueltaClock(){
     }
     
     while (list_iterator_has_next(primeraMediaVuelta)) {
-        t_entrada_cache* entrada = list_iterator_next(primeraMediaVuelta);
+        t_entrada_cache* entrada = list_get(cache->entradas, list_iterator_index(primeraMediaVuelta));
+        
 
         if (entrada->bit_uso == 0){ // encontre la victima
             // Muevo el puntero y devuelvo la entrada
+            list_iterator_next(primeraMediaVuelta);
             list_iterator_destroy(cache->iterador_auxiliar);
             cache->iterador_auxiliar = primeraMediaVuelta;
             return entrada; 
         }
+        list_iterator_next(primeraMediaVuelta);
         // Va modificando el bit de uso
         cache_eliminar_uso(entrada->nro_pagina);
     }
+    
     list_iterator_destroy(primeraMediaVuelta);
 
     // Empieza la segunda mitad de la primera vuelta
@@ -535,7 +561,8 @@ t_entrada_cache* primeraVueltaClock(){
     
     // Hasta que llegue a la posicion del auxiliar
     while(list_iterator_has_next(primeraVuelta) && list_iterator_index(primeraVuelta)!=list_iterator_index(cache->iterador_auxiliar)) {
-        t_entrada_cache* entrada = list_iterator_next(primeraVuelta);
+        t_entrada_cache* entrada = list_get(cache->entradas, list_iterator_index(primeraVuelta));
+        
         
         if (list_iterator_index(primeraVuelta) == list_iterator_index(cache->iterador_auxiliar)){
             list_iterator_destroy(primeraVuelta);
@@ -543,10 +570,12 @@ t_entrada_cache* primeraVueltaClock(){
         }
         if (entrada->bit_uso == 0){ // Encontre la victima
             // Muevo el puntero y devuelvo la entrada
+            list_iterator_next(primeraVuelta);
             list_iterator_destroy(cache->iterador_auxiliar);
             cache->iterador_auxiliar = primeraMediaVuelta;
             return entrada; 
         }
+        list_iterator_next(primeraVuelta);
         // Va modificando el bit de uso
         cache_eliminar_uso(entrada->nro_pagina);
     }
@@ -569,31 +598,35 @@ t_entrada_cache* segundaVueltaClock(){
     }
 
     while(list_iterator_has_next(segundaMediaVuelta)) {
-        t_entrada_cache* entrada = list_iterator_next(segundaMediaVuelta);
+        t_entrada_cache* entrada = list_get(cache->entradas, list_iterator_index(segundaMediaVuelta));
         
         if (entrada->bit_uso == 0){ // Encontre la victima
             // Muevo el puntero y devuelvo la entrada
+            list_iterator_next(segundaMediaVuelta);
             list_iterator_destroy(cache->iterador_auxiliar);
             cache->iterador_auxiliar = segundaMediaVuelta;
             return entrada; 
         }
+        list_iterator_next(segundaMediaVuelta);
     }
     list_iterator_destroy(segundaMediaVuelta);
 
     t_list_iterator* segundaVuelta = list_iterator_create(cache->entradas);
 
     while(list_iterator_has_next(segundaVuelta) && list_iterator_index(segundaVuelta)!=list_iterator_index(cache->iterador_auxiliar)) {
-        t_entrada_cache* entrada = list_iterator_next(segundaVuelta);
+        t_entrada_cache* entrada = list_get(cache->entradas, list_iterator_index(segundaVuelta));
         
         if (list_iterator_index(segundaVuelta) == list_iterator_index(cache->iterador_auxiliar)){
             return NULL; // Termina la segunda vuelta, hubo un error
         }
         if (entrada->bit_uso == 0){ // Encontre la victima
             // Muevo el puntero y devuelvo la entrada
+            list_iterator_next(segundaVuelta);
             list_iterator_destroy(cache->iterador_auxiliar);
             cache->iterador_auxiliar = segundaVuelta;
             return entrada; 
         }
+        list_iterator_next(segundaVuelta);
     }
     list_iterator_destroy(segundaVuelta);
 
