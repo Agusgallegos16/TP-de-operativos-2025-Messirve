@@ -309,6 +309,31 @@ void verificar_procesos_blocked(t_io_manager *io_manager, t_planificadores *plan
             }
         } 
     }
+    t_list* lista_de_colas = dictionary_elements(io_manager->colas_de_espera);
+    for (int i = 0; i < list_size(lista_de_colas); i++) {
+        t_queue* cola_actual = list_get(lista_de_colas, i);
+        
+        for (int j = 0; j < list_size(cola_actual->elements); j++) {
+            t_pcb* pcb_en_cola = list_get(cola_actual->elements, j);
+            
+            pthread_mutex_lock(&pcb_en_cola->mutex_pcb);
+            t_estado estado_actual = pcb_en_cola->estado;
+            uint64_t inicio_bloqueo = pcb_en_cola->tiempo_inicio_estado;
+            pthread_mutex_unlock(&pcb_en_cola->mutex_pcb);
+
+            if (estado_actual == BLOCKED) {
+                uint64_t tiempo_en_blocked = ahora_ms - inicio_bloqueo;
+                if (tiempo_en_blocked >= config_kernel->tiempo_suspension) {
+                    // Evitamos agregar un proceso que ya identificamos en la PARTE A
+                    bool _es_el_mismo(void* p) { return p == pcb_en_cola; }
+                    if (!list_any_satisfy(pcb_a_suspender, _es_el_mismo)) {
+                        list_add(pcb_a_suspender, pcb_en_cola);
+                    }
+                }
+            }
+        }
+    }
+    list_destroy(lista_de_colas);
     pthread_mutex_unlock(&io_manager->mutex);
     
     if (!list_is_empty(pcb_a_suspender)){
@@ -332,13 +357,8 @@ void suspender_proceso(t_planificadores *planificador, t_pcb *pcb, t_io_manager*
         return;
     }
 
-    if (pcb->dispositivo_io != NULL) {
-       t_queue* cola_del_dispositivo = dictionary_get(io_manager->colas_de_espera, pcb->dispositivo_io);
-       if (cola_del_dispositivo){
-           remover_pcb_de_cola(cola_del_dispositivo, pcb);
-       }
-    }
     pthread_mutex_unlock(&io_manager->mutex);
+    
     // mover a cola susp
     actualizar_metricas_pcb(pcb, SUSP_BLOCKED);
     pthread_mutex_lock(&planificador->mutex_susp);

@@ -399,7 +399,6 @@ void intentar_despachar_io(t_io_manager* io_manager, char* nombre_dispositivo) {
             
             dispositivo_libre->disponible = false;
             dispositivo_libre->pcb_actual = pcb_a_despachar;
-            pcb_a_despachar->tiempo_inicio_io_real = get_timestamp_ms();
 
             t_buffer* buffer = buffer_create();
             buffer_add(buffer, &pcb_a_despachar->pid, sizeof(uint32_t));
@@ -443,7 +442,6 @@ void _intentar_despachar_io(t_io_manager* io_manager, char* nombre_dispositivo) 
             
             dispositivo_libre->disponible = false;
             dispositivo_libre->pcb_actual = pcb_a_despachar;
-            pcb_a_despachar->tiempo_inicio_io_real = get_timestamp_ms();
 
             t_buffer* buffer = buffer_create();
             buffer_add(buffer, &pcb_a_despachar->pid, sizeof(uint32_t));
@@ -454,6 +452,7 @@ void _intentar_despachar_io(t_io_manager* io_manager, char* nombre_dispositivo) 
             
             pthread_mutex_unlock(&dispositivo_libre->mutex);
             log_debug(logger, "## PID: %d despachado a la instancia de IO '%s' (socket %d)", pcb_a_despachar->pid, dispositivo_libre->nombre, dispositivo_libre->socket); 
+            
         }
 }
 

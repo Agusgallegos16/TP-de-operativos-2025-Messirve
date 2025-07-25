@@ -45,7 +45,6 @@ typedef struct pcb{
     uint32_t tiempo_inicio_ejecucion; //timestap cuando comienza a ejecutar
     char* dispositivo_io;
     uint32_t tiempo_bloqueo_io;
-    uint64_t tiempo_inicio_io_real;
 } t_pcb;
 
 typedef struct{
