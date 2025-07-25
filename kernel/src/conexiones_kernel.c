@@ -171,19 +171,24 @@ void* atender_conexion_dispatch(void* args){
                 uint32_t pid;
                 uint32_t pc;
                 uint32_t tiempo_bloqueo;
+                uint32_t tiempo_ejecutado;
                 
                 buffer_read(buffer, &pid, sizeof(uint32_t));
                 buffer_read(buffer, &pc, sizeof(uint32_t));
                 buffer_read(buffer, &tiempo_bloqueo, sizeof(uint32_t));
+                buffer_read(buffer, &tiempo_ejecutado, sizeof(uint32_t));
                 char* nombre_dispositivo = buffer_read_string(buffer);
                 
-                log_debug(logger, "instruccion IO: pid %d, pc %d, tiempo bloqueo %d, nombre_dispositivo %s", pid, pc, tiempo_bloqueo, nombre_dispositivo);
+                log_debug(logger, "instruccion IO: pid %d, pc %d, tiempo bloqueo %d, tiempo ejecutado: %d nombre_dispositivo %s", pid, pc, tiempo_bloqueo, tiempo_ejecutado, nombre_dispositivo);
                 t_pcb* pcb = buscar_pcb_global(planificador, io_manager, pid);
                 
                 if(pcb){
                 pthread_mutex_lock(&pcb->mutex_pcb);
                 pcb->programCounter = pc;
                 pthread_mutex_unlock(&pcb->mutex_pcb);
+                if (strcmp(config_kernel->algoritmo_corto_plazo, "SJF") == 0 || strcmp(config_kernel->algoritmo_corto_plazo, "SRT") == 0) {
+                    actualizar_burst_estimado(pcb, tiempo_ejecutado, false);
+                }
                 manejar_IO(planificador, io_manager, pcb, nombre_dispositivo, tiempo_bloqueo);
                 }
                 free(nombre_dispositivo);
@@ -216,7 +221,7 @@ void* atender_conexion_dispatch(void* args){
                 pthread_mutex_lock(&pcb->mutex_pcb);
                 pcb->programCounter = pc;
                 if (strcmp(config_kernel->algoritmo_corto_plazo, "SJF") == 0 || strcmp(config_kernel->algoritmo_corto_plazo, "SRT") == 0){
-                    actualizar_burst_estimado(pcb, tiempo_ejecutado, false);
+                    actualizar_burst_estimado(pcb, tiempo_ejecutado, true);
                 }
                 pthread_mutex_unlock(&pcb->mutex_pcb);
                 liberar_cpu(planificador, pcb->cpu_socket);

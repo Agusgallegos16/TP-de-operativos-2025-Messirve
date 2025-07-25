@@ -248,13 +248,9 @@ void bloquear_proceso(t_pcb* pcb, t_planificadores* planificador){
 
 void manejar_IO(t_planificadores* planificador, t_io_manager* io_manager, t_pcb* pcb, char* nombre_dispositivo, uint32_t tiempo_ms) {
     
-    // 1. Actualizamos métricas (operación segura).
-    if (strcmp(config_kernel->algoritmo_corto_plazo, "SJF") == 0 || strcmp(config_kernel->algoritmo_corto_plazo, "SRT") == 0) {
-        actualizar_burst_estimado(pcb, tiempo_ms, false);
-    }
     log_debug(logger, "manejando io...");
 
-    // 2. Tomamos el mutex, preparamos el PCB y lo encolamos.
+    // Tomamos el mutex, preparamos el PCB y lo encolamos.
     pthread_mutex_lock(&io_manager->mutex);
     t_queue* cola_espera = dictionary_get(io_manager->colas_de_espera, nombre_dispositivo);
     if (cola_espera == NULL) {
