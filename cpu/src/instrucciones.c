@@ -222,6 +222,11 @@ void ejecutar_io(argsIO* args, t_pcb* pcb){
     buffer_add(buffer, &pcb->pid, sizeof(uint32_t));
     buffer_add(buffer,&pcb->programCounter,sizeof(uint32_t));
     buffer_add(buffer,&args->tiempo,sizeof(uint32_t));
+
+    int64_t tiempo_actual = temporal_gettime(tiempoEjecucion);
+    uint32_t tiempo_ejecutando = tiempo_actual - pcb->tiempo_inicio;
+    buffer_add(buffer, &tiempo_ejecutando, sizeof(uint32_t));
+
     buffer_add_string(buffer, args->dispositivo);
     paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_IO, buffer);
 
