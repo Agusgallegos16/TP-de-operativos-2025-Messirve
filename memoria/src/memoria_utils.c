@@ -232,10 +232,12 @@ int memory_dump(uint32_t pid) {
     struct tm* tm_info = localtime(&now);
 
     char filename[256];
-    snprintf(filename, sizeof(filename), "%s/%d-%04d%02d%02d%02d%02d%02d.dmp",
+    snprintf(filename, sizeof(filename), "%s%d-%04d%02d%02d%02d%02d%02d.dmp",
              config_memoria.dump_path, pid,
              tm_info->tm_year + 1900, tm_info->tm_mon + 1, tm_info->tm_mday,
              tm_info->tm_hour, tm_info->tm_min, tm_info->tm_sec);
+
+    log_debug(logger_memoria, "Nombre archivo dump: %s", filename);
 
     FILE* dump_file = fopen(filename, "wb");
     if (!dump_file) {
