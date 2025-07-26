@@ -83,7 +83,11 @@ void ejecutar_write(argsWRITE* args, t_log* logger, t_pcb* pcb) {
     t_entrada_cache* entrada = NULL;
 
     if(cpu_config->entradas_cache > 0){
+        simular_retardo();
         entrada = cache_obtener_entrada(pcb->pid,nro_pagina);
+        if(entrada!= NULL){
+            log_info(logger, "PID: %d - CACHE HIT - Pagina: %d", entrada->pid, entrada->nro_pagina);
+        }
     }else{
         // log_debug(logger,"CACHE deshabilitada por archivo de config");
     }
@@ -112,7 +116,7 @@ void ejecutar_write(argsWRITE* args, t_log* logger, t_pcb* pcb) {
     // log_debug(logger,"La direccion fisica es %u", direccion_fisica);
     
     if(cpu_config->entradas_cache > 0 && marco >= 0){
-        cache_write(nro_pagina,desplazamiento,args->valor);
+        cache_write(pcb->pid, nro_pagina,desplazamiento,args->valor);
     }
     else {
         int exito = memoria_write(direccion_fisica, strlen(args->valor), args->valor, pcb->pid);
@@ -144,7 +148,11 @@ void ejecutar_read(argsREAD* args, t_log* logger, t_pcb* pcb){
     t_entrada_cache* entrada = NULL;
     
     if(cpu_config->entradas_cache > 0){
+        simular_retardo();
         entrada = cache_obtener_entrada(pcb->pid,nro_pagina);
+        if(entrada!= NULL){
+            log_info(logger, "PID: %d - CACHE HIT - Pagina: %d", entrada->pid, entrada->nro_pagina);
+        }
     }
 
     if (entrada == NULL && cpu_config->entradas_tlb > 0){
@@ -167,7 +175,7 @@ void ejecutar_read(argsREAD* args, t_log* logger, t_pcb* pcb){
     char* cadena = NULL;
     
     if(cpu_config->entradas_cache > 0 && marco >= 0){
-        cadena = cache_read(nro_pagina, desplazamiento, args->size);
+        cadena = cache_read(pcb->pid, nro_pagina, desplazamiento, args->size);
     }
     else{
         cadena = memoria_read(direccion_fisica, args->size, pcb->pid, marco);

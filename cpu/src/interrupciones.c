@@ -42,7 +42,7 @@ void desalojar_proceso(t_pcb* pcb) {
     tlb_desalojar_proceso();
 
     // 2. Escribir en memoria las páginas modificadas de la cache y limpiarlas
-    cache_desalojar_proceso(pcb->pid);
+    // cache_desalojar_proceso(pcb->pid);
 
     // 3. Enviar PCB actualizada al Kernel
     enviar_pcb(pcb);

@@ -6,10 +6,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <libgen.h>  // Para basename()
+#include <libgen.h>
 #include <signal.h>
-
-
 
 typedef struct {
     char* ip_memoria;
@@ -36,10 +34,14 @@ typedef struct entrada_cache {
     int direccion_fisica;
 } t_entrada_cache;
 
+typedef struct nodo_cache {
+    t_entrada_cache* entrada;
+    struct nodo_cache* siguiente;
+} t_nodo_cache;
 
-typedef struct cache {
-    t_list* entradas;
-    t_list_iterator* iterador_auxiliar;
+typedef struct {
+    t_nodo_cache* cabeza;
+    t_nodo_cache* mano;
     int capacidad;
     int cantidad;
 } t_cache;
@@ -117,8 +119,6 @@ t_buffer* serializar_pcb(t_pcb *pcb);
 void pcb_destruir(t_pcb *pcb);
 
 void instruccion_destruir (t_instruccion* instruccion);
-
-void handle_shutdown_signal(int signum);
 
 
 #endif
