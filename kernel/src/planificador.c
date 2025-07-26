@@ -67,20 +67,55 @@ void lanzar_hilos_planificador(t_planificadores* planificador, t_io_manager* io_
 void liberar_planificadores(t_planificadores* planificador) {
     if (!planificador) return;
 
-    // Destruye cada cola y sus elementos (PCBs) de forma segura
-    queue_destroy_and_destroy_elements(planificador->cola_new, (void*)destruir_pcb);
-    queue_destroy_and_destroy_elements(planificador->cola_ready, (void*)destruir_pcb);
-    queue_destroy_and_destroy_elements(planificador->cola_susp_ready, (void*)destruir_pcb);
-    queue_destroy_and_destroy_elements(planificador->cola_susp_blocked, (void*)destruir_pcb);
-    queue_destroy_and_destroy_elements(planificador->cola_exit, (void*)destruir_pcb);
+    // --- FASE 1: Recolectar Punteros ÚNICOS a todos los PCBs ---
+    t_list* todos_los_pcbs = list_create();
+    
+    // Función auxiliar para agregar un PCB a la lista maestra solo si no existe ya.
+    void _agregar_pcb_si_no_existe(t_list* lista_maestra, void* pcb) {
+        if (pcb == NULL) return;
+        bool _es_el_mismo_pcb(void* pcb_en_lista) {
+            return pcb_en_lista == pcb;
+        }
+        if (!list_any_satisfy(lista_maestra, _es_el_mismo_pcb)) {
+            list_add(lista_maestra, pcb);
+        }
+    }
 
-    // Destruye la lista de ejecución y sus PCBs
-    list_destroy_and_destroy_elements(planificador->procesos_en_ejecucion, (void*)destruir_pcb);
+    // Recorremos manualmente cada lista/cola y recolectamos los PCBs.
+    for (int i = 0; i < list_size(planificador->cola_new->elements); i++) {
+        _agregar_pcb_si_no_existe(todos_los_pcbs, list_get(planificador->cola_new->elements, i));
+    }
+    for (int i = 0; i < list_size(planificador->cola_ready->elements); i++) {
+        _agregar_pcb_si_no_existe(todos_los_pcbs, list_get(planificador->cola_ready->elements, i));
+    }
+    for (int i = 0; i < list_size(planificador->cola_susp_ready->elements); i++) {
+        _agregar_pcb_si_no_existe(todos_los_pcbs, list_get(planificador->cola_susp_ready->elements, i));
+    }
+    for (int i = 0; i < list_size(planificador->cola_susp_blocked->elements); i++) {
+        _agregar_pcb_si_no_existe(todos_los_pcbs, list_get(planificador->cola_susp_blocked->elements, i));
+    }
+    for (int i = 0; i < list_size(planificador->cola_exit->elements); i++) {
+        _agregar_pcb_si_no_existe(todos_los_pcbs, list_get(planificador->cola_exit->elements, i));
+    }
+    for (int i = 0; i < list_size(planificador->procesos_en_ejecucion); i++) {
+        _agregar_pcb_si_no_existe(todos_los_pcbs, list_get(planificador->procesos_en_ejecucion, i));
+    }
 
-    // Destruye la lista de cpus conectadas
+    // --- FASE 2: Destrucción Segura ---
+    log_debug(logger, "Finalizando %d procesos que quedaron en el sistema...", list_size(todos_los_pcbs));
+    list_destroy_and_destroy_elements(todos_los_pcbs, (void*)destruir_pcb);
+
+    // --- FASE 3: Liberar Estructuras Vacías ---
+    queue_destroy(planificador->cola_new);
+    queue_destroy(planificador->cola_ready);
+    queue_destroy(planificador->cola_susp_ready);
+    queue_destroy(planificador->cola_susp_blocked);
+    queue_destroy(planificador->cola_exit);
+    list_destroy(planificador->procesos_en_ejecucion);
+
+    // El resto de la limpieza...
     list_destroy_and_destroy_elements(planificador->cpus_conectadas, (void*)destruir_cpu_conectada);
 
-    // Destruye los mutex y semáforos
     pthread_mutex_destroy(&planificador->mutex_ready); 
     pthread_mutex_destroy(&planificador->mutex_execute);
     pthread_mutex_destroy(&planificador->mutex_cpu);
@@ -94,7 +129,6 @@ void liberar_planificadores(t_planificadores* planificador) {
     sem_destroy(&planificador->sem_largo_plazo);
     sem_destroy(&planificador->semaforo_cpu_disponible);
 
-    // Finalmente, libera el struct del planificador
     free(planificador);
     log_debug(logger, "planificadores liberados");
 }
