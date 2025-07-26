@@ -10,7 +10,7 @@
 #include <commons/collections/list.h>
 
 // ---- Inicialización/Destrucción ----
-void tlb_inicializar(uint32_t capacidad);
+void tlb_inicializar();
 void tlb_destruir();
 
 

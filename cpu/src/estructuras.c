@@ -224,9 +224,8 @@ t_buffer* serializar_pcb(t_pcb *pcb) {
     buffer_add(buffer, &(pcb->pid), sizeof(uint32_t));
     buffer_add(buffer, &(pcb->programCounter), sizeof(uint32_t));
 
-    uint32_t tiempoActual = temporal_gettime(tiempoEjecucion);
+    int64_t tiempoActual = temporal_gettime(tiempoEjecucion);
     uint32_t tiempoEnEjecucion = tiempoActual - pcb->tiempo_inicio;
-
     buffer_add(buffer, &tiempoEnEjecucion, sizeof(uint32_t));
 
     return buffer;

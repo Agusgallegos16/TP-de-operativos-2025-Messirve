@@ -40,12 +40,15 @@ void desalojar_proceso(t_pcb* pcb) {
 
     // 1. Limpiar TLB del proceso
     tlb_desalojar_proceso();
+    log_trace(logger,"Desalojado de TLB");
 
     // 2. Escribir en memoria las páginas modificadas de la cache y limpiarlas
-    // cache_desalojar_proceso(pcb->pid);
+    cache_desalojar_proceso();
+    log_trace(logger,"Desalojado de CACHE");
 
     // 3. Enviar PCB actualizada al Kernel
     enviar_pcb(pcb);
+    log_trace(logger,"PCB enviado a kernel");
 }
 
 
@@ -53,7 +56,11 @@ void desalojar_proceso(t_pcb* pcb) {
 
 void enviar_pcb(t_pcb* pcb){
     
+    if(pcb == NULL){
+        log_trace(logger,"LLego pcb null");
+        return;
+    }
     t_buffer* buffer = serializar_pcb(pcb);
-    paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_interrupcion_desalojar, buffer->stream);
+    paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_interrupcion_desalojar, buffer);
     buffer_destroy(buffer);
 }

@@ -10,41 +10,8 @@ void cache_inicializar() {
     cache->capacidad = cpu_config->entradas_cache;
     cache->cantidad = 0;
 
-    log_debug(logger,"CACHE inicializada exitosamente con %u entradas", cpu_config->entradas_cache);
+    log_debug(logger,"CACHE inicializada exitosamente con %u entradas", cache->capacidad);
 }
-
-// void cache_destruir() {
-//     if (cache == NULL) return;
-
-//     // Liberar todos los nodos y sus entradas
-//     if (cache->cabeza != NULL) {
-//         t_nodo_cache* actual = cache->cabeza;
-//         t_nodo_cache* siguiente = NULL;
-        
-//         do {
-//             siguiente = actual->siguiente;
-            
-//             // Verificar si la entrada fue modificada
-//             if (actual->entrada != NULL) {
-//                 if (fue_modificada(actual->entrada)) {
-//                     actualizar_memoria(actual->entrada->pid,actual->entrada->contenido,actual->entrada->direccion_fisica);
-//                     log_info(logger, "PID: %d - Memory Update - Página: %d - Frame: %d", actual->entrada->pid, actual->entrada->nro_pagina, actual->entrada->direccion_fisica);
-//                 }
-                
-//                 // Liberar contenido de la entrada
-//                 if (actual->entrada->contenido != NULL) {
-//                     free(actual->entrada->contenido);
-//                 }
-//                 free(actual->entrada);
-//             }
-//             free(actual);
-//             actual = siguiente;
-//         } while (actual != cache->cabeza);
-//     }
-//     free(cache);
-//     log_debug(logger,"CACHE liberada exitosamente");
-//     cache = NULL;
-// }
 
 t_entrada_cache* crear_entrada(char* nuevaPagina, uint32_t direccion_fisica, uint32_t pid, uint32_t nro_pagina){
     t_entrada_cache* nuevaEntrada = malloc(sizeof(t_entrada_cache));
@@ -363,37 +330,6 @@ char* traer_pagina_de_memoria (uint32_t direccion_fisica, uint32_t pid){
     return NULL;   
 }
 
-// void cache_desalojar_proceso() {
-//     if (cache == NULL) return;
-
-//     // Liberar todos los nodos y sus entradas
-//     if (cache->cabeza != NULL) {
-//         t_nodo_cache* actual = cache->cabeza;
-//         t_nodo_cache* siguiente = NULL;
-        
-//         do {
-//             siguiente = actual->siguiente;
-            
-//             // Verificar si la entrada fue modificada
-//             if (actual->entrada != NULL) {
-//                 if (fue_modificada(actual->entrada)) {
-//                     actualizar_memoria(actual->entrada->pid,actual->entrada->contenido,actual->entrada->direccion_fisica);
-//                     log_info(logger, "PID: %d - Memory Update - Página: %d - Frame: %d", actual->entrada->pid, actual->entrada->nro_pagina, actual->entrada->direccion_fisica);
-//                 }
-//                 // Liberar contenido de la entrada
-//                 if (actual->entrada->contenido != NULL) {
-//                     free(actual->entrada->contenido);
-//                 }
-//                 free(actual->entrada);
-//             }
-//             free(actual);
-//             actual = siguiente;
-//         } while (actual != cache->cabeza);
-
-//         log_debug(logger,"Proceso desalojado de CACHE exitosamente");
-//     }
-// }
-
 // Función auxiliar para verificar modificación
 bool fue_modificada(t_entrada_cache* victima) {
     return victima->bit_modificado == 1;
@@ -404,8 +340,6 @@ void actualizar_memoria (uint32_t pid, char* contenido, uint32_t direccion_fisic
     t_buffer *buffer_serializado = buffer_create();
 
     log_trace(logger,"Contenido de la pagina: %s", contenido);
-    // uint16_t tamanio_pagina= strlen(contenido);
-    // log_trace(logger,"Tamaño de la pagina: %u", tamanio_pagina);
 
     buffer_add(buffer_serializado, &pid, sizeof(uint32_t));
     buffer_add(buffer_serializado, &direccion_fisica, sizeof(uint32_t));
@@ -483,6 +417,8 @@ void insertar_string_en_posicion(char* pagina, size_t posicion, char* contenido)
 
 void cache_desalojar_proceso() {
     if (cache == NULL) return;
+    if (cpu_config->entradas_cache == 0) return;
+    if(cache->cantidad == 0) return;
 
     if (cache->cabeza != NULL) {
         t_nodo_cache* actual = cache->cabeza;
@@ -514,7 +450,10 @@ void cache_desalojar_proceso() {
 }
 
 void cache_destruir() {
+
+    if(cpu_config->entradas_cache==0) return;
     if (cache == NULL) return;
+    if(cache->cantidad == 0) return;
 
     // Primero desalojar contenido
     cache_desalojar_proceso();

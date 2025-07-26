@@ -2,7 +2,11 @@
 
 // ---- Inicialización/Destrucción ----
 
-void tlb_inicializar(uint32_t capacidad) {
+void tlb_inicializar() {
+
+    if(cpu_config->entradas_tlb == 0){
+        return;
+    }
 
     tlb = malloc(sizeof(t_tlb));
     if (tlb == NULL) {
@@ -11,12 +15,16 @@ void tlb_inicializar(uint32_t capacidad) {
     }
 
     tlb->entradas = list_create();
-    tlb->capacidad = capacidad;
+    tlb->capacidad = cpu_config->entradas_tlb;
     tlb->cantidad = 0;
+    log_debug(logger,"TLB inicializada exitosamente con %u entradas", tlb->capacidad);
+
 }
 
 void tlb_destruir() {
     
+    if(cpu_config->entradas_tlb ==0) return;
+    if(tlb == NULL) return;
     if(tlb!= NULL){
         list_destroy_and_destroy_elements(tlb->entradas, free);
         free(tlb);
@@ -94,11 +102,16 @@ void tlb_insertar_entrada(uint32_t nuevoPid, uint32_t nuevoNro_pagina, uint32_t 
 
 void tlb_desalojar_proceso() {
 
-    if (tlb->entradas == 0){
-        return;
-    }
+    if(cpu_config->entradas_tlb == 0) return;
 
-    list_clean_and_destroy_elements(tlb->entradas, (void(*)(void*))free);
+    if (tlb->entradas == NULL) return;
+
+    if(tlb->cantidad == 0) return;
+
+    if(tlb->cantidad > 0){
+        list_clean_and_destroy_elements(tlb->entradas, free);
+    }
+    log_debug(logger,"Proceso desalojado de TLB exitosamente");
 }
 
 void tlb_actualizar_uso(uint32_t nro_pagina) {

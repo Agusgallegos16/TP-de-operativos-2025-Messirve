@@ -19,8 +19,8 @@ int main(int argc, char* argv[]) {
 
 // ====== Inicializacion de Estructuras ======
 
-    cache_inicializar(cpu_config->entradas_cache);
-    tlb_inicializar(cpu_config->entradas_tlb);
+    cache_inicializar();
+    tlb_inicializar();
     signal(SIGINT, handle_shutdown_signal);
 
 
