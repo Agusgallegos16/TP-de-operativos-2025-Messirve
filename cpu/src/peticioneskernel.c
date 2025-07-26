@@ -23,7 +23,7 @@ void atender_peticiones_kernel(){
         }
 
         if(pcb == NULL){
-            log_warning(logger, "Finalizando por pcb NULL");
+            log_warning(logger, "Se detuvo el ciclo de instruccion por pcb NULL");
             return;
         }
 
