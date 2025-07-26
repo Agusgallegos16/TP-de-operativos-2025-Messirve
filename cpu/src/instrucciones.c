@@ -70,8 +70,6 @@ void ejecutar_write(argsWRITE* args, t_log* logger, t_pcb* pcb) {
     // si no la encuentro hago la traduccion. voy a mp y traigo la pagina a cache. 
     // ESCRIBO. y cuando se desaloje al proceso, la cache va a actualizar a mp
 
-    log_trace(logger,"Ejecutando WRITE");
-
     int nro_pagina = args->direccion / paginacion.tam_pagina;
     int desplazamiento = args->direccion % paginacion.tam_pagina;
     
@@ -88,14 +86,10 @@ void ejecutar_write(argsWRITE* args, t_log* logger, t_pcb* pcb) {
         if(entrada!= NULL){
             log_info(logger, "PID: %d - CACHE HIT - Pagina: %d", entrada->pid, entrada->nro_pagina);
         }
-    }else{
-        // log_debug(logger,"CACHE deshabilitada por archivo de config");
     }
 
     if (entrada == NULL && cpu_config->entradas_tlb > 0){
         marco = tlb_obtener_entrada(pcb->pid,nro_pagina);
-    } else if (tlb->entradas == 0){
-        // log_debug(logger,"TLB deshabilitada por archivo de config");
     }
 
     if (marco == -1){
@@ -113,7 +107,6 @@ void ejecutar_write(argsWRITE* args, t_log* logger, t_pcb* pcb) {
     }
 
     uint32_t direccion_fisica = marco*paginacion.tam_pagina + desplazamiento;
-    // log_debug(logger,"La direccion fisica es %u", direccion_fisica);
     
     if(cpu_config->entradas_cache > 0 && marco >= 0){
         cache_write(pcb->pid, nro_pagina,desplazamiento,args->valor);
@@ -125,9 +118,7 @@ void ejecutar_write(argsWRITE* args, t_log* logger, t_pcb* pcb) {
             return;
         }
     }
-    
-    log_info(logger, "PID: %d - Acción: ESCRIBIR - Dirección física: %u - Valor: %s", 
-        pcb->pid, direccion_fisica, args->valor);
+    log_info(logger, "PID: %d - Acción: ESCRIBIR - Dirección física: %u - Valor: %s", pcb->pid, direccion_fisica, args->valor);
 }
 
 
@@ -138,9 +129,6 @@ void ejecutar_read(argsREAD* args, t_log* logger, t_pcb* pcb){
 // (Dirección, Tamaño): Lee el valor de memoria correspondiente a la dirección física obtenida 
 // a partir de la dirección lógica que se encuentra en el parámetro Dirección, de un tamaño
 // determinado por el parámetro Tamaño y lo imprime por pantalla y en el Log correspondiente.
-
-    // log_debug(logger,"Ejecutando READ de la direccion %u con size %u",args->direccion, args->size);
-    log_trace(logger,"Ejecutando READ");
 
     int nro_pagina = args->direccion / paginacion.tam_pagina;
     int desplazamiento = args->direccion % paginacion.tam_pagina;
@@ -170,7 +158,6 @@ void ejecutar_read(argsREAD* args, t_log* logger, t_pcb* pcb){
     }
 
     uint32_t direccion_fisica = marco*paginacion.tam_pagina + desplazamiento;
-    // log_debug(logger,"La direccion fisica es %u", direccion_fisica);
 
     char* cadena = NULL;
     
@@ -185,23 +172,11 @@ void ejecutar_read(argsREAD* args, t_log* logger, t_pcb* pcb){
         }
     }
 
-    // esto lo agregue porque lo que devuelve memoria es un array de bytes que no termina en \0 entonces despues el log aveces muestra una basurita al final
-    char* buffer_log = malloc(args->size + 1);
-    memcpy(buffer_log, cadena, args->size);
-    buffer_log[args->size] = '\0';
+    printf("[READ] PID %d leyó: %s", pcb->pid, cadena);
 
-    // printf("[READ] PID %d leyó de memoria: %s\n", pcb->pid, buffer_log);
-    // for (int i = 0; i < args->size; i++){
-    //     printf("%02X ", cadena[i]);
-    // }
-    // printf("\n");
-
-    printf("[READ] PID %d leyó de memoria: %s\n", pcb->pid, buffer_log);
-
-    log_info(logger, "PID: %d - Acción: LEER - Direccion Fisica: %u - Valor: %s", pcb->pid, direccion_fisica, buffer_log);
+    log_info(logger, "PID: %d - Acción: LEER - Direccion Fisica: %u - Valor: %s", pcb->pid, direccion_fisica, cadena);
 
     free(cadena);
-    free(buffer_log);
 }
 
 
@@ -321,7 +296,12 @@ char* memoria_read (uint32_t direccion_fisica, uint32_t size, uint32_t pid, uint
     buffer_destroy(buffer_solicitud);
     buffer_destroy(buffer_respuesta);
 
-    return datos;
+    char* buffer_log = malloc(size + 1);
+    memcpy(buffer_log, datos, size);
+    buffer_log[size] = '\0';
+    free(datos);
+
+    return buffer_log;
 }
 
 int memoria_write (uint32_t direccion_fisica, uint32_t size, char* valor, uint32_t pid) {

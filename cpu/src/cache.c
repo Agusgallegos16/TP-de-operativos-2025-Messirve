@@ -261,9 +261,9 @@ int cache_traer_contenido(uint32_t pid, uint32_t nro_pagina, uint32_t marco){
     t_entrada_cache* nuevaEntrada = crear_entrada(nuevaPagina,direccion_fisica,pid,nro_pagina);
 
     int exito = insertar_entrada(nuevaEntrada);
-    if(exito>0){
-        return 1;
-    }
+    free(nuevaPagina);
+
+    if(exito>0) return 1;
     return -1;
 }
 
@@ -430,7 +430,8 @@ void cache_desalojar_proceso() {
             if (actual->entrada != NULL) {
                 if (fue_modificada(actual->entrada)) {
                     actualizar_memoria(actual->entrada->pid, actual->entrada->contenido, actual->entrada->direccion_fisica);
-                    log_info(logger, "PID: %d - Memory Update - Página: %d - Frame: %d", actual->entrada->pid, actual->entrada->nro_pagina, actual->entrada->direccion_fisica);
+                    uint32_t marco = actual->entrada->direccion_fisica/paginacion.tam_pagina;
+                    log_info(logger, "PID: %d - Memory Update - Página: %d - Frame: %d", actual->entrada->pid, actual->entrada->nro_pagina, marco);
                 }
                 
                 free(actual->entrada->contenido);
