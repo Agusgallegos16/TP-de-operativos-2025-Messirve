@@ -9,6 +9,6 @@
 #include "estructuras.h"
 #include "conexiones.h"
 
-
+void handle_shutdown_signal(int signum);
 
 #endif

@@ -70,10 +70,11 @@ void ejecutar_write(argsWRITE* args, t_log* logger, t_pcb* pcb) {
     // si no la encuentro hago la traduccion. voy a mp y traigo la pagina a cache. 
     // ESCRIBO. y cuando se desaloje al proceso, la cache va a actualizar a mp
 
-    // log_debug(logger,"Ejecutando WRITE en la direccion %u los datos %s",args->direccion,args->valor);
+    log_trace(logger,"Ejecutando WRITE");
 
     int nro_pagina = args->direccion / paginacion.tam_pagina;
     int desplazamiento = args->direccion % paginacion.tam_pagina;
+    
     if(desplazamiento>paginacion.tam_pagina){
         log_warning(logger,"El desplazamiento es mayor al tamanio de pagina");
         log_error(logger,"No se puede realizar la instruccion de escritura del proceso %u", pcb->pid);
@@ -82,7 +83,11 @@ void ejecutar_write(argsWRITE* args, t_log* logger, t_pcb* pcb) {
     t_entrada_cache* entrada = NULL;
 
     if(cpu_config->entradas_cache > 0){
+        simular_retardo();
         entrada = cache_obtener_entrada(pcb->pid,nro_pagina);
+        if(entrada!= NULL){
+            log_info(logger, "PID: %d - CACHE HIT - Pagina: %d", entrada->pid, entrada->nro_pagina);
+        }
     }else{
         // log_debug(logger,"CACHE deshabilitada por archivo de config");
     }
@@ -108,10 +113,10 @@ void ejecutar_write(argsWRITE* args, t_log* logger, t_pcb* pcb) {
     }
 
     uint32_t direccion_fisica = marco*paginacion.tam_pagina + desplazamiento;
-    log_debug(logger,"La direccion fisica es %u", direccion_fisica);
+    // log_debug(logger,"La direccion fisica es %u", direccion_fisica);
     
     if(cpu_config->entradas_cache > 0 && marco >= 0){
-        cache_write(nro_pagina,desplazamiento,args->valor);
+        cache_write(pcb->pid, nro_pagina,desplazamiento,args->valor);
     }
     else {
         int exito = memoria_write(direccion_fisica, strlen(args->valor), args->valor, pcb->pid);
@@ -135,7 +140,7 @@ void ejecutar_read(argsREAD* args, t_log* logger, t_pcb* pcb){
 // determinado por el parámetro Tamaño y lo imprime por pantalla y en el Log correspondiente.
 
     // log_debug(logger,"Ejecutando READ de la direccion %u con size %u",args->direccion, args->size);
-
+    log_trace(logger,"Ejecutando READ");
 
     int nro_pagina = args->direccion / paginacion.tam_pagina;
     int desplazamiento = args->direccion % paginacion.tam_pagina;
@@ -143,7 +148,11 @@ void ejecutar_read(argsREAD* args, t_log* logger, t_pcb* pcb){
     t_entrada_cache* entrada = NULL;
     
     if(cpu_config->entradas_cache > 0){
+        simular_retardo();
         entrada = cache_obtener_entrada(pcb->pid,nro_pagina);
+        if(entrada!= NULL){
+            log_info(logger, "PID: %d - CACHE HIT - Pagina: %d", entrada->pid, entrada->nro_pagina);
+        }
     }
 
     if (entrada == NULL && cpu_config->entradas_tlb > 0){
@@ -161,12 +170,12 @@ void ejecutar_read(argsREAD* args, t_log* logger, t_pcb* pcb){
     }
 
     uint32_t direccion_fisica = marco*paginacion.tam_pagina + desplazamiento;
-    log_debug(logger,"La direccion fisica es %u", direccion_fisica);
+    // log_debug(logger,"La direccion fisica es %u", direccion_fisica);
 
     char* cadena = NULL;
     
     if(cpu_config->entradas_cache > 0 && marco >= 0){
-        cadena = cache_read(nro_pagina, desplazamiento, args->size);
+        cadena = cache_read(pcb->pid, nro_pagina, desplazamiento, args->size);
     }
     else{
         cadena = memoria_read(direccion_fisica, args->size, pcb->pid, marco);
@@ -180,6 +189,12 @@ void ejecutar_read(argsREAD* args, t_log* logger, t_pcb* pcb){
     char* buffer_log = malloc(args->size + 1);
     memcpy(buffer_log, cadena, args->size);
     buffer_log[args->size] = '\0';
+
+    // printf("[READ] PID %d leyó de memoria: %s\n", pcb->pid, buffer_log);
+    // for (int i = 0; i < args->size; i++){
+    //     printf("%02X ", cadena[i]);
+    // }
+    // printf("\n");
 
     printf("[READ] PID %d leyó de memoria: %s\n", pcb->pid, buffer_log);
 
@@ -207,11 +222,6 @@ void ejecutar_io(argsIO* args, t_pcb* pcb){
     buffer_add(buffer, &pcb->pid, sizeof(uint32_t));
     buffer_add(buffer,&pcb->programCounter,sizeof(uint32_t));
     buffer_add(buffer,&args->tiempo,sizeof(uint32_t));
-    
-    uint32_t tiempoActual = temporal_gettime(tiempoEjecucion);
-    uint32_t tiempoEnEjecucion = tiempoActual - pcb->tiempo_inicio;
-    buffer_add(buffer, &tiempoEnEjecucion, sizeof(uint32_t));
-
     buffer_add_string(buffer, args->dispositivo);
     paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_IO, buffer);
 

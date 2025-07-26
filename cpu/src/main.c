@@ -1,5 +1,9 @@
 #include "main.h"
 
+void handle_shutdown_signal(int signum){
+    cache_destruir();
+    g_shutdown_flag = 1;
+}
 
 int main(int argc, char* argv[]) {
 
@@ -58,3 +62,4 @@ int main(int argc, char* argv[]) {
 
     return 0;
 }
+

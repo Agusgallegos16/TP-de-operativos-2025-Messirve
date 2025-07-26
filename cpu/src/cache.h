@@ -5,41 +5,37 @@
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
-#include "estructuras.h"
 #include <commons/collections/list.h>
+#include "estructuras.h"
 
-
-// ----- Inicialización/Destrucción -----
-void cache_inicializar(uint32_t capacidad);
+// Funciones básicas de cache
+void cache_inicializar();
 void cache_destruir();
-void entrada_cache_destruir(t_entrada_cache* entrada);
+void cache_desalojar_proceso();
+void simular_retardo();
 
-// ----- Operaciones Básicas -----
+// Manejo de entradas
+t_entrada_cache* crear_entrada(char* nuevaPagina, uint32_t direccion_fisica, uint32_t pid, uint32_t nro_pagina);
+int insertar_entrada(t_entrada_cache* nueva_entrada);
+bool eliminar_entrada(uint32_t pid, uint32_t nro_pagina);
 t_entrada_cache* cache_obtener_entrada(uint32_t pid, uint32_t nro_pagina);
-int cache_traer_contenido(uint32_t pid, uint32_t nro_pagina, uint32_t direccion_fisica);
-void insertar_string_en_posicion(char** contenido, size_t posicion, char* nuevo_byte);
 
-// ----- Algoritmos de Reemplazo -----
-t_entrada_cache* cache_eliminar_victima_clock();
-t_entrada_cache* cache_eliminar_victima_clock_m();
+// Algoritmos de reemplazo
+int clock_reemplazo();
+int clock_m_reemplazo();
+void avanzar_mano();
 
-t_entrada_cache* primeraVueltaClockM();
-t_entrada_cache* terceraVueltaClockM();
-t_entrada_cache* primeraVueltaClock();
-t_entrada_cache* segundaVueltaClock();
-
-bool fue_modificada(t_entrada_cache* victima);
-
-// ----- Operaciones de Memoria -----
-void actualizar_memoria(char* pagina, uint32_t direccion_fisica);
+// Operaciones con memoria
+int cache_traer_contenido(uint32_t pid, uint32_t nro_pagina, uint32_t marco);
 char* traer_pagina_de_memoria(uint32_t direccion_fisica, uint32_t pid);
+void actualizar_memoria(uint32_t pid, char* contenido, uint32_t direccion_fisica);
 
-// ----- Gestión de Procesos -----
-void cache_desalojar_proceso(uint32_t pid);
+// Operaciones de lectura/escritura
+char* cache_read(uint32_t pid, uint32_t nro_pagina, uint32_t desplazamiento, uint32_t size);
+void cache_write(uint32_t pid, uint32_t nro_pagina, uint32_t desplazamiento, char* datos);
 
-// ----- Operaciones de Lectura/Escritura -----
-char* cache_read(uint32_t nro_pagina, uint32_t desplazamiento, uint32_t size);
-void cache_write(uint32_t nro_pagina, uint32_t desplazamiento, char* datos);
-void cache_agregar_entrada(uint32_t nro_pagina, char* datos, uint32_t pid, uint32_t dirFisica);
+// Funciones auxiliares
+bool fue_modificada(t_entrada_cache* victima);
+void insertar_string_en_posicion(char* pagina, size_t posicion, char* contenido);
 
 #endif
