@@ -275,8 +275,10 @@ void actualizar_burst_estimado(t_pcb* pcb, uint32_t tiempo_real_ejecutado, bool 
 }
 
 void verificar_desalojo(t_planificadores* planificador){
+    
     pthread_mutex_lock(&planificador->mutex_ready);
     pthread_mutex_lock(&planificador->mutex_execute);
+    
     if (queue_is_empty(planificador->cola_ready) || list_is_empty(planificador->procesos_en_ejecucion)){
         pthread_mutex_unlock(&planificador->mutex_execute);
         pthread_mutex_unlock(&planificador->mutex_ready);
@@ -284,13 +286,19 @@ void verificar_desalojo(t_planificadores* planificador){
     }
     // El proceso más corto en READY es el primero de la cola
     t_pcb* mas_corto_en_ready = (t_pcb*)queue_peek(planificador->cola_ready);
-    // Itera por los procesos en ejecución para ver si alguno tiene más tiempo restante
+    
+    // Buscamos al "candidato a ser desalojado": el proceso en EXECUTE con la ráfaga restante MÁS ALTA.
+    t_pcb* candidato_a_desalojar = NULL;
     for (int i = 0; i < list_size(planificador->procesos_en_ejecucion); i++) {
         t_pcb* en_exec = list_get(planificador->procesos_en_ejecucion, i);
-        if (mas_corto_en_ready->burst_restante < en_exec->burst_restante) {
-            log_debug(logger, "## PID %d (%.2f ms) desaloja a PID %d (%.2f ms)", mas_corto_en_ready->pid, mas_corto_en_ready->burst_restante, en_exec->pid, en_exec->burst_restante);
-            enviar_interrupcion(planificador, en_exec);
+         if (candidato_a_desalojar == NULL || en_exec->burst_restante > candidato_a_desalojar->burst_restante) {
+            candidato_a_desalojar = en_exec;
         }
+    }
+    //Comparamos y tomamos la decisión UNA SOLA VEZ.
+    if (candidato_a_desalojar != NULL && mas_corto_en_ready->burst_restante < candidato_a_desalojar->burst_restante) {
+        log_debug(logger, "## PID %d (%.2f ms) desaloja a PID %d (%.2f ms)", mas_corto_en_ready->pid, mas_corto_en_ready->burst_restante, candidato_a_desalojar->pid, candidato_a_desalojar->burst_restante);
+        enviar_interrupcion(planificador, candidato_a_desalojar);
     }
     pthread_mutex_unlock(&planificador->mutex_execute);
     pthread_mutex_unlock(&planificador->mutex_ready);

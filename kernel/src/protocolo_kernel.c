@@ -146,16 +146,21 @@ bool enviar_interrupcion(t_planificadores* planificador, t_pcb* pcb) {
     pthread_mutex_lock(&planificador->mutex_cpu);
     for(int i = 0; i < list_size(planificador->cpus_conectadas); i++) {
         t_cpu_conectada* cpu = list_get(planificador->cpus_conectadas, i);
-        if(cpu->socket_dispatch == pcb->cpu_socket) {
-            uint32_t pid = pcb->pid;
-            t_buffer* buffer = buffer_create();
-            buffer_add(buffer, &pid, sizeof(uint32_t));
-            paquete_crear_y_enviar(cpu->socket_interrupt, HEADER_interrupcion, buffer);
-            log_debug(logger, "Interrupción enviada a PID %d (CPU %s)", pid, cpu->id);
-            buffer_destroy(buffer);
+        if (cpu->socket_dispatch == pcb->cpu_socket) { 
+            if (cpu->socket_interrupt != -1) {
+                uint32_t pid = pcb->pid;
+                t_buffer* buffer = buffer_create();
+                buffer_add(buffer, &pid, sizeof(uint32_t));
+                paquete_crear_y_enviar(cpu->socket_interrupt, HEADER_interrupcion, buffer);
+                log_debug(logger, "Interrupción enviada a PID %d (CPU %s) HEADER: %d", pid, cpu->id, HEADER_interrupcion);
+                buffer_destroy(buffer);
+            } else {
+                log_error(logger, "Se intentó desalojar PID %d pero la CPU %s aún no tiene un socket de interrupción válido.", pcb->pid, cpu->id);
+            }
             break;
         }
     }
+    pthread_mutex_unlock(&planificador->mutex_cpu);
     return true;
 }
 
