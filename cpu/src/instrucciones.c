@@ -234,6 +234,11 @@ void ejecutar_dump_memory(t_pcb* pcb){
     t_buffer* buffer = buffer_create();
     buffer_add(buffer,&pcb->pid, sizeof(uint32_t));
     buffer_add(buffer,&pcb->programCounter, sizeof(uint32_t));
+    
+    int64_t tiempo_actual = temporal_gettime(tiempoEjecucion);
+    uint32_t tiempo_ejecutando = tiempo_actual - pcb->tiempo_inicio;
+    buffer_add(buffer, &tiempo_ejecutando, sizeof(uint32_t));
+
     paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_DUMP_MEMORY, buffer);
 
     log_debug(logger, "Instruccion DUMP_MEMORY envio Syscall");
