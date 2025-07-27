@@ -13,6 +13,7 @@ t_planificadores *inicializar_planificadores(){
     pthread_mutex_init(&mutex_pid, NULL);
     sem_init(&planificador->semaforo_ready, 0, 0);
     sem_init(&planificador->semaforo_cpu_disponible, 0, 0);
+    sem_init(&planificador->sem_desalojo_completado, 0, 0);
 
     // Medio plazo
     planificador->cola_susp_ready = queue_create();
@@ -128,6 +129,7 @@ void liberar_planificadores(t_planificadores* planificador) {
     sem_destroy(&planificador->semaforo_new);
     sem_destroy(&planificador->sem_largo_plazo);
     sem_destroy(&planificador->semaforo_cpu_disponible);
+    sem_destroy(&planificador->sem_desalojo_completado);
 
     free(planificador);
     log_debug(logger, "planificadores liberados");
@@ -157,10 +159,6 @@ void mover_a_ready(t_planificadores *planificador, t_pcb *pcb)
     }   
     pthread_mutex_unlock(&planificador->mutex_ready);
     sem_post(&planificador->semaforo_ready);
-    
-    if(strcmp(algoritmo, "SRT") == 0){
-        verificar_desalojo(planificador);
-    }
 }
 
 void mover_a_bloqued(t_planificadores *planificador, t_pcb *pcb){
@@ -274,34 +272,46 @@ void actualizar_burst_estimado(t_pcb* pcb, uint32_t tiempo_real_ejecutado, bool 
     }
 }
 
-void verificar_desalojo(t_planificadores* planificador){
-    
-    pthread_mutex_lock(&planificador->mutex_ready);
+void verificar_desalojo(t_planificadores* planificador) {
+    // Tomamos los locks en el orden correcto para evitar otros deadlocks.
     pthread_mutex_lock(&planificador->mutex_execute);
-    
-    if (queue_is_empty(planificador->cola_ready) || list_is_empty(planificador->procesos_en_ejecucion)){
-        pthread_mutex_unlock(&planificador->mutex_execute);
+    pthread_mutex_lock(&planificador->mutex_ready);
+
+    if (queue_is_empty(planificador->cola_ready) || list_is_empty(planificador->procesos_en_ejecucion)) {
         pthread_mutex_unlock(&planificador->mutex_ready);
+        pthread_mutex_unlock(&planificador->mutex_execute);
         return;
     }
-    // El proceso más corto en READY es el primero de la cola
+
     t_pcb* mas_corto_en_ready = (t_pcb*)queue_peek(planificador->cola_ready);
-    
-    // Buscamos al "candidato a ser desalojado": el proceso en EXECUTE con la ráfaga restante MÁS ALTA.
     t_pcb* candidato_a_desalojar = NULL;
+    
     for (int i = 0; i < list_size(planificador->procesos_en_ejecucion); i++) {
         t_pcb* en_exec = list_get(planificador->procesos_en_ejecucion, i);
-         if (candidato_a_desalojar == NULL || en_exec->burst_restante > candidato_a_desalojar->burst_restante) {
+        if (candidato_a_desalojar == NULL || en_exec->burst_restante > candidato_a_desalojar->burst_restante) {
             candidato_a_desalojar = en_exec;
         }
     }
-    //Comparamos y tomamos la decisión UNA SOLA VEZ.
+
+    bool desalojo_necesario = false;
     if (candidato_a_desalojar != NULL && mas_corto_en_ready->burst_restante < candidato_a_desalojar->burst_restante) {
-        log_debug(logger, "## PID %d (%.2f ms) desaloja a PID %d (%.2f ms)", mas_corto_en_ready->pid, mas_corto_en_ready->burst_restante, candidato_a_desalojar->pid, candidato_a_desalojar->burst_restante);
+        log_debug(logger, "## PID: %d (%.2f ms) desaloja a PID: %d (%.2f ms)",
+                  mas_corto_en_ready->pid, mas_corto_en_ready->burst_restante,
+                  candidato_a_desalojar->pid, candidato_a_desalojar->burst_restante);
+        
         enviar_interrupcion(planificador, candidato_a_desalojar);
+        desalojo_necesario = true;
     }
-    pthread_mutex_unlock(&planificador->mutex_execute);
+
+    // --- CORRECCIÓN CLAVE ---
+    // 1. Liberamos los mutex ANTES de la espera potencial.
     pthread_mutex_unlock(&planificador->mutex_ready);
+    pthread_mutex_unlock(&planificador->mutex_execute);
+
+    // 2. Si enviamos una interrupción, ahora esperamos de forma segura, sin tener locks tomados.
+    if (desalojo_necesario) {
+        sem_wait(&planificador->sem_desalojo_completado);
+    }
 }
 
 
@@ -444,6 +454,9 @@ void cargar_procesos_susp_ready(t_planificadores *planificador){
             // Si ambos pasos fueron exitosos, lo movemos a READY.
             pcb = queue_pop(planificador->cola_susp_ready);
             mover_a_ready(planificador, pcb);
+            if (strcmp(config_kernel->algoritmo_corto_plazo, "SRT") == 0) {
+                verificar_desalojo(planificador);
+            }
             log_debug(logger, "## PID: %d - Proceso des-suspendido y movido a READY.", pcb->pid);
 
             buffer_destroy(buffer_respuesta_swap);
@@ -500,6 +513,9 @@ void* hilo_planificador_largo_plazo(void* arg) {
             pthread_mutex_unlock(&planificador->mutex_new);
             
             mover_a_ready(planificador, pcb_admitido);
+            if (strcmp(config_kernel->algoritmo_corto_plazo, "SRT") == 0){
+                verificar_desalojo(planificador);
+                }
 
             sem_post(&planificador->semaforo_new);
 

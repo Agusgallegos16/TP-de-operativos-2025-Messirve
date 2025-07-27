@@ -216,7 +216,10 @@ void manejar_dump_memory(t_planificadores* planificador, t_io_manager* io_manage
     }
     if (header_respuesta == HEADER_dump_exitoso) {
         log_info(logger, "## PID: %d - Dump de memoria completado con éxito. Pasando a READY.", pcb->pid);
-        mover_a_ready(planificador, pcb); // El proceso vuelve a la cola de listos
+        mover_a_ready(planificador, pcb);
+        if (strcmp(config_kernel->algoritmo_corto_plazo, "SRT") == 0) {
+            verificar_desalojo(io_manager->planificador);
+        }
     } else { 
         log_error(logger, "## PID: %d - Memoria reportó un error durante el DUMP. Pasando a EXIT.", pcb->pid);
         manejar_syscall_exit(planificador, io_manager, pcb); // El proceso pasa a EXIT
@@ -307,6 +310,9 @@ void finalizar_io (t_io_manager* io_manager, int pid, char* nombre_dispositivo){
     log_info(logger, "## PID: %d - Finalizó IO en %s. Dispositivo liberado.", pid, nombre_dispositivo);
     if (pcb_que_termino->estado == BLOCKED) {
         mover_a_ready(io_manager->planificador, pcb_que_termino);
+        if (strcmp(config_kernel->algoritmo_corto_plazo, "SRT") == 0) {
+            verificar_desalojo(io_manager->planificador);
+        }
     }else if(pcb_que_termino->estado == SUSP_BLOCKED){
         pthread_mutex_lock(&io_manager->planificador->mutex_susp);
         remover_pcb_de_cola(io_manager->planificador->cola_susp_blocked, pcb_que_termino);

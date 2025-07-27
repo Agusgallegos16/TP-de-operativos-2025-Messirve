@@ -79,6 +79,7 @@ typedef struct{
     sem_t semaforo_new;
     sem_t sem_largo_plazo;
     sem_t semaforo_cpu_disponible;
+    sem_t sem_desalojo_completado;
 } t_planificadores;
 
 typedef struct{

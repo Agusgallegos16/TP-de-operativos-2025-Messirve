@@ -197,13 +197,22 @@ void* atender_conexion_dispatch(void* args){
             case HEADER_instruccion_DUMP_MEMORY: {
                 uint32_t pid;
                 uint32_t pc;
+                uint32_t tiempo_ejecutado;
 
                 buffer_read(buffer, &pid, sizeof(uint32_t));
                 buffer_read(buffer, &pc, sizeof(uint32_t));
+                buffer_read(buffer, &tiempo_ejecutado, sizeof(uint32_t));
+
                 t_pcb* pcb = buscar_pcb_global(planificador, io_manager, pid);
+                
                 pthread_mutex_lock(&pcb->mutex_pcb);
                 pcb->programCounter = pc;
                 pthread_mutex_unlock(&pcb->mutex_pcb);
+
+                if (strcmp(config_kernel->algoritmo_corto_plazo, "SJF") == 0 || strcmp(config_kernel->algoritmo_corto_plazo, "SRT") == 0) {
+                actualizar_burst_estimado(pcb, tiempo_ejecutado, false);
+                }
+
                 manejar_dump_memory(planificador, io_manager, pcb);
                 
                 break;
@@ -226,6 +235,7 @@ void* atender_conexion_dispatch(void* args){
                 pthread_mutex_unlock(&pcb->mutex_pcb);
                 liberar_cpu(planificador, pcb->cpu_socket);
                 mover_a_ready(planificador, pcb);
+                sem_post(&planificador->sem_desalojo_completado);
                 break;
             }
             default:
