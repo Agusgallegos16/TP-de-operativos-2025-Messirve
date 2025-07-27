@@ -3,7 +3,7 @@
 bool chequear_interrupcion() {
     uint8_t header;
     // no uso funciones de buffer para usar el flag msg_dontwait
-    int resultado = recv(sockets.kernel_interrupt, &header, sizeof(header), MSG_DONTWAIT);
+    int resultado = recv(sockets.kernel_interrupt, &header, sizeof(uint8_t), MSG_DONTWAIT);
 
     if (resultado < 0) {
         if (errno == EAGAIN || errno == EWOULDBLOCK) {
@@ -21,7 +21,7 @@ bool chequear_interrupcion() {
     }
 
     if (resultado > 0){
-        header = stream_recv_header(sockets.kernel_interrupt, &header);
+        stream_recv_header(sockets.kernel_interrupt, &header);
         if (header == HEADER_interrupcion) {
             log_info(logger,"## Llega interrupción al puerto Interrupt");
             return true;
