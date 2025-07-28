@@ -215,7 +215,7 @@ void manejar_dump_memory(t_planificadores* planificador, t_io_manager* io_manage
         return;
     }
     if (header_respuesta == HEADER_dump_exitoso) {
-        log_info(logger, "## PID: %d - Dump de memoria completado con éxito. Pasando a READY.", pcb->pid);
+        log_info(logger, "## PID: %d - Dump de memoria completado con éxito.", pcb->pid);
         mover_a_ready(planificador, pcb);
         if (strcmp(config_kernel->algoritmo_corto_plazo, "SRT") == 0) {
             verificar_desalojo(io_manager->planificador);
@@ -233,8 +233,9 @@ void bloquear_proceso(t_pcb* pcb, t_planificadores* planificador){
         log_error(logger, "Intento de bloquear proceso inválido");
         return;
     }
+    pthread_mutex_lock(&pcb->mutex_pcb);
     int estado_anterior = pcb->estado;
-    actualizar_metricas_pcb(pcb, BLOCKED);
+    actualizar_metricas_pcb_unsafe(pcb, BLOCKED);
     if (estado_anterior == EXECUTE) {
         pthread_mutex_lock(&planificador->mutex_execute);
         list_remove_element(planificador->procesos_en_ejecucion, pcb);
@@ -245,6 +246,7 @@ void bloquear_proceso(t_pcb* pcb, t_planificadores* planificador){
             liberar_cpu(planificador, pcb->cpu_socket);
             pcb->cpu_socket = -1;
         }
+    pthread_mutex_unlock(&pcb->mutex_pcb);
 }
 
 //syscalls con IO

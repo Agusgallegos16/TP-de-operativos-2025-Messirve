@@ -213,6 +213,41 @@ void actualizar_metricas_pcb(t_pcb* pcb, t_estado nuevo_estado){
 
 }
 
+void actualizar_metricas_pcb_unsafe(t_pcb* pcb, t_estado nuevo_estado){
+    
+    uint64_t ahora = get_timestamp_ms();
+    t_estado estado_anterior_log = pcb->estado;
+    
+    uint64_t tiempo_en_estado = ahora - pcb->tiempo_inicio_estado;
+    char* clave_estado_anterior = estado_a_string(pcb->estado);
+    
+    //actualizar metricas de tiempo
+    uint64_t* tiempo_acumulado = dictionary_get(pcb->metricas_tiempo, clave_estado_anterior);
+    if(tiempo_acumulado == NULL) {
+        tiempo_acumulado = malloc(sizeof(uint64_t));
+        *tiempo_acumulado = 0;
+        dictionary_put(pcb->metricas_tiempo, clave_estado_anterior, tiempo_acumulado);
+    }
+    *tiempo_acumulado += tiempo_en_estado;
+
+    //actualizar metricas de estado
+    char* clave_nuevo_estado = estado_a_string(nuevo_estado);
+    uint32_t* contador = dictionary_get(pcb->metricas_estado, clave_nuevo_estado);
+     if(contador == NULL) {
+        contador = malloc(sizeof(uint32_t));
+        *contador = 0;
+        dictionary_put(pcb->metricas_estado, clave_nuevo_estado, contador);
+    }
+    (*contador)++;
+    pcb->estado = nuevo_estado;
+    pcb->tiempo_inicio_estado = ahora;
+    
+    //log y actualizar estado
+    log_info(logger, "## PID: %d - Cambio de estado: %s a %s", pcb->pid, estado_a_string(estado_anterior_log), estado_a_string(nuevo_estado));
+
+}
+
+
 void remover_pcb_de_cola(t_queue* cola, t_pcb* pcb_a_remover) {
     bool _es_el_pcb(void* elemento) {
         return (t_pcb*)elemento == pcb_a_remover;

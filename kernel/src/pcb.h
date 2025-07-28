@@ -30,4 +30,6 @@ char* estado_a_string(t_estado estado);
  */
 void actualizar_metricas_pcb(t_pcb* pcb, t_estado nuevo_estado);
 
+void actualizar_metricas_pcb_unsafe(t_pcb* pcb, t_estado nuevo_estado);
+
 #endif
