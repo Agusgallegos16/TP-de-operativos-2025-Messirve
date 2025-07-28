@@ -229,13 +229,13 @@ void* atender_conexion_dispatch(void* args){
                 t_pcb* pcb = buscar_pcb_global(planificador, io_manager,  pid);
                 pthread_mutex_lock(&pcb->mutex_pcb);
                 pcb->programCounter = pc;
+                pcb->desalojo_en_curso = false;
                 if (strcmp(config_kernel->algoritmo_corto_plazo, "SJF") == 0 || strcmp(config_kernel->algoritmo_corto_plazo, "SRT") == 0){
                     actualizar_burst_estimado(pcb, tiempo_ejecutado, true);
                 }
                 pthread_mutex_unlock(&pcb->mutex_pcb);
                 liberar_cpu(planificador, pcb->cpu_socket);
                 mover_a_ready(planificador, pcb);
-                sem_post(&planificador->sem_desalojo_completado);
                 break;
             }
             default:

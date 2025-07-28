@@ -45,6 +45,7 @@ typedef struct pcb{
     uint32_t tiempo_inicio_ejecucion; //timestap cuando comienza a ejecutar
     char* dispositivo_io;
     uint32_t tiempo_bloqueo_io;
+    bool desalojo_en_curso;
 } t_pcb;
 
 typedef struct{
@@ -79,7 +80,6 @@ typedef struct{
     sem_t semaforo_new;
     sem_t sem_largo_plazo;
     sem_t semaforo_cpu_disponible;
-    sem_t sem_desalojo_completado;
 } t_planificadores;
 
 typedef struct{

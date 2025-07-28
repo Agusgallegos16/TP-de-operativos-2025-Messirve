@@ -1,35 +1,39 @@
 #include "interrupciones.h"
 
 bool chequear_interrupcion() {
-    uint8_t header;
-    // no uso funciones de buffer para usar el flag msg_dontwait
-    int resultado = recv(sockets.kernel_interrupt, &header, sizeof(uint8_t), MSG_DONTWAIT);
+    t_msg_interrupt msg; // Variable para recibir el mensaje completo.
 
-    if (resultado < 0) {
-        if (errno == EAGAIN || errno == EWOULDBLOCK) {
-            log_debug(logger, "No se recibio ninguna interrupcion\n");
-            return false;
+    // Intentamos leer el mensaje completo (5 bytes) de forma NO BLOQUEANTE.
+    ssize_t bytes_recibidos = recv(sockets.kernel_interrupt, &msg, sizeof(t_msg_interrupt), MSG_DONTWAIT);
+
+    if (bytes_recibidos == sizeof(t_msg_interrupt)) {
+        // --- CASO IDEAL: Se leyeron exactamente los 5 bytes del mensaje. ---
+        if (msg.header == HEADER_interrupcion) {
+            // Ahora SÍ podemos confiar en el contenido de msg.pid.
+            log_debug(logger, "## Llega interrupción del Kernel para desalojar PID: %u", msg.pid);
+            return true; // Hay una interrupción válida.
         } else {
-            log_error(logger, "Error al chequear interrupciones: %s", strerror(errno));
+            log_error(logger, "Se recibió un mensaje con header incorrecto: %d. Descartando.", msg.header);
             return false;
         }
     }
 
-    if (resultado == 0) {
-        log_warning(logger, "El socket de interrupciones fue cerrado");
+    if (bytes_recibidos > 0) {
+        // --- CASO DE ERROR: Lectura parcial ---
+        // Se leyeron algunos bytes, pero no el mensaje completo. El stream está desincronizado.
+        log_error(logger, "Se recibió un mensaje de interrupción incompleto (%zd bytes). Descartando.", bytes_recibidos);
+        // No podemos confiar en el contenido de 'msg'.
         return false;
     }
 
-    if (resultado > 0){
-        stream_recv_header(sockets.kernel_interrupt, &header);
-        if (header == HEADER_interrupcion) {
-            log_info(logger,"## Llega interrupción al puerto Interrupt");
-            return true;
-        }else{
-            log_error(logger, "Llego un header incorrecto a Check Interrupt: %d, deberia ser el 4", header);
-        }
+    // --- CASO NORMAL (bytes_recibidos <= 0) ---
+    if (bytes_recibidos < 0 && errno != EAGAIN && errno != EWOULDBLOCK) {
+        // Error real en el socket.
+        log_error(logger, "Error en recv() de interrupción: %s", strerror(errno));
+        // Considerar finalizar la CPU aquí.
     }
-    
+    // Si errno es EAGAIN/EWOULDBLOCK, o si bytes_recibidos es 0 (desconexión),
+    // simplemente no hay interrupción que procesar ahora.
     return false;
 }
 

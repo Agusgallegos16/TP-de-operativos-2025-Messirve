@@ -13,7 +13,6 @@ t_planificadores *inicializar_planificadores(){
     pthread_mutex_init(&mutex_pid, NULL);
     sem_init(&planificador->semaforo_ready, 0, 0);
     sem_init(&planificador->semaforo_cpu_disponible, 0, 0);
-    sem_init(&planificador->sem_desalojo_completado, 0, 0);
 
     // Medio plazo
     planificador->cola_susp_ready = queue_create();
@@ -129,7 +128,6 @@ void liberar_planificadores(t_planificadores* planificador) {
     sem_destroy(&planificador->semaforo_new);
     sem_destroy(&planificador->sem_largo_plazo);
     sem_destroy(&planificador->semaforo_cpu_disponible);
-    sem_destroy(&planificador->sem_desalojo_completado);
 
     free(planificador);
     log_debug(logger, "planificadores liberados");
@@ -264,6 +262,9 @@ void actualizar_burst_estimado(t_pcb* pcb, uint32_t tiempo_real_ejecutado, bool 
     float alpha = config_kernel->alfa;
     if (fue_desalojado) {
         pcb->burst_restante -= tiempo_real_ejecutado;
+        if (pcb->burst_restante < 0) {
+            pcb->burst_restante = 0;
+        }
         log_info(logger, "## PID: %d - Desalojado. Ráfaga restante: %.2f ms", pcb->pid, pcb->burst_restante);
     } else {
         pcb->burst_estimado = (alpha * tiempo_real_ejecutado) + ((1 - alpha) * pcb->burst_estimado);
@@ -288,30 +289,26 @@ void verificar_desalojo(t_planificadores* planificador) {
     
     for (int i = 0; i < list_size(planificador->procesos_en_ejecucion); i++) {
         t_pcb* en_exec = list_get(planificador->procesos_en_ejecucion, i);
+        
+        if (en_exec->desalojo_en_curso){
+            continue;
+        }
+
         if (candidato_a_desalojar == NULL || en_exec->burst_restante > candidato_a_desalojar->burst_restante) {
             candidato_a_desalojar = en_exec;
         }
     }
 
-    bool desalojo_necesario = false;
     if (candidato_a_desalojar != NULL && mas_corto_en_ready->burst_restante < candidato_a_desalojar->burst_restante) {
-        log_debug(logger, "## PID: %d (%.2f ms) desaloja a PID: %d (%.2f ms)",
-                  mas_corto_en_ready->pid, mas_corto_en_ready->burst_restante,
-                  candidato_a_desalojar->pid, candidato_a_desalojar->burst_restante);
+        log_debug(logger, "## PID: %d (%.2f ms) desaloja a PID: %d (%.2f ms)", mas_corto_en_ready->pid, mas_corto_en_ready->burst_restante, candidato_a_desalojar->pid, candidato_a_desalojar->burst_restante);
         
+        candidato_a_desalojar->desalojo_en_curso = true; 
         enviar_interrupcion(planificador, candidato_a_desalojar);
-        desalojo_necesario = true;
     }
 
-    // --- CORRECCIÓN CLAVE ---
-    // 1. Liberamos los mutex ANTES de la espera potencial.
     pthread_mutex_unlock(&planificador->mutex_ready);
     pthread_mutex_unlock(&planificador->mutex_execute);
 
-    // 2. Si enviamos una interrupción, ahora esperamos de forma segura, sin tener locks tomados.
-    if (desalojo_necesario) {
-        sem_wait(&planificador->sem_desalojo_completado);
-    }
 }
 
 

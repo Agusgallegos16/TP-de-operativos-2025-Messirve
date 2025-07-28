@@ -86,6 +86,12 @@ typedef struct {
     t_buffer* buffer;
 } t_instruccion;
 
+#pragma pack(push, 1)
+typedef struct {
+    uint8_t header;
+    uint32_t pid;
+} t_msg_interrupt;
+#pragma pack(pop)
 
 extern t_config_cpu* cpu_config;
 extern t_cache* cache;
