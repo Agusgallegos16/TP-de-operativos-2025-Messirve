@@ -8,7 +8,7 @@
 #include "mmu.h"
 #include "estructuras.h"
 
-bool chequear_interrupcion();
+bool chequear_interrupcion(bool terminarEjecucion);
 
 void desalojar_proceso(t_pcb* pcb);
 

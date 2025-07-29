@@ -171,7 +171,10 @@ bool ejecutar_siguiente_instruccion(t_instruccion instruccion, t_pcb* pcb){
 
             pcb->programCounter++;
 
-            break;
+            tlb_desalojar_proceso();
+            cache_desalojar_proceso(pcb->pid);
+
+            return true;
     
 
         case HEADER_instruccion_EXIT:

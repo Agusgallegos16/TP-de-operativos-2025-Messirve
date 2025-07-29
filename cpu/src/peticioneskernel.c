@@ -52,14 +52,13 @@ void atender_peticiones_kernel(){
             }
 
             // FASE Check Interrupt: verifico si kernel envio interrupcion
-            if (chequear_interrupcion()) {
+            if (chequear_interrupcion(terminarEjecucion)) {
 
                 if(g_shutdown_flag){
                     pcb_destruir(pcb);
                     return;
                 }
                 
-                log_debug(logger, "Llego una interrupcion, desalojando proceso...");
                 // limpiar TLB y caché, devolver PCB a Kernel
                 desalojar_proceso(pcb);
                 terminarEjecucion = true;

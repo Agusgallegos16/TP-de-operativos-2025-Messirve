@@ -1,39 +1,69 @@
 #include "interrupciones.h"
 
-bool chequear_interrupcion() {
-    t_msg_interrupt msg; // Variable para recibir el mensaje completo.
+bool chequear_interrupcion(bool terminarEjecucion) {
 
-    // Intentamos leer el mensaje completo (5 bytes) de forma NO BLOQUEANTE.
-    ssize_t bytes_recibidos = recv(sockets.kernel_interrupt, &msg, sizeof(t_msg_interrupt), MSG_DONTWAIT);
+    if(terminarEjecucion){
 
-    if (bytes_recibidos == sizeof(t_msg_interrupt)) {
+        log_trace(logger,"Se desalojo el proceso en Syscall");
+        return false;
+    }
+
+    // t_msg_interrupt msg; // Variable para recibir el mensaje completo.
+    uint8_t header=0;
+    // uint32_t pid=0;
+
+    ssize_t header_recibido = recv(sockets.kernel_interrupt, &header, sizeof(uint8_t), MSG_DONTWAIT);
+
+    if (header_recibido == sizeof(uint8_t)) {
         // --- CASO IDEAL: Se leyeron exactamente los 5 bytes del mensaje. ---
-        if (msg.header == HEADER_interrupcion) {
+        if (header == HEADER_interrupcion) {
             // Ahora SÍ podemos confiar en el contenido de msg.pid.
-            log_debug(logger, "## Llega interrupción del Kernel para desalojar PID: %u", msg.pid);
+            log_debug(logger, "## Llega interrupción del Kernel para desalojar.");
             return true; // Hay una interrupción válida.
         } else {
-            log_error(logger, "Se recibió un mensaje con header incorrecto: %d. Descartando.", msg.header);
+            log_error(logger, "Se recibió un mensaje con header incorrecto: %d. Descartando.", header);
             return false;
         }
     }
 
-    if (bytes_recibidos > 0) {
-        // --- CASO DE ERROR: Lectura parcial ---
-        // Se leyeron algunos bytes, pero no el mensaje completo. El stream está desincronizado.
-        log_error(logger, "Se recibió un mensaje de interrupción incompleto (%zd bytes). Descartando.", bytes_recibidos);
-        // No podemos confiar en el contenido de 'msg'.
-        return false;
-    }
+
+    // // Intentamos leer el mensaje completo (5 bytes) de forma NO BLOQUEANTE.
+    // ssize_t bytes_recibidos = recv(sockets.kernel_interrupt, &msg, sizeof(t_msg_interrupt), MSG_DONTWAIT);
+
+    // if (bytes_recibidos == sizeof(t_msg_interrupt)) {
+    //     // --- CASO IDEAL: Se leyeron exactamente los 5 bytes del mensaje. ---
+    //     if (msg.header == HEADER_interrupcion) {
+    //         // Ahora SÍ podemos confiar en el contenido de msg.pid.
+    //         log_debug(logger, "## Llega interrupción del Kernel para desalojar PID: %u", msg.pid);
+    //         return true; // Hay una interrupción válida.
+    //     } else {
+    //         log_error(logger, "Se recibió un mensaje con header incorrecto: %d. Descartando.", msg.header);
+    //         return false;
+    //     }
+    // }
+
+    // if (bytes_recibidos > 0) {
+    //     // --- CASO DE ERROR: Lectura parcial ---
+    //     // Se leyeron algunos bytes, pero no el mensaje completo. El stream está desincronizado.
+    //     log_error(logger, "Se recibió un mensaje de interrupción incompleto (%zd bytes). Descartando.", bytes_recibidos);
+    //     log_trace(logger,"Header: %u Mensaje: %u", msg.header, msg.pid);
+        
+    //     // No podemos confiar en el contenido de 'msg'.
+    //     return false;
+    // }
 
     // --- CASO NORMAL (bytes_recibidos <= 0) ---
-    if (bytes_recibidos < 0 && errno != EAGAIN && errno != EWOULDBLOCK) {
+    if (header_recibido < 0 && errno != EAGAIN && errno != EWOULDBLOCK) {
         // Error real en el socket.
         log_error(logger, "Error en recv() de interrupción: %s", strerror(errno));
         // Considerar finalizar la CPU aquí.
     }
     // Si errno es EAGAIN/EWOULDBLOCK, o si bytes_recibidos es 0 (desconexión),
     // simplemente no hay interrupción que procesar ahora.
+    log_trace(logger,"No se recibio interrupcion");
+    
+    
+
     return false;
 }
 
