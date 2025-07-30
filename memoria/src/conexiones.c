@@ -175,7 +175,7 @@ void* atender_cpu_memoria(void* socket_cliente_ptr){
             paquete_crear_y_enviar_vacio(socket_cliente, HEADER_OK);
             // log_debug(logger_memoria, "## Se escribio en memoria");
         }
-else if (header == HEADER_leer_pagina_completa){
+        else if (header == HEADER_leer_pagina_completa){
 
 
            uint32_t pid;
@@ -206,23 +206,24 @@ else if (header == HEADER_leer_pagina_completa){
                buffer_destroy(buffer_respuesta);
            }
           
-       }else if (header == HEADER_actualizar_pagina_completa){
-
-            uint32_t pid;
-            uint32_t direccion_fisica;
-            char* datos = malloc(config_memoria.tam_pagina);
-            buffer_read(buffer, &pid, sizeof(uint32_t));
-            buffer_read(buffer, &direccion_fisica, sizeof(uint32_t));
-            datos = buffer_read_string(buffer);
-
-            usleep(config_memoria.retardo_memoria * 1000); // retardo memoria
-            escribir_memoria(pid, direccion_fisica, datos, config_memoria.tam_pagina);
-
-            free(datos);
-
-            paquete_crear_y_enviar_vacio(socket_cliente, HEADER_OK);
-            // log_debug(logger_memoria, "## Se actualizo pagina completa");
         }
+        // else if (header == HEADER_actualizar_pagina_completa){
+
+        //     uint32_t pid;
+        //     uint32_t direccion_fisica;
+        //     char* datos = NULL;
+        //     buffer_read(buffer, &pid, sizeof(uint32_t));
+        //     buffer_read(buffer, &direccion_fisica, sizeof(uint32_t));
+        //     datos = buffer_read_string(buffer);
+
+        //     usleep(config_memoria.retardo_memoria * 1000); // retardo memoria
+        //     escribir_memoria(pid, direccion_fisica, datos, config_memoria.tam_pagina);
+
+        //     free(datos);
+
+        //     paquete_crear_y_enviar_vacio(socket_cliente, HEADER_OK);
+        //     // log_debug(logger_memoria, "## Se actualizo pagina completa");
+        // }
         else{
             log_debug(logger_memoria, "## Operación desconocida.");
         }
