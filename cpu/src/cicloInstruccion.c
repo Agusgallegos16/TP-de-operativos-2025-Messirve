@@ -167,9 +167,9 @@ bool ejecutar_siguiente_instruccion(t_instruccion instruccion, t_pcb* pcb){
 
             log_info(logger,"## PID: %u - Ejecutando: DUMP MEMORY", pcb->pid);
 
-            ejecutar_dump_memory(pcb);
-
             pcb->programCounter++;
+            
+            ejecutar_dump_memory(pcb);
 
             tlb_desalojar_proceso();
             cache_desalojar_proceso(pcb->pid);

@@ -20,7 +20,7 @@ bool chequear_interrupcion(bool terminarEjecucion) {
             return true;
         } else {
             // ¡Se encontró un byte fantasma/incorrecto!
-            log_warning(logger, "Se recibió un byte de interrupción con header incorrecto: %d. Drenando el socket.", header_recibido);
+            // log_warning(logger, "Se recibió un byte de interrupción con header incorrecto: %d. Drenando el socket.", header_recibido);
 
             // <-- INICIO DE LA CORRECCIÓN: LÓGICA DE DRENAJE -->
             // Limpiamos CUALQUIER otro dato residual que pueda haber en el socket.

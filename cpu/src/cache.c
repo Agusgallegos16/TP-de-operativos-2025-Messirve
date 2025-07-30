@@ -58,20 +58,20 @@ int insertar_entrada(t_entrada_cache* nueva_entrada) {
         cache->mano = nuevo_nodo;
         cache->cantidad++;
 
-        log_info(logger, "PID: %u - CACHE ADD - Pagina: %u", 
-                 nueva_entrada->pid, nueva_entrada->nro_pagina);
+        log_info(logger, "PID: %u - CACHE ADD - Pagina: %u", nueva_entrada->pid, nueva_entrada->nro_pagina);
         return 1;
     }
 
     // Caso 2: Cache llena - Reemplazar
     int pagina_victima = -1;
     
-    if (strcmp(cpu_config->reemplazo_cache, "CLOCK") == 0) {
-        pagina_victima = clock_reemplazo();
-    } 
-    else if (strcmp(cpu_config->reemplazo_cache, "CLOCK-M") == 0) {
+    if (strcmp(cpu_config->reemplazo_cache, "CLOCK-M") == 0) {
         pagina_victima = clock_m_reemplazo();
     }
+    else if (strcmp(cpu_config->reemplazo_cache, "CLOCK") == 0) {
+        pagina_victima = clock_reemplazo();
+    } 
+    
 
     if (pagina_victima == -1) {
         log_error(logger, "No se pudo encontrar víctima para reemplazo");
@@ -82,9 +82,7 @@ int insertar_entrada(t_entrada_cache* nueva_entrada) {
     t_entrada_cache* entrada_victima = cache->mano->entrada;
     
     if (fue_modificada(entrada_victima)) {
-        actualizar_memoria(entrada_victima->pid, 
-                          entrada_victima->contenido,
-                          entrada_victima->direccion_fisica);
+        actualizar_memoria(entrada_victima->pid, entrada_victima->contenido, entrada_victima->direccion_fisica);
     }
 
     // Liberar recursos de la víctima
@@ -93,10 +91,8 @@ int insertar_entrada(t_entrada_cache* nueva_entrada) {
 
     // Reemplazar con la nueva entrada
     cache->mano->entrada = nueva_entrada;
-    cache->mano->entrada->bit_uso = 1;  // Marcar como usado
 
-    log_info(logger,"PID: %u - Cache Add - Pagina: %u", nueva_entrada->pid, nueva_entrada->nro_pagina);
-
+    log_info(logger,"PID: %u - CACHE ADD - Pagina: %u", nueva_entrada->pid, nueva_entrada->nro_pagina);
 
     avanzar_mano();
     return 1;
@@ -119,7 +115,7 @@ int clock_reemplazo() {
         } else { // Dar segunda oportunidad
             cache->mano->entrada->bit_uso = 0;
         }
-        avanzar_mano(cache);
+        avanzar_mano();
     } while (cache->mano != inicio);
 
     // Si todos tenían bit_uso=1, se selecciona la actual (que ahora tiene bit_uso=0)
@@ -133,44 +129,33 @@ int clock_reemplazo() {
 
 // Implementación CLOCK-M que deja la mano en la víctima
 int clock_m_reemplazo() {
-    if (cache->mano == NULL || cache->cantidad == 0) return -1;
+    if (!cache || !cache->mano) return -1;
 
     t_nodo_cache* inicio = cache->mano;
-    int pagina_victima = -1;
+    int victima = -1;
     
-    // Buscar en orden de preferencia: (0,0), (0,1), (1,0), (1,1)
-    for (int intento = 0; intento < 2; intento++) {
-        cache->mano = inicio;  // Volver al inicio para cada pasada
+    // Buscar en 4 clases (de 0 a 3)
+    for (int clase = 0; clase < 4 && victima == -1; clase++) {
+        cache->mano = inicio;
         
         do {
-            if (cache->mano->entrada->bit_uso == 0) {
-                uint8_t bit_mod = cache->mano->entrada->bit_modificado;
-                
-                // Primera pasada busca (0,0)
-                if (intento == 0 && bit_mod == 0) {
-                    pagina_victima = cache->mano->entrada->nro_pagina;
-                    break;
-                }
-                // Segunda pasada busca (0,1)
-                else if (intento == 1) {
-                    pagina_victima = cache->mano->entrada->nro_pagina;
-                    break;
-                }
+            int estado = (cache->mano->entrada->bit_uso << 1) | 
+                         cache->mano->entrada->bit_modificado;
+            
+            if (estado == clase) {
+                victima = cache->mano->entrada->nro_pagina;
+                break;
             }
             
-            // En la primera pasada, dar segunda oportunidad
-            if (intento == 0) {
-                cache->mano->entrada->bit_uso = 0;
-            }
-            
-            avanzar_mano(cache);
+            if (clase < 2) cache->mano->entrada->bit_uso = 0;
+            avanzar_mano();
         } while (cache->mano != inicio);
-        
-        if (pagina_victima != -1) break;
     }
-    log_info(logger,"Se elimino victima CACHE - Pagina %u por CLOCK-M", cache->mano->entrada->nro_pagina);
-    return pagina_victima;
+    
+    log_info(logger,"Se elimino victima CACHE - Pagina %u por CLOCK", cache->mano->entrada->nro_pagina);
+    return victima;
 }
+
 
 // Función para avanzar la mano
 void avanzar_mano() {

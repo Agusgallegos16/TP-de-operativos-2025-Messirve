@@ -75,8 +75,8 @@ void ejecutar_write(argsWRITE* args, t_log* logger, t_pcb* pcb) {
     
     if(desplazamiento>paginacion.tam_pagina){
         log_warning(logger,"El desplazamiento es mayor al tamanio de pagina");
-        log_error(logger,"No se puede realizar la instruccion de escritura del proceso %u", pcb->pid);
     }
+
     int marco = -1;
     t_entrada_cache* entrada = NULL;
 

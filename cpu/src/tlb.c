@@ -74,6 +74,8 @@ void tlb_insertar_entrada(uint32_t nuevoPid, uint32_t nuevoNro_pagina, uint32_t 
                 log_debug(logger,"Eliminando victima de TLB - Pagina %u por FIFO", victima->nro_pagina);
                 free(victima);
                 tlb->cantidad--;
+            }else{
+                log_warning(logger,"No se elimino la victima");
             }
         } 
         else if (strcmp(cpu_config->reemplazo_tlb, "LRU") == 0) {
@@ -82,6 +84,8 @@ void tlb_insertar_entrada(uint32_t nuevoPid, uint32_t nuevoNro_pagina, uint32_t 
                 log_debug(logger,"Eliminando victima de TLB - Pagina %u por LRU", victima->nro_pagina);
                 free(victima);
                 tlb->cantidad--;
+            }else{
+                log_warning(logger,"No se elimino la victima");
             }
         }
     }
@@ -97,7 +101,6 @@ void tlb_insertar_entrada(uint32_t nuevoPid, uint32_t nuevoNro_pagina, uint32_t 
     list_add(tlb->entradas, nueva_entrada);
     tlb->cantidad++;
     log_info(logger,"PID: %u - TLB Add - Pagina: %u", nuevoPid, nuevoNro_pagina);
-
 }
 
 void tlb_desalojar_proceso() {
@@ -151,13 +154,14 @@ t_entrada_tlb* tlb_eliminar_victima_lru() {
     uint64_t tiempo_mas_antiguo = UINT64_MAX;
     
     t_list_iterator* iter = list_iterator_create(tlb->entradas);
+    
+    t_entrada_tlb* entrada = list_get(tlb->entradas, 0);
     while(list_iterator_has_next(iter)) {
-        t_entrada_tlb* entrada = list_iterator_next(iter);
-
         if (entrada->ultimo_acceso < tiempo_mas_antiguo) {
             victima = entrada;
             tiempo_mas_antiguo = entrada->ultimo_acceso;
         }
+        entrada = list_iterator_next(iter);
     }
     list_iterator_destroy(iter);
 
