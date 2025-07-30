@@ -108,6 +108,7 @@ void registrar_metricas_finales(t_pcb* pcb){
     uint32_t exit_count = p_exit_count ? *p_exit_count : 0;
     uint64_t exit_time  = p_exit_time  ? *p_exit_time  : 0;
     
+    float tiempo_promedio_ready = (float)(*p_ready_time) / (*p_ready_count);
     pthread_mutex_unlock(&pcb->mutex_pcb);
     
     log_info(logger, "## PID: %d  - Metricas finales:\n"
@@ -117,7 +118,8 @@ void registrar_metricas_finales(t_pcb* pcb){
         "  BLOCKED:      %u (%" PRIu64 " ms)\n"
         "  SUSP_READY:   %u (%" PRIu64 " ms)\n"
         "  SUSP_BLOCKED: %u (%" PRIu64 " ms)\n"
-        "  EXIT:         %u (%" PRIu64 " ms)",
+        "  EXIT:         %u (%" PRIu64 " ms)\n"
+        "  Tiempo Promedio de Espera en READY: %.2f",
         pcb->pid, 
         new_count, new_time,
         ready_count, ready_time,
@@ -125,7 +127,7 @@ void registrar_metricas_finales(t_pcb* pcb){
         blocked_count, blocked_time,
         susp_ready_count, susp_ready_time,
         susp_blocked_count, susp_blocked_time,
-        exit_count, exit_time);
+        exit_count, exit_time, tiempo_promedio_ready);
 }
 
 bool manejar_espacio_memoria(t_pcb* pcb){
