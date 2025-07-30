@@ -110,7 +110,7 @@ void registrar_metricas_finales(t_pcb* pcb){
     
     pthread_mutex_unlock(&pcb->mutex_pcb);
     
-    log_info(logger, "## PID: %d  - Metricas de estado:\n"
+    log_info(logger, "## PID: %d  - Metricas finales:\n"
         "  NEW:          %u (%" PRIu64 " ms)\n"
         "  READY:        %u (%" PRIu64 " ms)\n"
         "  EXECUTE:      %u (%" PRIu64 " ms)\n"

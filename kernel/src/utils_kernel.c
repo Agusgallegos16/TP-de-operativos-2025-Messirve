@@ -192,30 +192,52 @@ void cerrar_hilos_kernel (t_planificadores* planificador, t_io_manager* io_manag
     log_debug(logger, "Todos los hilos han finalizado. Liberando recursos...");
 }
 
+
+bool lista_contiene_pcb(t_list* lista, t_pcb* pcb_a_verificar) {
+    bool _pcb_mismo_pid(void* elemento) {
+        return ((t_pcb*)elemento)->pid == pcb_a_verificar->pid;
+    }
+    return list_any_satisfy(lista, _pcb_mismo_pid);
+}
+
+
+void agregar_lista_sin_duplicados(t_list* lista_destino, t_list* lista_fuente) {
+    // Recorremos la lista fuente con un bucle for estándar.
+    for (int i = 0; i < list_size(lista_fuente); i++) {
+        // Obtenemos el elemento en la posición i.
+        t_pcb* pcb_candidato = (t_pcb*)list_get(lista_fuente, i);
+        
+        // Si el PCB candidato no está ya en nuestra lista final, lo agregamos.
+        if (!lista_contiene_pcb(lista_destino, pcb_candidato)) {
+            list_add(lista_destino, pcb_candidato);
+        }
+    }
+}
+
+
 void finalizar_procesos_activos(t_planificadores* planificador, t_io_manager* io_manager) {
     log_debug(logger, "Finalizando todos los procesos activos del sistema...");
 
-    // 1. Creamos una lista temporal para no modificar las originales mientras iteramos.
     t_list* pcb_a_finalizar = list_create();
 
-   
-    list_add_all(pcb_a_finalizar, planificador->cola_new->elements);
-    list_add_all(pcb_a_finalizar, planificador->cola_ready->elements);
-    list_add_all(pcb_a_finalizar, planificador->procesos_en_ejecucion);
-    list_add_all(pcb_a_finalizar, planificador->cola_susp_blocked->elements);
-    list_add_all(pcb_a_finalizar, planificador->cola_susp_ready->elements);
+    // Usamos nuestra función corregida para garantizar unicidad.
+    agregar_lista_sin_duplicados(pcb_a_finalizar, planificador->cola_new->elements);
+    agregar_lista_sin_duplicados(pcb_a_finalizar, planificador->cola_ready->elements);
+    agregar_lista_sin_duplicados(pcb_a_finalizar, planificador->procesos_en_ejecucion);
+    agregar_lista_sin_duplicados(pcb_a_finalizar, planificador->cola_susp_blocked->elements);
+    agregar_lista_sin_duplicados(pcb_a_finalizar, planificador->cola_susp_ready->elements);
 
+    // Hacemos lo mismo para las colas de I/O.
     t_list* colas_io = dictionary_elements(io_manager->colas_de_espera);
-    for(int i=0; i < list_size(colas_io); i++) {
+    for (int i = 0; i < list_size(colas_io); i++) {
         t_queue* cola = list_get(colas_io, i);
-        list_add_all(pcb_a_finalizar, cola->elements);
+        agregar_lista_sin_duplicados(pcb_a_finalizar, cola->elements);
     }
     list_destroy(colas_io);
     
+    log_debug(logger, "Se finalizarán %d procesos únicos.", list_size(pcb_a_finalizar));
 
-    log_debug(logger, "Se finalizarán %d procesos.", list_size(pcb_a_finalizar));
-
-    // Usamos un bucle for simple para iterar y finalizar cada PCB.
+    // El resto de la función sigue igual.
     for (int i = 0; i < list_size(pcb_a_finalizar); i++) {
         t_pcb* pcb = list_get(pcb_a_finalizar, i);
         manejar_syscall_exit(planificador, io_manager, pcb);

@@ -237,19 +237,8 @@ void* hilo_planificador_corto_plazo(void* arg) {
 
 // Algoritmo srt y sjf
 
-void insertar_ordenado_srt_o_sfj(t_planificadores *planificador, t_pcb *pcb){
-    // Lista temporal para ordenar
-    t_list* lista_temporal = list_create();
-    while (!queue_is_empty(planificador->cola_ready)) {
-        list_add(lista_temporal, queue_pop(planificador->cola_ready));
-    }
-    list_add(lista_temporal, pcb);
-    list_sort(lista_temporal, &comparador_sjf);
-    for (int i = 0; i < list_size(lista_temporal); i++) {
-        t_pcb* pcb_ordenado = list_get(lista_temporal, i);
-        queue_push(planificador->cola_ready, pcb_ordenado);
-    }
-    list_destroy(lista_temporal);
+void insertar_ordenado_srt_o_sfj(t_planificadores *planificador, t_pcb *pcb) {
+    list_add_sorted(planificador->cola_ready->elements, pcb, &comparador_sjf);
 }
 
 bool comparador_sjf(void* pcb1_void, void* pcb2_void){
