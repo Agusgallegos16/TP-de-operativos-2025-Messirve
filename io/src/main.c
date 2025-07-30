@@ -37,7 +37,8 @@ int main(int argc, char* argv[]) {
     // ======= Atender pedidos del Kernel ========
 
     atender_kernel_io(socket_kernel);
-
+    
+    log_debug(logger, "Cancelando y esperando hilos de IO pendientes...");
     pthread_mutex_lock(&g_mutex_lista_hilos_io);
     for (int i = 0; i < list_size(g_lista_hilos_io); i++) {
         pthread_t* hilo = list_get(g_lista_hilos_io, i);
