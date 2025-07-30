@@ -181,7 +181,6 @@ void mover_a_bloqued(t_planificadores *planificador, t_pcb *pcb){
             pcb->cpu_socket = -1;
         }
     }
-    log_debug(logger, "PID %d bloqueado correctamente", pcb->pid);
 }
 
 void* hilo_planificador_corto_plazo(void* arg) {
@@ -254,11 +253,11 @@ void actualizar_burst_estimado(t_pcb* pcb, uint32_t tiempo_real_ejecutado, bool 
         if (pcb->burst_restante < 0) {
             pcb->burst_restante = 0;
         }
-        log_info(logger, "## PID: %d - Desalojado. Ráfaga restante: %.2f ms", pcb->pid, pcb->burst_restante);
+        log_info(logger, "## PID: %d - Desalojado por algoritmo SJF/SRT. Ráfaga restante: %.2f ms", pcb->pid, pcb->burst_restante);
     } else {
         pcb->burst_estimado = (alpha * tiempo_real_ejecutado) + ((1 - alpha) * pcb->burst_estimado);
         pcb->burst_restante = 0;
-        log_info(logger, "## PID: %d - Ráfaga finalizada. Nueva estimación: %.2f ms", pcb->pid, pcb->burst_estimado);
+        log_debug(logger, "## PID: %d - Ráfaga finalizada. Nueva estimación: %.2f ms", pcb->pid, pcb->burst_estimado);
     }
 }
 
@@ -546,7 +545,6 @@ void mover_a_exit(t_planificadores *planificador, t_pcb *pcb){
     
     actualizar_metricas_pcb(pcb, EXIT);
     
-    log_info(logger, "## PID: %d finalizado (EXIT)", pcb->pid);
 }
 
 // algoritmo PMCP

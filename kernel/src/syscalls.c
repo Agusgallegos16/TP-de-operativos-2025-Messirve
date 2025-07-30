@@ -59,7 +59,7 @@ void _finalizar_proceso(t_planificadores* planificador, t_io_manager* io_manager
     if(hay_nuevos){
         sem_post(&planificador->semaforo_new);
     }
-    log_debug(logger, "## PID: %d  - EXIT completado", pcb->pid);
+    log_debug(logger, "## PID: %d  - Finaliza el proceso", pcb->pid);
 }
 
 void registrar_metricas_finales(t_pcb* pcb){
@@ -200,10 +200,9 @@ void manejar_dump_memory(t_planificadores* planificador, t_io_manager* io_manage
         log_error(logger, "## PID: %d - Error: DUMP_MEMORY solo se salla desde EXEC", pcb->pid);
         return;
     }
-    log_info(logger, "## PID: %d  - Solicitó syscall: DUMP_MEMORY", pcb->pid);
     //bloquea el proceso
     bloquear_proceso(pcb, planificador);
-    log_debug(logger, "## PID: %d - BLOQUEADO (Esperando dump)", pcb->pid);
+    log_info(logger, "## PID: %d - Bloqueado por dump", pcb->pid);
     //envia la solicitud a memoria
     t_buffer* buffer_peticion = buffer_create();
     buffer_add(buffer_peticion, &(pcb->pid), sizeof(uint32_t));
@@ -275,7 +274,7 @@ void manejar_IO(t_planificadores* planificador, t_io_manager* io_manager, t_pcb*
     pthread_mutex_unlock(&pcb->mutex_pcb);
     
     queue_push(cola_espera, pcb);
-    log_debug(logger, "## PID: %d  encolado en la cola de espera de '%s'", pcb->pid, nombre_dispositivo);
+    log_info(logger, "## PID: %d - Bloqueado por IO: '%s'", pcb->pid, nombre_dispositivo);
     
     mover_a_bloqued(planificador, pcb);
 
@@ -313,7 +312,7 @@ void finalizar_io (t_io_manager* io_manager, int pid, char* nombre_dispositivo){
         log_warning(logger, "FIN_IO para PID %d recibido, pero el PCB no fue encontrado en el sistema.", pid);
         return; 
     }
-    log_info(logger, "## PID: %d - Finalizó IO en %s. Dispositivo liberado.", pid, nombre_dispositivo);
+    log_info(logger, "## PID: %d - Finalizó IO en %s.", pid, nombre_dispositivo);
     if (pcb_que_termino->estado == BLOCKED) {
         mover_a_ready(io_manager->planificador, pcb_que_termino);
         if (strcmp(config_kernel->algoritmo_corto_plazo, "SRT") == 0) {
@@ -326,7 +325,7 @@ void finalizar_io (t_io_manager* io_manager, int pid, char* nombre_dispositivo){
         pthread_mutex_unlock(&io_manager->planificador->mutex_susp);
         actualizar_metricas_pcb(pcb_que_termino, SUSP_READY);
     }
-
+    
     intentar_despachar_io(io_manager, nombre_dispositivo);
 }
 
@@ -352,7 +351,7 @@ void registrar_dispositivo_io(t_io_manager* io_manager, char* nombre_dispositivo
     pthread_mutex_init(&disp->mutex, NULL);
 
     list_add(io_manager->dispositivos, disp);
-    log_info(logger, "Dispositivo I/O '%s' registrado con éxito en socket %d.", nombre_dispositivo, socket_dispositivo);
+    log_debug(logger, "Dispositivo I/O '%s' registrado con éxito en socket %d.", nombre_dispositivo, socket_dispositivo);
     
     if(!dictionary_has_key(io_manager->colas_de_espera, nombre_dispositivo)) {
         t_queue* nueva_cola = queue_create();

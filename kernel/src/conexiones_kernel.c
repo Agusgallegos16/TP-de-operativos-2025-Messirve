@@ -113,7 +113,7 @@ void* atender_conexion_dispatch(void* args){
     if(header_handshake == HEADER_HANDSHAKE_CPU) {
         char* id_cpu = malloc(buffer_handshake->size);
         buffer_read(buffer_handshake, id_cpu, buffer_handshake->size);
-        log_info(logger, "Recibido ID '%s' en conexión DISPATCH.", id_cpu);
+        log_debug(logger, "Recibido ID '%s' en conexión DISPATCH.", id_cpu);
         registrar_socket_cpu(planificador, id_cpu, socket_dispatch, -1);
         free(id_cpu);
         buffer_destroy(buffer_handshake);
@@ -141,23 +141,24 @@ void* atender_conexion_dispatch(void* args){
                 buffer_read(buffer, &pid_padre, sizeof(uint32_t));
                 buffer_read(buffer, &tamanio_nuevo, sizeof(uint32_t));
                 char* path_nuevo_proceso = buffer_read_string(buffer);
+                
                 if(path_nuevo_proceso == NULL){
                     log_error(logger, "error init proc");
                 } 
+                log_info(logger, "## PID: %d - Solicito syscall: INIT_PROC", pid_padre);
                 log_debug(logger, "INIT. PROC PID: %d, TAMANIO: %d, PATH: %s", pid_padre, tamanio_nuevo, path_nuevo_proceso);
                 manejar_init_proc(path_nuevo_proceso, tamanio_nuevo, planificador);
                 free(path_nuevo_proceso);
                 break;
             }
             case HEADER_instruccion_EXIT: {
-                log_debug(logger, "se recibio syscall exit");
                 uint32_t pid;
                 uint32_t pc;
 
                 buffer_read(buffer, &pid, sizeof(uint32_t));
                 buffer_read(buffer, &pc, sizeof(uint32_t));
             
-                log_debug(logger, "EXIT PID: %d, PC: %d", pid, pc);
+                log_info(logger, "## PID: %d - Solicito syscall: EXIT", pid);
 
                 t_pcb* pcb = buscar_pcb_global(planificador, io_manager, pid);
                 pthread_mutex_lock(&pcb->mutex_pcb);
@@ -178,8 +179,9 @@ void* atender_conexion_dispatch(void* args){
                 buffer_read(buffer, &tiempo_bloqueo, sizeof(uint32_t));
                 buffer_read(buffer, &tiempo_ejecutado, sizeof(uint32_t));
                 char* nombre_dispositivo = buffer_read_string(buffer);
+
+                log_info(logger, "## PID: %d - Solicito syscall: IO", pid);
                 
-                log_debug(logger, "instruccion IO: pid %d, pc %d, tiempo bloqueo %d, tiempo ejecutado: %d nombre_dispositivo %s", pid, pc, tiempo_bloqueo, tiempo_ejecutado, nombre_dispositivo);
                 t_pcb* pcb = buscar_pcb_global(planificador, io_manager, pid);
                 
                 if(pcb){
@@ -203,6 +205,8 @@ void* atender_conexion_dispatch(void* args){
                 buffer_read(buffer, &pc, sizeof(uint32_t));
                 buffer_read(buffer, &tiempo_ejecutado, sizeof(uint32_t));
 
+                log_info(logger, "## PID: %d - Solicito syscall: DUMP MEMORY", pid);
+                
                 t_pcb* pcb = buscar_pcb_global(planificador, io_manager, pid);
                 
                 pthread_mutex_lock(&pcb->mutex_pcb);
@@ -278,7 +282,7 @@ void atender_conexion_interrupt(void* args){
         if (header == HEADER_HANDSHAKE_CPU) {
             char* id_cpu = malloc(buffer->size);
             buffer_read(buffer, id_cpu, buffer->size);
-            log_info(logger, "Recibido ID '%s' en conexión INTERRUPT.", id_cpu);
+            log_debug(logger, "Recibido ID '%s' en conexión INTERRUPT.", id_cpu);
             registrar_socket_cpu(planificador, id_cpu, -1, socket_interrupt);
             free(id_cpu);
         } else {
@@ -309,7 +313,7 @@ void servidor_dispatch(void* arg){
     t_planificadores* planificador = argumentos->planificador;
     t_io_manager* io_manager = argumentos->io_manager;
     socket_servidor_dispatch = iniciar_servidor(config_kernel->puerto_escucha_dispatch);
-    log_info(logger, "Kernel esperando conexiones de CPU en puerto DISPATCH..."); 
+    log_debug(logger, "Kernel esperando conexiones de CPU en puerto DISPATCH..."); 
     while(!g_shutdown_flag){
         int socket_dispatch = esperar_atender_cliente(socket_servidor_dispatch, logger, "CPU");
         if (g_shutdown_flag) break;
@@ -335,7 +339,7 @@ void servidor_interrupt(void* arg){
     t_args_servidores* argumentos = (t_args_servidores*)arg;
     t_planificadores* planificador = argumentos->planificador;
     socket_servidor_interrupt = iniciar_servidor(config_kernel->puerto_escucha_interrupt);
-    log_info(logger, "Kernel esperando conexiones de CPU en puerto INTERRUPT...");
+    log_debug(logger, "Kernel esperando conexiones de CPU en puerto INTERRUPT...");
     
     while(!g_shutdown_flag) {
         int socket_interrupt = esperar_atender_cliente(socket_servidor_interrupt, logger, "CPU");
