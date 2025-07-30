@@ -42,4 +42,5 @@ void liberar_recursos(int socket_kernel);
 
 void handle_shutdown_signal(int signum);
 
+void limpiar_argumentos_io(void* arg);
 #endif

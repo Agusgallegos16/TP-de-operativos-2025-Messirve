@@ -1,9 +1,15 @@
 #include "main.h"
+extern pthread_mutex_t g_mutex_lista_hilos_io;
+extern t_list* g_lista_hilos_io;
 
 int main(int argc, char* argv[]) {
 
     config = iniciar_config("io.config");
     logger = iniciar_logger(config,"io.log","io");
+
+    g_lista_hilos_io = list_create();
+    pthread_mutex_init(&g_mutex_lista_hilos_io, NULL);
+
     struct sigaction sa;
     sa.sa_handler = handle_shutdown_signal; 
     sigemptyset(&sa.sa_mask); 
@@ -32,6 +38,19 @@ int main(int argc, char* argv[]) {
 
     atender_kernel_io(socket_kernel);
 
+    pthread_mutex_lock(&g_mutex_lista_hilos_io);
+    for (int i = 0; i < list_size(g_lista_hilos_io); i++) {
+        pthread_t* hilo = list_get(g_lista_hilos_io, i);
+        pthread_cancel(*hilo); // 1. Enviamos señal de cancelación
+    }
+    for (int i = 0; i < list_size(g_lista_hilos_io); i++) {
+        pthread_t* hilo = list_get(g_lista_hilos_io, i);
+        pthread_join(*hilo, NULL); // 2. Esperamos a que terminen y limpien
+    }
+    pthread_mutex_unlock(&g_mutex_lista_hilos_io);
+
+    list_destroy_and_destroy_elements(g_lista_hilos_io, free); // Liberamos la lista y los pthread_t*
+    pthread_mutex_destroy(&g_mutex_lista_hilos_io);
 
     log_info(logger, "Módulo I/O finalizado correctamente.");
     liberar_recursos(socket_kernel);

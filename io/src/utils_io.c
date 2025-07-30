@@ -4,6 +4,8 @@
 t_log* logger = NULL;
 t_config* config = NULL;
 sig_atomic_t g_shutdown_flag = 0;
+pthread_mutex_t g_mutex_lista_hilos_io;
+t_list* g_lista_hilos_io;
 
 int conectarse_con_kernel(t_log* logger,t_config* config, char* nombre_dispositivo){
     char* puerto_kernel = config_get_string_value(config, "PUERTO_KERNEL");
@@ -56,13 +58,15 @@ void atender_kernel_io(int socket_kernel){
             //log de inicio
             log_info(logger,"## PID: %d - Inicio de IO - Tiempo: %d ms", pid, tiempo_ms);
             //simular operacion (no bloqueante)
-            pthread_t hilo_io;
+            pthread_t* hilo_io = malloc(sizeof(pthread_t));
             t_args_hilo_io* argumentos = malloc(sizeof(t_args_hilo_io));
             argumentos->socket_kernel = socket_kernel;
             argumentos->pid = pid;
             argumentos->tiempo_io = tiempo_ms;
-            pthread_create(&hilo_io, NULL, hilo_simular_io, (void*)argumentos);
-            pthread_detach(hilo_io);
+            pthread_create(hilo_io, NULL, hilo_simular_io, (void*)argumentos);
+            pthread_mutex_lock(&g_mutex_lista_hilos_io);
+            list_add(g_lista_hilos_io, hilo_io);
+            pthread_mutex_unlock(&g_mutex_lista_hilos_io);
             break;
         }
         case HEADER_interrupcion_io:{
@@ -82,8 +86,11 @@ void atender_kernel_io(int socket_kernel){
 void* hilo_simular_io(void* argumentos){
     t_args_hilo_io* datos = (t_args_hilo_io*)argumentos;
 
+    pthread_cleanup_push(limpiar_argumentos_io, datos);
+    
     //simula tiempo de operacion
     usleep(datos->tiempo_io * 1000);
+
     //avisar a Kernel
     t_buffer* buffer = buffer_create();
     buffer_add(buffer, &datos->pid, sizeof(uint32_t));
@@ -92,7 +99,9 @@ void* hilo_simular_io(void* argumentos){
     log_info(logger, "##PID: %d - Fin de IO", datos->pid);
 
     buffer_destroy(buffer);
-    free(datos);
+
+    pthread_cleanup_pop(1);
+
     return NULL;
 }
 
@@ -100,4 +109,8 @@ void liberar_recursos(int socket_kernel){
     if (logger) log_destroy(logger);
     if(config) config_destroy(config);
     if (socket_kernel != -1) close(socket_kernel);
+}
+
+void limpiar_argumentos_io(void* arg) {
+    free(arg);
 }
