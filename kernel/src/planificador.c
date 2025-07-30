@@ -300,10 +300,14 @@ void verificar_desalojo(t_planificadores* planificador) {
     }
 
     if (candidato_a_desalojar != NULL && mas_corto_en_ready->burst_restante < candidato_a_desalojar->burst_restante) {
-        log_debug(logger, "## PID: %d (%.2f ms) desaloja a PID: %d (%.2f ms)", mas_corto_en_ready->pid, mas_corto_en_ready->burst_restante, candidato_a_desalojar->pid, candidato_a_desalojar->burst_restante);
+        bool fue_desalojado = enviar_interrupcion(planificador, candidato_a_desalojar);
         
-        candidato_a_desalojar->desalojo_en_curso = true; 
-        enviar_interrupcion(planificador, candidato_a_desalojar);
+        if(fue_desalojado){
+            log_debug(logger, "## PID: %d (%.2f ms) desaloja a PID: %d (%.2f ms)", mas_corto_en_ready->pid, mas_corto_en_ready->burst_restante, candidato_a_desalojar->pid, candidato_a_desalojar->burst_restante);
+            candidato_a_desalojar->desalojo_en_curso = true; 
+        }else{
+            log_error(logger, "se quiso desalojar un proceso que no estaba en execute");
+        }
     }
 
     pthread_mutex_unlock(&planificador->mutex_ready);

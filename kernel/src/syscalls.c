@@ -233,8 +233,10 @@ void bloquear_proceso(t_pcb* pcb, t_planificadores* planificador){
         log_error(logger, "Intento de bloquear proceso inválido");
         return;
     }
-    pthread_mutex_lock(&pcb->mutex_pcb);
+    int socket_cpu_a_liberar = pcb->cpu_socket;
     int estado_anterior = pcb->estado;
+    
+    pthread_mutex_lock(&pcb->mutex_pcb);
     actualizar_metricas_pcb_unsafe(pcb, BLOCKED);
     if (estado_anterior == EXECUTE) {
         pthread_mutex_lock(&planificador->mutex_execute);
@@ -242,10 +244,10 @@ void bloquear_proceso(t_pcb* pcb, t_planificadores* planificador){
         pthread_mutex_unlock(&planificador->mutex_execute);
     }
     // Liberar CPU
-        if(pcb->cpu_socket != -1) {
-            liberar_cpu(planificador, pcb->cpu_socket);
-            pcb->cpu_socket = -1;
-        }
+    if (socket_cpu_a_liberar != -1){
+        liberar_cpu(planificador, pcb->cpu_socket);
+        pcb->cpu_socket = -1;
+    }
     pthread_mutex_unlock(&pcb->mutex_pcb);
 }
 
