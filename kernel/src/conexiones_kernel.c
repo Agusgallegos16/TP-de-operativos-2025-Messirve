@@ -234,6 +234,11 @@ void* atender_conexion_dispatch(void* args){
                     actualizar_burst_estimado(pcb, tiempo_ejecutado, true);
                 }
                 pthread_mutex_unlock(&pcb->mutex_pcb);
+
+                pthread_mutex_lock(&planificador->mutex_execute);
+                list_remove_element(planificador->procesos_en_ejecucion, pcb);
+                pthread_mutex_unlock(&planificador->mutex_execute);
+                
                 liberar_cpu(planificador, pcb->cpu_socket);
                 mover_a_ready(planificador, pcb);
                 break;
