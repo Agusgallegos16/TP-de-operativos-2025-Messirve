@@ -6,50 +6,39 @@
 argsWRITE* deserializar_write(t_buffer* buffer) {
 
     argsWRITE* args = malloc(sizeof(argsWRITE));
-
     buffer_read(buffer, &args->direccion, sizeof(uint32_t));
     args->valor = buffer_read_string(buffer);
-
     return args;
 }
 
 argsREAD* deserializar_read(t_buffer* buffer) {
 
     argsREAD* args = malloc(sizeof(argsREAD));
-
     buffer_read(buffer, &args->direccion, sizeof(uint32_t));
     buffer_read(buffer, &args->size, sizeof(uint32_t));
-
     return args;
 }
 
 argsGOTO* deserializar_goto(t_buffer* buffer) {
     
     argsGOTO* args = malloc(sizeof(argsGOTO));
-
     buffer_read(buffer, &args->direccion, sizeof(uint32_t));
-
     return args;
 }
 
 argsIO* deserializar_io(t_buffer* buffer) {
     
     argsIO* args = malloc(sizeof(argsIO));
-
     args->dispositivo = buffer_read_string(buffer);
     buffer_read(buffer, &args->tiempo, sizeof(uint32_t));
-
     return args;
 }
 
 argsINIT_PROC* deserializar_init_proc(t_buffer* buffer) {
 
     argsINIT_PROC* args = malloc(sizeof(argsINIT_PROC));
-
     buffer_read(buffer, &args->tamanio, sizeof(uint32_t));
     args->nombre_proceso = buffer_read_string(buffer);
-    
-
     return args;
 }
 
@@ -109,7 +98,9 @@ void ejecutar_write(argsWRITE* args, t_log* logger, t_pcb* pcb) {
     uint32_t direccion_fisica = marco*paginacion.tam_pagina + desplazamiento;
     
     if(cpu_config->entradas_cache > 0 && marco >= 0){
-        cache_write(pcb->pid, nro_pagina,desplazamiento,args->valor);
+        cache_write(pcb->pid, nro_pagina, desplazamiento, args->valor);
+        log_info(logger, "PID: %d - Acción: ESCRIBIR en CACHE - Página: %u - Valor: %s", pcb->pid, nro_pagina, args->valor);
+        return;
     }
     else {
         int exito = memoria_write(direccion_fisica, strlen(args->valor), args->valor, pcb->pid);
@@ -118,7 +109,8 @@ void ejecutar_write(argsWRITE* args, t_log* logger, t_pcb* pcb) {
             return;
         }
     }
-    log_info(logger, "PID: %d - Acción: ESCRIBIR - Dirección física: %u - Valor: %s", pcb->pid, direccion_fisica, args->valor);
+    log_info(logger, "PID: %d - Acción: ESCRIBIR en MEMORIA - Dirección física: %u - Valor: %s", pcb->pid, direccion_fisica, args->valor);
+
 }
 
 
@@ -163,18 +155,14 @@ void ejecutar_read(argsREAD* args, t_log* logger, t_pcb* pcb){
     
     if(cpu_config->entradas_cache > 0 && marco >= 0){
         cadena = cache_read(pcb->pid, nro_pagina, desplazamiento, args->size);
+        log_info(logger, "PID: %d - Acción: LEER de CACHE - Página: %u - Valor: %s", pcb->pid, nro_pagina, cadena);
     }
     else{
         cadena = memoria_read(direccion_fisica, args->size, pcb->pid, marco);
-        if (cadena == NULL){
-            log_error(logger, "No se pudo realizar la operacion de lectura");
-            return;
-        }
+        log_info(logger, "PID: %d - Acción: LEER de MEMORIA - Direccion Fisica: %u - Valor: %s", pcb->pid, direccion_fisica, cadena);
     }
 
-    printf("[READ] PID %d leyó: %s", pcb->pid, cadena);
-
-    log_info(logger, "PID: %d - Acción: LEER - Direccion Fisica: %u - Valor: %s", pcb->pid, direccion_fisica, cadena);
+    printf("[READ] PID %d leyó: %s\n", pcb->pid, cadena);
 
     free(cadena);
 }
@@ -230,7 +218,6 @@ void ejecutar_init_proc(argsINIT_PROC* args, t_pcb* pcb){
 
 void ejecutar_dump_memory(t_pcb* pcb){
 
-
     t_buffer* buffer = buffer_create();
     buffer_add(buffer,&pcb->pid, sizeof(uint32_t));
     buffer_add(buffer,&pcb->programCounter, sizeof(uint32_t));
@@ -248,7 +235,6 @@ void ejecutar_dump_memory(t_pcb* pcb){
 
 
 void ejecutar_exit(t_pcb* pcb){
-
 
     t_buffer* buffer = buffer_create();
     buffer_add(buffer,&pcb->pid, sizeof(uint32_t));
@@ -306,6 +292,11 @@ char* memoria_read (uint32_t direccion_fisica, uint32_t size, uint32_t pid, uint
     buffer_log[size] = '\0';
     free(datos);
 
+    if (buffer_log == NULL){
+        log_error(logger, "No se pudo realizar la operacion de lectura");
+        return NULL;
+    }
+
     return buffer_log;
 }
 
@@ -343,4 +334,3 @@ int memoria_write (uint32_t direccion_fisica, uint32_t size, char* valor, uint32
         
     return 1;
 }
-

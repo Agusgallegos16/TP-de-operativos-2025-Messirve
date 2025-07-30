@@ -139,8 +139,7 @@ int clock_m_reemplazo() {
         cache->mano = inicio;
         
         do {
-            int estado = (cache->mano->entrada->bit_uso << 1) | 
-                         cache->mano->entrada->bit_modificado;
+            int estado = (cache->mano->entrada->bit_uso << 1) | cache->mano->entrada->bit_modificado;
             
             if (estado == clase) {
                 victima = cache->mano->entrada->nro_pagina;
@@ -152,7 +151,7 @@ int clock_m_reemplazo() {
         } while (cache->mano != inicio);
     }
     
-    log_info(logger,"Se elimino victima CACHE - Pagina %u por CLOCK", cache->mano->entrada->nro_pagina);
+    log_info(logger,"Se elimino victima CACHE - Pagina %u por CLOCK-M", cache->mano->entrada->nro_pagina);
     return victima;
 }
 
@@ -438,15 +437,15 @@ void cache_desalojar_proceso() {
 void cache_destruir() {
 
     if(cpu_config->entradas_cache==0) return;
-    if (cache == NULL) return;
-    if(cache->cantidad == 0) return;
-
+    if(cache == NULL) return;
+    // if(cache->cantidad == 0) return;
     // Primero desalojar contenido
     cache_desalojar_proceso();
     
     // Luego liberar la estructura principal
+    free(cache->cabeza);
+    free(cache->mano);
     free(cache);
-    cache = NULL;
     log_debug(logger,"CACHE liberada exitosamente");
 }
 
