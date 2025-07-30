@@ -29,6 +29,17 @@ void cargar_configuracion(t_config* config) {
     config_memoria.path_instrucciones = strdup(config_get_string_value(config, "PATH_INSTRUCCIONES"));
 }
 
+void destruir_configuracion(t_config* config){
+
+    free(config_memoria.puerto_escucha);
+    free(config_memoria.path_swapfile);
+    free(config_memoria.dump_path);
+    free(config_memoria.log_level);
+    free(config_memoria.path_instrucciones);
+
+    config_destroy(config);
+}
+
 char* generar_path_log(const char* path_config) {
     // Copiamos el path para no modificar el original
     char* config_path_copy = strdup(path_config);

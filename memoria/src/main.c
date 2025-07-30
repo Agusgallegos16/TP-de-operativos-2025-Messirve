@@ -68,7 +68,8 @@ int main(int argc, char* argv[]) {
 
     pthread_join(hilo_servidor, NULL);
 
-    config_destroy(config);
+
+    destruir_configuracion(config);
     destruir_todos_los_procesos();
     liberar_memoria_principal_y_bitmap_frames(); //libera el malloc de memoria y el bitmap_frames
     liberar_swap();

@@ -164,7 +164,7 @@ void* atender_cpu_memoria(void* socket_cliente_ptr){
             buffer_read(buffer, &pid, sizeof(uint32_t));
             buffer_read(buffer, &direccion_fisica, sizeof(uint32_t));
             buffer_read(buffer, &cantidad_de_bytes, sizeof(uint32_t));
-            char* datos = malloc(cantidad_de_bytes);
+            char* datos = NULL;
             datos = buffer_read_string(buffer);
 
             usleep(config_memoria.retardo_memoria * 1000); // retardo memoria
