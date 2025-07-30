@@ -451,7 +451,7 @@ void cargar_procesos_susp_ready(t_planificadores *planificador){
 
             buffer_destroy(buffer_respuesta_swap);
         }else{
-            log_error(logger, "## PID: %d - Memoria falló al realizar SWAP_IN.", pcb->pid);
+            log_warning(logger, "## PID: %d - No hay espacio en memoria para hacer SWAP_IN.", pcb->pid);
             if (buffer_respuesta_swap != NULL){
                 buffer_destroy(buffer_respuesta_swap);
                 }

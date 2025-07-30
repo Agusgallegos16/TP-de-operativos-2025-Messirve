@@ -47,6 +47,10 @@ int main(int argc, char* argv[]){
 
     free(args_servidores);
 
+    list_destroy_and_destroy_elements(g_sockets_cpu_activos, free);
+    list_destroy_and_destroy_elements(g_sockets_io_activos, free);
+    pthread_mutex_destroy(&g_mutex_sockets_activos);
+
     liberar_configuracion(config_kernel);
 
     log_info(logger, "Kernel finalizado exitosamente.");
