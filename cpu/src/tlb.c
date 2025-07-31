@@ -71,7 +71,7 @@ void tlb_insertar_entrada(uint32_t nuevoPid, uint32_t nuevoNro_pagina, uint32_t 
         if (strcmp(cpu_config->reemplazo_tlb, "FIFO") == 0) {
             t_entrada_tlb* victima = tlb_eliminar_victima_fifo(tlb);
             if (victima != NULL) {
-                log_debug(logger,"Eliminando victima de TLB - Pagina %u por FIFO", victima->nro_pagina);
+                log_debug(logger,"Se elimino victima de TLB - Pagina %u por FIFO", victima->nro_pagina);
                 free(victima);
                 tlb->cantidad--;
             }else{
@@ -81,7 +81,7 @@ void tlb_insertar_entrada(uint32_t nuevoPid, uint32_t nuevoNro_pagina, uint32_t 
         else if (strcmp(cpu_config->reemplazo_tlb, "LRU") == 0) {
             t_entrada_tlb* victima = tlb_eliminar_victima_lru(tlb);
             if (victima != NULL) {
-                log_debug(logger,"Eliminando victima de TLB - Pagina %u por LRU", victima->nro_pagina);
+                log_debug(logger,"Se elimino victima de TLB - Pagina %u por LRU", victima->nro_pagina);
                 free(victima);
                 tlb->cantidad--;
             }else{

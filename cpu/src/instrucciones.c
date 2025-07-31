@@ -194,7 +194,6 @@ void ejecutar_io(argsIO* args, t_pcb* pcb){
     paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_IO, buffer);
 
     log_debug(logger, "Instruccion IO envio Syscall de %s",args->dispositivo);
-    
     buffer_destroy(buffer);
 }
 
@@ -211,7 +210,6 @@ void ejecutar_init_proc(argsINIT_PROC* args, t_pcb* pcb){
     paquete_crear_y_enviar(sockets.kernel_dispatch, HEADER_instruccion_INIT_PROC, buffer);
 
     log_debug(logger, "Instruccion INIT_PROC envio Syscall con archivo de instrucciones");
-    
     buffer_destroy(buffer);
 }
 

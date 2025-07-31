@@ -29,6 +29,7 @@ void avanzar_mano();
 int cache_traer_contenido(uint32_t pid, uint32_t nro_pagina, uint32_t marco);
 char* traer_pagina_de_memoria(uint32_t direccion_fisica, uint32_t pid);
 void actualizar_memoria(uint32_t pid, char* contenido, uint32_t direccion_fisica);
+void enviar_a_memoria (uint32_t pid, char* contenido, uint32_t direccion_fisica);
 
 // Operaciones de lectura/escritura
 char* cache_read(uint32_t pid, uint32_t nro_pagina, uint32_t desplazamiento, uint32_t size);
@@ -37,5 +38,10 @@ void cache_write(uint32_t pid, uint32_t nro_pagina, uint32_t desplazamiento, cha
 // Funciones auxiliares
 bool fue_modificada(t_entrada_cache* victima);
 void insertar_string_en_posicion(char* pagina, size_t posicion, char* contenido);
+
+
+int recorrer_cache_primera_y_segunda_vuelta();
+int recorrer_cache_tercera_vuelta();
+int nuevo_clock_m();
 
 #endif

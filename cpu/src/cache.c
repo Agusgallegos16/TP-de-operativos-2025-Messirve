@@ -49,16 +49,27 @@ int insertar_entrada(t_entrada_cache* nueva_entrada) {
             // Primer elemento en cache vacía
             nuevo_nodo->siguiente = nuevo_nodo;
             cache->cabeza = nuevo_nodo;
-        } else {
-            // Insertar después del nodo actual de la mano
-            nuevo_nodo->siguiente = cache->mano->siguiente;
-            cache->mano->siguiente = nuevo_nodo;
-        }
+            // cache->mano = nuevo_nodo; // La mano apunta al nuevo nodo
+        } else{
 
+            nuevo_nodo->siguiente = cache->cabeza;
+            cache->mano->siguiente = nuevo_nodo;
+
+            // nuevo_nodo->siguiente = cache->cabeza;
+            // cache->mano = nuevo_nodo;
+            
+            // nuevo_nodo->siguiente = cache->mano->siguiente;
+            // cache->mano->siguiente = nuevo_nodo;
+        }
         cache->mano = nuevo_nodo;
         cache->cantidad++;
 
         log_info(logger, "PID: %u - CACHE ADD - Pagina: %u", nueva_entrada->pid, nueva_entrada->nro_pagina);
+
+        // log_warning(logger, "Mano en página %d", cache->mano->entrada->nro_pagina);
+        cache->mano = cache->mano->siguiente;
+        // log_warning(logger, "Mano en página %d", cache->mano->entrada->nro_pagina);
+
         return 1;
     }
 
@@ -66,7 +77,9 @@ int insertar_entrada(t_entrada_cache* nueva_entrada) {
     int pagina_victima = -1;
     
     if (strcmp(cpu_config->reemplazo_cache, "CLOCK-M") == 0) {
-        pagina_victima = clock_m_reemplazo();
+        log_warning(logger, "Iniciando CLOCK-M. Mano en página %d", cache->mano->entrada->nro_pagina);
+        // pagina_victima = clock_m_reemplazo();
+        pagina_victima = nuevo_clock_m();
     }
     else if (strcmp(cpu_config->reemplazo_cache, "CLOCK") == 0) {
         pagina_victima = clock_reemplazo();
@@ -83,6 +96,7 @@ int insertar_entrada(t_entrada_cache* nueva_entrada) {
     
     if (fue_modificada(entrada_victima)) {
         actualizar_memoria(entrada_victima->pid, entrada_victima->contenido, entrada_victima->direccion_fisica);
+        log_info(logger, "PID: %d - Memory Update - Página: %d - Frame: %d", entrada_victima->pid, entrada_victima->nro_pagina,entrada_victima->direccion_fisica);
     }
 
     // Liberar recursos de la víctima
@@ -93,10 +107,14 @@ int insertar_entrada(t_entrada_cache* nueva_entrada) {
     cache->mano->entrada = nueva_entrada;
 
     log_info(logger,"PID: %u - CACHE ADD - Pagina: %u", nueva_entrada->pid, nueva_entrada->nro_pagina);
+    // log_warning(logger, "Mano en página %d", cache->mano->entrada->nro_pagina);
+    cache->mano = cache->mano->siguiente;
+    // log_warning(logger, "Mano en página %d", cache->mano->entrada->nro_pagina);
 
-    avanzar_mano();
+
     return 1;
 }
+
 
 // Implementación CLOCK que deja la mano en la víctima
 int clock_reemplazo() {
@@ -104,7 +122,6 @@ int clock_reemplazo() {
         log_error(logger,"CACHE no incializada o vacia");
         return -1;   
     }
-
     t_nodo_cache* inicio = cache->mano;
     int pagina_victima = -1;
     
@@ -122,38 +139,10 @@ int clock_reemplazo() {
     if (pagina_victima == -1) {
         pagina_victima = cache->mano->entrada->nro_pagina;
     }
-
     log_info(logger,"Se elimino victima CACHE - Pagina %u por CLOCK", cache->mano->entrada->nro_pagina);
     return pagina_victima;
 }
 
-// Implementación CLOCK-M que deja la mano en la víctima
-int clock_m_reemplazo() {
-    if (!cache || !cache->mano) return -1;
-
-    t_nodo_cache* inicio = cache->mano;
-    int victima = -1;
-    
-    // Buscar en 4 clases (de 0 a 3)
-    for (int clase = 0; clase < 4 && victima == -1; clase++) {
-        cache->mano = inicio;
-        
-        do {
-            int estado = (cache->mano->entrada->bit_uso << 1) | cache->mano->entrada->bit_modificado;
-            
-            if (estado == clase) {
-                victima = cache->mano->entrada->nro_pagina;
-                break;
-            }
-            
-            if (clase < 2) cache->mano->entrada->bit_uso = 0;
-            avanzar_mano();
-        } while (cache->mano != inicio);
-    }
-    
-    log_info(logger,"Se elimino victima CACHE - Pagina %u por CLOCK-M", cache->mano->entrada->nro_pagina);
-    return victima;
-}
 
 
 // Función para avanzar la mano
@@ -276,8 +265,7 @@ char* traer_pagina_de_memoria (uint32_t direccion_fisica, uint32_t pid){
         // Verificar tamaño
         size_t datos_len = strlen(datos);
         if(datos_len != paginacion.tam_pagina) {
-            log_warning(logger, "Tamaño de página recibida (%zu) no coincide con esperado (%u)", 
-                       datos_len, paginacion.tam_pagina);
+            log_trace(logger, "Tamaño de página recibida (%zu) no coincide con esperado (%u)", datos_len, paginacion.tam_pagina);
             
             // Normalizar el tamaño
             char* pagina_ajustada = malloc(paginacion.tam_pagina + 1);
@@ -319,17 +307,42 @@ bool fue_modificada(t_entrada_cache* victima) {
     return victima->bit_modificado == 1;
 }
 
-void actualizar_memoria (uint32_t pid, char* contenido, uint32_t direccion_fisica) {
+void actualizar_memoria (uint32_t pid, char* pagina, uint32_t direccion_fisica) {
+
+    char palabra[paginacion.tam_pagina];
+    int pos = 0;
+
+    for (int i = 0; pagina[i]!='\0'; i++) {
+
+        if(pagina[i] != ' '){
+            palabra[pos] = pagina[i];
+            pos++;
+        }
+         else if(pos > 0){
+            uint32_t direccion = direccion_fisica + i - pos;
+            char* palabra_ptr = malloc(pos+1);
+            memcpy(palabra_ptr, palabra, pos);
+            palabra_ptr[pos] = '\0';
+            enviar_a_memoria(pid,palabra_ptr,direccion);
+            free(palabra_ptr);
+            pos = 0;
+        }
+    }
+    log_debug(logger,"Pagina actualizada en memoria exitosamente");
+}
+
+
+void enviar_a_memoria (uint32_t pid, char* contenido, uint32_t direccion_fisica) {
     
     t_buffer *buffer_serializado = buffer_create();
-
-    log_trace(logger,"Contenido de la pagina: %s", contenido);
+    uint32_t size = strlen(contenido);
+    log_trace(logger,"Actualizando a memoria: %s en la direccion: %u", contenido, direccion_fisica);
 
     buffer_add(buffer_serializado, &pid, sizeof(uint32_t));
     buffer_add(buffer_serializado, &direccion_fisica, sizeof(uint32_t));
+    buffer_add (buffer_serializado, &size, sizeof(uint32_t));
     buffer_add_string(buffer_serializado, contenido);
-
-    paquete_crear_y_enviar(sockets.memoria, HEADER_actualizar_pagina_completa, buffer_serializado);
+    paquete_crear_y_enviar(sockets.memoria, HEADER_solicitud_memoria_escritura, buffer_serializado);
     buffer_destroy(buffer_serializado);
 
     uint8_t headerConfirmacion;
@@ -337,17 +350,20 @@ void actualizar_memoria (uint32_t pid, char* contenido, uint32_t direccion_fisic
     stream_recv_empty_buffer(sockets.memoria);
 
     if (headerConfirmacion != HEADER_OK){
-        log_warning(logger,"No se pudo actualizar la pagina en memoria");
+        log_error(logger,"Memoria no pudo realizar la solicitud de escritura");
         return;
     }
-    log_debug(logger,"Pagina actualizada en memoria exitosamente");
+
 }
+
+
 
 char* cache_read(uint32_t pid, uint32_t nro_pagina, uint32_t desplazamiento, uint32_t size){
 
     log_trace(logger,"Buscando entrada para READ de la pag %u desplazamiento %u tamaño %u", nro_pagina, desplazamiento, size);
 
     t_entrada_cache* entrada = cache_obtener_entrada(pid, nro_pagina);
+    entrada->bit_uso = 1;
             
     if (desplazamiento + size > entrada->tam_pagina) {
         log_error(logger, "Error en cache_read, excede el tamanio de pagina");
@@ -371,6 +387,7 @@ void cache_write(uint32_t pid, uint32_t nro_pagina, uint32_t desplazamiento, cha
     }
 
     insertar_string_en_posicion(entrada->contenido, desplazamiento, datos);
+    entrada->bit_uso = 1;
     entrada->bit_modificado = 1;
 }
 
@@ -407,6 +424,7 @@ void cache_desalojar_proceso() {
     if (cache->cabeza != NULL) {
         t_nodo_cache* actual = cache->cabeza;
         t_nodo_cache* siguiente = NULL;
+        log_trace(logger,"Eliminando las %u entradas de CACHE", cache->cantidad);
         
         do {
             siguiente = actual->siguiente;
@@ -417,7 +435,6 @@ void cache_desalojar_proceso() {
                     uint32_t marco = actual->entrada->direccion_fisica/paginacion.tam_pagina;
                     log_info(logger, "PID: %d - Memory Update - Página: %d - Frame: %d", actual->entrada->pid, actual->entrada->nro_pagina, marco);
                 }
-                
                 free(actual->entrada->contenido);
                 free(actual->entrada);
             }
@@ -438,14 +455,14 @@ void cache_destruir() {
 
     if(cpu_config->entradas_cache==0) return;
     if(cache == NULL) return;
-    // if(cache->cantidad == 0) return;
+    if(cache->cantidad == 0) return;
     // Primero desalojar contenido
     cache_desalojar_proceso();
     
     // Luego liberar la estructura principal
-    free(cache->cabeza);
-    free(cache->mano);
-    free(cache);
+    if(cache->cabeza != NULL)free(cache->cabeza);
+    if(cache->mano != NULL)free(cache->mano);
+    if(cache != NULL)free(cache);
     log_debug(logger,"CACHE liberada exitosamente");
 }
 
@@ -454,4 +471,104 @@ void simular_retardo(){
         usleep(cpu_config->retardo_cache * 1000);
     }
     log_debug(logger,"Retardo CACHE...");
+}
+
+
+
+int recorrer_cache_primera_y_segunda_vuelta() {
+    if (cache == NULL || cache->cabeza == NULL) {
+        return -1; // Cache vacía
+    }
+
+    t_nodo_cache* actual = cache->mano;
+    t_nodo_cache* mano = cache->mano;
+    
+    // Si no hay mano establecida, recorremos toda la cache
+    if (mano == NULL) {
+        mano = cache->cabeza;
+    }
+
+    do {
+        // Procesar el nodo actual
+        printf("PID: %d, Página: %d, Uso: %d, Modificado: %d\n", actual->entrada->pid, actual->entrada->nro_pagina, actual->entrada->bit_uso, actual->entrada->bit_modificado);
+        
+        if(actual->entrada->bit_uso == 0 && actual->entrada->bit_modificado == 0){
+            cache->mano = actual;
+            return actual->entrada->nro_pagina;
+        }
+        // Da segunda oportunidad
+        actual->entrada->bit_uso = 0;
+
+        // Avanzar al siguiente nodo
+        actual = actual->siguiente;
+        
+        // Si llegamos a la mano, terminamos el recorrido
+        if (actual == mano) {
+            break;
+        }
+        
+        // Si llegamos al final, volvemos al principio (comportamiento circular)
+        if (actual == NULL) {
+            actual = cache->cabeza;
+        }
+        
+    } while (actual != cache->cabeza); // Condición de salida por si acaso
+
+    return -1;
+}
+
+int recorrer_cache_tercera_vuelta() {
+    if (cache == NULL || cache->cabeza == NULL) {
+        return -1; // Cache vacía
+    }
+
+    t_nodo_cache* actual = cache->mano;
+    t_nodo_cache* mano = cache->mano;
+    
+    // Si no hay mano establecida, recorremos toda la cache
+    if (mano == NULL) {
+        mano = cache->cabeza;
+    }
+
+    do {
+        // Procesar el nodo actual
+        printf("PID: %d, Página: %d, Uso: %d, Modificado: %d\n", actual->entrada->pid, actual->entrada->nro_pagina, actual->entrada->bit_uso, actual->entrada->bit_modificado);
+        
+        if(actual->entrada->bit_uso == 0){
+            cache->mano = actual;
+            return actual->entrada->nro_pagina;
+        }
+
+        // Avanzar al siguiente nodo
+        actual = actual->siguiente;
+        
+        // Si llegamos a la mano, terminamos el recorrido
+        if (actual == mano) {
+            break;
+        }
+        
+        // Si llegamos al final, volvemos al principio (comportamiento circular)
+        if (actual == NULL) {
+            actual = cache->cabeza;
+        }
+        
+    } while (actual != cache->cabeza); // Condición de salida por si acaso
+    return -1;
+}
+
+
+int nuevo_clock_m(){
+    // log_warning(logger,"Primera vuelta 00");
+    int pagina = recorrer_cache_primera_y_segunda_vuelta();
+    if(pagina<0){
+        // log_warning(logger,"Segunda vuelta 00");
+        pagina = recorrer_cache_primera_y_segunda_vuelta();
+        if(pagina<0){
+            // log_warning(logger,"Tercera vuelta 01");
+            pagina = recorrer_cache_tercera_vuelta();
+        }
+    }
+    log_info(logger,"Se elimino victima CACHE - Pagina %u por CLOCK", pagina);
+
+    return pagina;
 }
