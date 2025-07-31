@@ -62,6 +62,7 @@ int insertar_entrada(t_entrada_cache* nueva_entrada) {
             // cache->mano->siguiente = nuevo_nodo;
         }
         cache->mano = nuevo_nodo;
+        cache->mano->siguiente = cache->cabeza; //Cerrar la lista
         cache->cantidad++;
 
         log_info(logger, "PID: %u - CACHE ADD - Pagina: %u", nueva_entrada->pid, nueva_entrada->nro_pagina);
@@ -77,7 +78,7 @@ int insertar_entrada(t_entrada_cache* nueva_entrada) {
     int pagina_victima = -1;
     
     if (strcmp(cpu_config->reemplazo_cache, "CLOCK-M") == 0) {
-        log_warning(logger, "Iniciando CLOCK-M. Mano en página %d", cache->mano->entrada->nro_pagina);
+        // log_warning(logger, "Iniciando CLOCK-M. Mano en página %d", cache->mano->entrada->nro_pagina);
         // pagina_victima = clock_m_reemplazo();
         pagina_victima = nuevo_clock_m();
     }
@@ -474,47 +475,45 @@ void simular_retardo(){
 }
 
 
-
 int recorrer_cache_primera_y_segunda_vuelta() {
     if (cache == NULL || cache->cabeza == NULL) {
         return -1; // Cache vacía
     }
 
-    t_nodo_cache* actual = cache->mano;
-    t_nodo_cache* mano = cache->mano;
-    
-    // Si no hay mano establecida, recorremos toda la cache
-    if (mano == NULL) {
-        mano = cache->cabeza;
+    if (cache->mano == NULL) {
+        cache->mano = cache->cabeza; // Asegurar mano válida
     }
 
+    t_nodo_cache* actual = cache->mano;
+    t_nodo_cache* inicio = actual; // Punto de inicio (mano actual)
+    
     do {
-        // Procesar el nodo actual
-        printf("PID: %d, Página: %d, Uso: %d, Modificado: %d\n", actual->entrada->pid, actual->entrada->nro_pagina, actual->entrada->bit_uso, actual->entrada->bit_modificado);
+        // Procesar nodo
+        // printf("PID: %d, Página: %d, Uso: %d, Modificado: %d\n", 
+               actual->entrada->pid, 
+               actual->entrada->nro_pagina, 
+               actual->entrada->bit_uso, 
+               actual->entrada->bit_modificado);
         
-        if(actual->entrada->bit_uso == 0 && actual->entrada->bit_modificado == 0){
+        // Verificar candidato ideal (00)
+        if (actual->entrada->bit_uso == 0 && actual->entrada->bit_modificado == 0) {
+            // cache->mano = actual->siguiente; // Mano avanza al siguiente
             cache->mano = actual;
             return actual->entrada->nro_pagina;
         }
-        // Da segunda oportunidad
+        
+        // Dar segunda oportunidad
         actual->entrada->bit_uso = 0;
-
-        // Avanzar al siguiente nodo
+        
+        // Avanzar al siguiente nodo (circular)
         actual = actual->siguiente;
-        
-        // Si llegamos a la mano, terminamos el recorrido
-        if (actual == mano) {
-            break;
-        }
-        
-        // Si llegamos al final, volvemos al principio (comportamiento circular)
         if (actual == NULL) {
-            actual = cache->cabeza;
+            actual = cache->cabeza; // Volver al inicio si es necesario
         }
         
-    } while (actual != cache->cabeza); // Condición de salida por si acaso
-
-    return -1;
+    } while (actual != inicio); // Condición CORRECTA: parar al volver al inicio
+    
+    return -1; // No se encontró candidato
 }
 
 int recorrer_cache_tercera_vuelta() {
@@ -522,40 +521,38 @@ int recorrer_cache_tercera_vuelta() {
         return -1; // Cache vacía
     }
 
-    t_nodo_cache* actual = cache->mano;
-    t_nodo_cache* mano = cache->mano;
-    
-    // Si no hay mano establecida, recorremos toda la cache
-    if (mano == NULL) {
-        mano = cache->cabeza;
+    if (cache->mano == NULL) {
+        cache->mano = cache->cabeza;
     }
 
+    t_nodo_cache* actual = cache->mano;
+    t_nodo_cache* inicio = actual; // Punto de inicio
+    
     do {
-        // Procesar el nodo actual
-        printf("PID: %d, Página: %d, Uso: %d, Modificado: %d\n", actual->entrada->pid, actual->entrada->nro_pagina, actual->entrada->bit_uso, actual->entrada->bit_modificado);
+        // Procesar nodo
+        // printf("PID: %d, Página: %d, Uso: %d, Modificado: %d\n", 
+               actual->entrada->pid, 
+               actual->entrada->nro_pagina, 
+               actual->entrada->bit_uso, 
+               actual->entrada->bit_modificado);
         
-        if(actual->entrada->bit_uso == 0){
+        // Verificar candidato (bit_uso=0)
+        if (actual->entrada->bit_uso == 0) {
+            // cache->mano = actual->siguiente; // Mano avanza al siguiente
             cache->mano = actual;
             return actual->entrada->nro_pagina;
         }
-
-        // Avanzar al siguiente nodo
+        
+        // Avanzar al siguiente nodo (circular)
         actual = actual->siguiente;
-        
-        // Si llegamos a la mano, terminamos el recorrido
-        if (actual == mano) {
-            break;
-        }
-        
-        // Si llegamos al final, volvemos al principio (comportamiento circular)
         if (actual == NULL) {
             actual = cache->cabeza;
         }
         
-    } while (actual != cache->cabeza); // Condición de salida por si acaso
+    } while (actual != inicio); // Condición CORRECTA: parar al volver al inicio
+    
     return -1;
 }
-
 
 int nuevo_clock_m(){
     // log_warning(logger,"Primera vuelta 00");
@@ -568,7 +565,7 @@ int nuevo_clock_m(){
             pagina = recorrer_cache_tercera_vuelta();
         }
     }
-    log_info(logger,"Se elimino victima CACHE - Pagina %u por CLOCK", pagina);
+    log_info(logger,"Se elimino victima CACHE - Pagina %u por CLOCK-M", pagina);
 
     return pagina;
 }
