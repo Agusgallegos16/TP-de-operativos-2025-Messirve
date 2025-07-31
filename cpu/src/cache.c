@@ -250,7 +250,7 @@ char* traer_pagina_de_memoria (uint32_t direccion_fisica, uint32_t pid){
     buffer_add(buffer_serializado, &direccion_fisica, sizeof(uint32_t));
     paquete_crear_y_enviar(sockets.memoria, HEADER_leer_pagina_completa, buffer_serializado);
     buffer_destroy(buffer_serializado);
-    log_trace(logger,"Pedido de pagina completa para CACHE enviado a memoria");
+    // log_trace(logger,"Pedido de pagina completa para CACHE enviado a memoria");
 
     // Esperar la respuesta
     uint8_t header;
@@ -266,7 +266,7 @@ char* traer_pagina_de_memoria (uint32_t direccion_fisica, uint32_t pid){
         // Verificar tamaño
         size_t datos_len = strlen(datos);
         if(datos_len != paginacion.tam_pagina) {
-            log_trace(logger, "Tamaño de página recibida (%zu) no coincide con esperado (%u)", datos_len, paginacion.tam_pagina);
+            // log_trace(logger, "Tamaño de página recibida (%zu) no coincide con esperado (%u)", datos_len, paginacion.tam_pagina);
             
             // Normalizar el tamaño
             char* pagina_ajustada = malloc(paginacion.tam_pagina + 1);
@@ -329,7 +329,7 @@ void actualizar_memoria (uint32_t pid, char* pagina, uint32_t direccion_fisica) 
             pos = 0;
         }
     }
-    log_debug(logger,"Pagina actualizada en memoria exitosamente");
+    // log_debug(logger,"Pagina actualizada en memoria exitosamente");
 }
 
 
@@ -361,7 +361,7 @@ void enviar_a_memoria (uint32_t pid, char* contenido, uint32_t direccion_fisica)
 
 char* cache_read(uint32_t pid, uint32_t nro_pagina, uint32_t desplazamiento, uint32_t size){
 
-    log_trace(logger,"Buscando entrada para READ de la pag %u desplazamiento %u tamaño %u", nro_pagina, desplazamiento, size);
+    // log_trace(logger,"Buscando entrada para READ de la pag %u desplazamiento %u tamaño %u", nro_pagina, desplazamiento, size);
 
     t_entrada_cache* entrada = cache_obtener_entrada(pid, nro_pagina);
     entrada->bit_uso = 1;
@@ -413,7 +413,7 @@ void insertar_string_en_posicion(char* pagina, size_t posicion, char* contenido)
     memcpy(pagina_log, pagina, longitud_pagina);
     pagina_log[longitud_pagina] = '\0';
 
-    log_trace(logger,"Se escribio en CACHE la pagina: %s", pagina_log);
+    // log_trace(logger,"Se escribio en CACHE la pagina: %s", pagina_log);
     free(pagina_log);
 }
 
@@ -447,31 +447,53 @@ void cache_desalojar_proceso() {
     }
     
     // Resetear la cache sin liberarla
-    cache->cabeza = NULL;
-    cache->mano = NULL;
+    cache->cabeza= NULL;
+    cache->mano= NULL;
     cache->cantidad = 0;
+    // free(cache);
 }
+
+// void cache_destruir() {
+
+//     if(cpu_config->entradas_cache==0) return;
+//     if(cache == NULL) return;
+//     if(cache->cantidad != 0){
+//         // Primero desalojar contenido
+//         cache_desalojar_proceso(); 
+//     } 
+    
+//     // Luego liberar la estructura principal
+//     // if(cache->cabeza != NULL)free(cache->cabeza);
+//     // if(cache->mano != NULL)free(cache->mano);
+//     if(cache != NULL)free(cache);
+//     log_debug(logger,"CACHE liberada exitosamente");
+// }
+
 
 void cache_destruir() {
+    if (cpu_config->entradas_cache == 0) {
+        if (cache != NULL) free(cache);  // Liberar cache si existe (aunque entradas_cache=0)
+        return;
+    }
+    if (cache == NULL) return;  // No hay nada que liberar
 
-    if(cpu_config->entradas_cache==0) return;
-    if(cache == NULL) return;
-    if(cache->cantidad == 0) return;
-    // Primero desalojar contenido
-    cache_desalojar_proceso();
-    
-    // Luego liberar la estructura principal
-    if(cache->cabeza != NULL)free(cache->cabeza);
-    if(cache->mano != NULL)free(cache->mano);
-    if(cache != NULL)free(cache);
-    log_debug(logger,"CACHE liberada exitosamente");
+    // Si hay nodos en la cache, liberarlos
+    if (cache->cantidad != 0) {
+        cache_desalojar_proceso();  // Esta función ya libera todos los nodos
+    }
+
+    // Liberar la estructura principal (cache)
+    free(cache);
+    cache = NULL;  // Buena práctica para evitar "use-after-free"
+    log_debug(logger, "CACHE liberada exitosamente");
 }
+
 
 void simular_retardo(){
     if(cpu_config->retardo_cache > 0){
         usleep(cpu_config->retardo_cache * 1000);
     }
-    log_debug(logger,"Retardo CACHE...");
+    log_warning(logger,"Retardo CACHE...");
 }
 
 
@@ -490,10 +512,10 @@ int recorrer_cache_primera_y_segunda_vuelta() {
     do {
         // Procesar nodo
         // printf("PID: %d, Página: %d, Uso: %d, Modificado: %d\n", 
-               actual->entrada->pid, 
-               actual->entrada->nro_pagina, 
-               actual->entrada->bit_uso, 
-               actual->entrada->bit_modificado);
+            //    actual->entrada->pid, 
+            //    actual->entrada->nro_pagina, 
+            //    actual->entrada->bit_uso, 
+            //    actual->entrada->bit_modificado;
         
         // Verificar candidato ideal (00)
         if (actual->entrada->bit_uso == 0 && actual->entrada->bit_modificado == 0) {
@@ -531,10 +553,10 @@ int recorrer_cache_tercera_vuelta() {
     do {
         // Procesar nodo
         // printf("PID: %d, Página: %d, Uso: %d, Modificado: %d\n", 
-               actual->entrada->pid, 
-               actual->entrada->nro_pagina, 
-               actual->entrada->bit_uso, 
-               actual->entrada->bit_modificado);
+            //    actual->entrada->pid, 
+            //    actual->entrada->nro_pagina, 
+            //    actual->entrada->bit_uso, 
+            //    actual->entrada->bit_modificado);
         
         // Verificar candidato (bit_uso=0)
         if (actual->entrada->bit_uso == 0) {
