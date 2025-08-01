@@ -31,7 +31,7 @@ t_entrada_cache* crear_entrada(char* nuevaPagina, uint32_t direccion_fisica, uin
 
 int insertar_entrada(t_entrada_cache* nueva_entrada) {
     if (nueva_entrada == NULL || cache == NULL) {
-        log_error(logger, "Intento de insertar entrada NULL o cache no inicializada");
+        // log_error(logger, "Intento de insertar entrada NULL o cache no inicializada");
         return -1;
     }
 
@@ -39,7 +39,7 @@ int insertar_entrada(t_entrada_cache* nueva_entrada) {
     if (cache->cantidad < cache->capacidad) {
         t_nodo_cache* nuevo_nodo = malloc(sizeof(t_nodo_cache));
         if (nuevo_nodo == NULL) {
-            log_error(logger, "Fallo al asignar memoria para nuevo nodo");
+            // log_error(logger, "Fallo al asignar memoria para nuevo nodo");
             return -1;
         }
 
@@ -492,7 +492,7 @@ void simular_retardo(){
     if(cpu_config->retardo_cache > 0){
         usleep(cpu_config->retardo_cache * 1000);
     }
-    log_warning(logger,"Retardo CACHE...");
+    // log_warning(logger,"Retardo CACHE...");
 }
 
 
@@ -509,13 +509,7 @@ int recorrer_cache_primera_y_segunda_vuelta() {
     t_nodo_cache* inicio = actual; // Punto de inicio (mano actual)
     
     do {
-        // Procesar nodo
-        // printf("PID: %d, Página: %d, Uso: %d, Modificado: %d\n", 
-            //    actual->entrada->pid, 
-            //    actual->entrada->nro_pagina, 
-            //    actual->entrada->bit_uso, 
-            //    actual->entrada->bit_modificado;
-        
+
         // Verificar candidato ideal (00)
         if (actual->entrada->bit_uso == 0 && actual->entrada->bit_modificado == 0) {
             // cache->mano = actual->siguiente; // Mano avanza al siguiente
@@ -550,13 +544,7 @@ int recorrer_cache_tercera_vuelta() {
     t_nodo_cache* inicio = actual; // Punto de inicio
     
     do {
-        // Procesar nodo
-        // printf("PID: %d, Página: %d, Uso: %d, Modificado: %d\n", 
-            //    actual->entrada->pid, 
-            //    actual->entrada->nro_pagina, 
-            //    actual->entrada->bit_uso, 
-            //    actual->entrada->bit_modificado);
-        
+
         // Verificar candidato (bit_uso=0)
         if (actual->entrada->bit_uso == 0) {
             // cache->mano = actual->siguiente; // Mano avanza al siguiente

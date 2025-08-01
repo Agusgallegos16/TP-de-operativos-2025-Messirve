@@ -255,7 +255,7 @@ void ejecutar_exit(t_pcb* pcb){
 char* memoria_read (uint32_t direccion_fisica, uint32_t size, uint32_t pid, uint32_t desplazamiento) {
 
     if((desplazamiento + size) > paginacion.tam_pagina){
-        log_error(logger, "El tamanio de datos a leer es mayor al tamanio de pagina");
+        // log_error(logger, "El tamanio de datos a leer es mayor al tamanio de pagina");
         return NULL;
     }
     
@@ -273,14 +273,14 @@ char* memoria_read (uint32_t direccion_fisica, uint32_t size, uint32_t pid, uint
     paquete_recibir(sockets.memoria, &header, &buffer_respuesta);
     
     if(header != HEADER_OK){
-        log_error(logger,"Memoria no pudo responder la solicitud de lectura");
+        // log_error(logger,"Memoria no pudo responder la solicitud de lectura");
         return NULL;
     }
     
     char* datos = buffer_read_string(buffer_respuesta);
 
     if (datos == NULL) {
-        log_error(logger, "Error al leer string de memoria");
+        // log_error(logger, "Error al leer string de memoria");
         buffer_destroy(buffer_solicitud);
         buffer_destroy(buffer_respuesta);
         return NULL;
@@ -294,7 +294,7 @@ char* memoria_read (uint32_t direccion_fisica, uint32_t size, uint32_t pid, uint
     free(datos);
 
     if (buffer_log == NULL){
-        log_error(logger, "No se pudo realizar la operacion de lectura");
+        // log_error(logger, "No se pudo realizar la operacion de lectura");
         return NULL;
     }
 

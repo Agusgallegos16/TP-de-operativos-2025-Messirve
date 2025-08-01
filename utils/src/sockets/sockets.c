@@ -90,7 +90,7 @@ int conectar_a_servidor(const char* puerto, const char* ip, t_log* logger, const
         return -1;
     }
 
-    log_info(logger, "Conectado a %s", nombreServidor);
+    // log_info(logger, "Conectado a %s", nombreServidor);
     freeaddrinfo(server_info);
 
     //Handshake
@@ -128,6 +128,7 @@ int conectar_a_servidor(const char* puerto, const char* ip, t_log* logger, const
 
     if(respuesta == HANDSHAKE_OK_CONTINUE){
         log_debug(logger, "Handshake exitoso con %s", nombreServidor);
+        log_info(logger, "Conexión establecida exitosamente con %s", nombreServidor);
         return socket_cliente;
     }
     else{

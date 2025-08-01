@@ -11,14 +11,14 @@ t_pcb* recibir_instruccion_kernel(){
 
     if (exito < 0){
 
-        log_warning(logger, "Kernel se desconecto");
+        log_info(logger, "Kernel se desconecto");
         return NULL;
     }
     
     if(header == HEADER_pcb){
         log_debug(logger,"Llego el PCB para ejecutar");
     }else{
-        log_error(logger, "No llego el PCB para ejecutar");
+        log_info(logger, "Se detuvo el Ciclo de Instruccion");
         return NULL;
     }
 
@@ -47,7 +47,7 @@ t_instruccion* buscar_proxima_instruccion(t_pcb* pcb){
         log_info(logger, "Memoria se desconecto");
         return NULL;
     } else if (header < 0){
-        log_error(logger, "Header de instruccion no valido");
+        // log_error(logger, "Header de instruccion no valido");
     } else{
         // log_debug(logger, "Se recibio una instruccion de memoria");
     }
