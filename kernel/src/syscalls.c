@@ -16,7 +16,7 @@ void manejar_syscall_exit(t_planificadores* planificador, t_io_manager* io_manag
 
 void _finalizar_proceso(t_planificadores* planificador, t_io_manager* io_manager, t_pcb* pcb){
     if(pcb == NULL || planificador == NULL || io_manager == NULL) {
-        log_error(logger, "Parámetros inválidos en EXIT");
+        //log_error(logger, "Parámetros inválidos en EXIT");
         return;
     }
     log_debug(logger, "## PID: %d - Iniciando Exit (Estado actual: %s)", pcb->pid, estado_a_string(pcb->estado));
@@ -41,7 +41,7 @@ void _finalizar_proceso(t_planificadores* planificador, t_io_manager* io_manager
     
     bool memoria_liberada = manejar_espacio_memoria(pcb);
     if(!memoria_liberada){
-        log_warning(logger, "## PID: %d - Memoria no confirmo la liberacion", pcb->pid);
+        //log_warning(logger, "## PID: %d - Memoria no confirmo la liberacion", pcb->pid);
     }
     if(pcb->dispositivo_io != NULL){
         liberar_recursos_io(pcb, io_manager);
@@ -133,7 +133,7 @@ void registrar_metricas_finales(t_pcb* pcb){
 bool manejar_espacio_memoria(t_pcb* pcb){
     t_header header_peticion;
     if (g_shutdown_flag) {
-        log_warning(logger, "## PID: (%d) - Omitiendo liberación en Memoria, el Kernel está en modo shutdown.", pcb->pid);
+        //log_warning(logger, "## PID: (%d) - Omitiendo liberación en Memoria, el Kernel está en modo shutdown.", pcb->pid);
         return false;
     }
     if(pcb->estado == SUSP_BLOCKED || pcb->estado == SUSP_READY){
@@ -197,7 +197,7 @@ void liberar_recursos_io(t_pcb* pcb, t_io_manager* io_manager){
 void manejar_dump_memory(t_planificadores* planificador, t_io_manager* io_manager, t_pcb* pcb){
     //verifica que el proceso este en EXECUTE
     if(pcb->estado != EXECUTE){
-        log_error(logger, "## PID: %d - Error: DUMP_MEMORY solo se salla desde EXEC", pcb->pid);
+        //log_error(logger, "## PID: %d - Error: DUMP_MEMORY solo se salla desde EXEC", pcb->pid);
         return;
     }
     //bloquea el proceso
@@ -211,7 +211,7 @@ void manejar_dump_memory(t_planificadores* planificador, t_io_manager* io_manage
     
    //segun la respuesta de memoria
     if (buffer_respuesta == NULL) {
-        log_error(logger, "## PID: %d - Falló la comunicación con Memoria durante el DUMP. Pasando a EXIT.", pcb->pid);
+        //log_error(logger, "## PID: %d - Falló la comunicación con Memoria durante el DUMP. Pasando a EXIT.", pcb->pid);
         manejar_syscall_exit(planificador, io_manager, pcb); // El proceso pasa a EXIT
         return;
     }
@@ -222,7 +222,7 @@ void manejar_dump_memory(t_planificadores* planificador, t_io_manager* io_manage
             verificar_desalojo(io_manager->planificador);
         }
     } else { 
-        log_error(logger, "## PID: %d - Memoria reportó un error durante el DUMP. Pasando a EXIT.", pcb->pid);
+        //log_error(logger, "## PID: %d - Memoria reportó un error durante el DUMP. Pasando a EXIT.", pcb->pid);
         manejar_syscall_exit(planificador, io_manager, pcb); // El proceso pasa a EXIT
     }
     buffer_destroy(buffer_respuesta);
@@ -231,7 +231,7 @@ void manejar_dump_memory(t_planificadores* planificador, t_io_manager* io_manage
 
 void bloquear_proceso(t_pcb* pcb, t_planificadores* planificador){
     if(pcb == NULL || planificador == NULL) {
-        log_error(logger, "Intento de bloquear proceso inválido");
+        //log_error(logger, "Intento de bloquear proceso inválido");
         return;
     }
     int socket_cpu_a_liberar = pcb->cpu_socket;
@@ -286,7 +286,7 @@ void manejar_IO(t_planificadores* planificador, t_io_manager* io_manager, t_pcb*
 
 void finalizar_io (t_io_manager* io_manager, int pid, char* nombre_dispositivo){
     if(io_manager == NULL || nombre_dispositivo == NULL) {
-        log_error(logger, "Error: Parámetros inválidos en finalizar_io");
+        //log_error(logger, "Error: Parámetros inválidos en finalizar_io");
         return;
     }
     t_pcb* pcb_que_termino = NULL;
@@ -309,7 +309,7 @@ void finalizar_io (t_io_manager* io_manager, int pid, char* nombre_dispositivo){
     pthread_mutex_unlock(&io_manager->mutex);
 
     if (pcb_que_termino == NULL) {
-        log_warning(logger, "FIN_IO para PID %d recibido, pero el PCB no fue encontrado en el sistema.", pid);
+        //log_warning(logger, "FIN_IO para PID %d recibido, pero el PCB no fue encontrado en el sistema.", pid);
         return; 
     }
     log_info(logger, "## PID: %d - Finalizó IO en %s.", pid, nombre_dispositivo);
@@ -473,7 +473,7 @@ void* hilo_escuchar_dispositivo_io(void* arg){
         t_buffer* buffer_respuesta = NULL;
         //en caso de desconexion
         if(paquete_recibir(dispositivo->socket, &header, &buffer_respuesta) <= 0) {
-            log_warning(logger, "Se perdió la conexión con el dispositivo '%s'. Finalizando procesos asociados.", dispositivo->nombre);
+            log_info(logger, "Se perdió la conexión con el dispositivo '%s'. Finalizando procesos asociados.", dispositivo->nombre);
             int socket_desconectado = dispositivo->socket;
             manejar_desconexion_io(dispositivo->io_manager, dispositivo);
             log_debug(logger, "Hilo de escucha para el socket %d finalizado por desconexión.", socket_desconectado);
@@ -486,7 +486,7 @@ void* hilo_escuchar_dispositivo_io(void* arg){
             log_info(logger, "##PID: %d - Recibio FIN_IO del dispositivo '%s'", pid_finalizado, dispositivo->nombre);
             finalizar_io(io_manager, pid_finalizado, dispositivo->nombre);
         } else {
-            log_warning(logger, "Dispositivo '%s' envió un header inesperado: %d", dispositivo->nombre, header);
+            //log_warning(logger, "Dispositivo '%s' envió un header inesperado: %d", dispositivo->nombre, header);
         }
         buffer_destroy(buffer_respuesta);
     }
@@ -520,7 +520,7 @@ void manejar_desconexion_io(t_io_manager* io_manager, t_dispositivo_io* disposit
         queue_destroy(cola_afectada); 
     }
     
-    log_warning(logger, "## Desconexión de IO '%s'. Finalizando %d procesos asociados.", nombre_dispositivo, list_size(pcbs_a_finalizar));
+    //log_warning(logger, "## Desconexión de IO '%s'. Finalizando %d procesos asociados.", nombre_dispositivo, list_size(pcbs_a_finalizar));
 
     // Iteramos sobre la lista de PCBs recolectados y los mandamos a EXIT
     for(int i = 0; i < list_size(pcbs_a_finalizar); i++) {

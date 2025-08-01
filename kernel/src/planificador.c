@@ -138,7 +138,7 @@ void liberar_planificadores(t_planificadores* planificador) {
 void mover_a_ready(t_planificadores *planificador, t_pcb *pcb)
 { // funcion para agregar procesos a ready
     if (pcb == NULL || planificador == NULL){
-        log_error(logger, "Error al enviar PID a READY");
+        //log_error(logger, "Error al enviar PID a READY");
         return;
     }
     if (pcb->burst_restante == 0){
@@ -161,7 +161,7 @@ void mover_a_ready(t_planificadores *planificador, t_pcb *pcb)
 
 void mover_a_bloqued(t_planificadores *planificador, t_pcb *pcb){
     if (pcb == NULL || planificador == NULL){
-        log_error(logger, "Intento de bloquear proceso inválido");
+        ////log_error(logger, "Intento de bloquear proceso inválido");
         return;
     }
     // Cambia de estado y registra
@@ -294,7 +294,7 @@ void verificar_desalojo(t_planificadores* planificador) {
             log_debug(logger, "## PID: %d (%.2f ms) desaloja a PID: %d (%.2f ms)", mas_corto_en_ready->pid, mas_corto_en_ready->burst_restante, candidato_a_desalojar->pid, candidato_a_desalojar->burst_restante);
             candidato_a_desalojar->desalojo_en_curso = true; 
         }else{
-            log_error(logger, "se quiso desalojar un proceso que no estaba en execute");
+            //log_error(logger, "se quiso desalojar un proceso que no estaba en execute");
         }
     }
 
@@ -394,7 +394,7 @@ void suspender_proceso(t_planificadores *planificador, t_pcb *pcb, t_io_manager*
 
     if (pcb->estado != BLOCKED) {
         pthread_mutex_unlock(&io_manager->mutex);
-        log_warning(logger, "Se intentó suspender el PID %d, pero ya no estaba en BLOCKED.", pcb->pid);
+        //log_warning(logger, "Se intentó suspender el PID %d, pero ya no estaba en BLOCKED.", pcb->pid);
         return;
     }
 
@@ -419,7 +419,7 @@ void suspender_proceso(t_planificadores *planificador, t_pcb *pcb, t_io_manager*
         log_info(logger, "## PID: %d - Memoria confirmó SWAP_OUT. Proceso suspendido.", pcb->pid);
         buffer_destroy(buffer_respuesta);
     } else {
-        log_error(logger, "## PID: %d - Memoria falló al realizar SWAP_OUT.", pcb->pid);
+        //log_error(logger, "## PID: %d - Memoria falló al realizar SWAP_OUT.", pcb->pid);
         if (buffer_respuesta) buffer_destroy(buffer_respuesta);
     }
 }
@@ -450,7 +450,7 @@ void cargar_procesos_susp_ready(t_planificadores *planificador){
 
             buffer_destroy(buffer_respuesta_swap);
         }else{
-            log_warning(logger, "## PID: %d - No hay espacio en memoria para hacer SWAP_IN.", pcb->pid);
+            log_info(logger, "## PID: %d - No hay espacio en memoria para hacer SWAP_IN.", pcb->pid);
             if (buffer_respuesta_swap != NULL){
                 buffer_destroy(buffer_respuesta_swap);
                 }
@@ -509,7 +509,7 @@ void* hilo_planificador_largo_plazo(void* arg) {
             sem_post(&planificador->semaforo_new);
 
         } else {
-            log_warning(logger, "Memoria sin espacio para PID %d. Queda en NEW a la espera de que se libere memoria.", pcb_a_evaluar->pid);
+            log_info(logger, "Memoria sin espacio para PID %d. Esperando a que se libere memoria.", pcb_a_evaluar->pid);
         }
     }
     log_debug(logger, "Hilo de Largo Plazo finalizado.");
@@ -535,7 +535,7 @@ void mover_a_new(t_planificadores *planificador, t_pcb *pcb)
 
 void mover_a_exit(t_planificadores *planificador, t_pcb *pcb){
     if (pcb == NULL || planificador == NULL){
-        log_error(logger, "## PID: %d - Parametros invalidos en exit", pcb->pid);
+        //log_error(logger, "## PID: %d - Parametros invalidos en exit", pcb->pid);
     }
 
     // Encolar para liberación

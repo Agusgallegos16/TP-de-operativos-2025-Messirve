@@ -154,7 +154,7 @@ t_pcb* buscar_pcb_global(t_planificadores* planificador, t_io_manager* io_manage
     if (pcb_encontrado) return pcb_encontrado;
 
     // Si llega hasta acá, no está en ningún lado.
-    log_warning(logger, "No se pudo encontrar el PCB con PID: %d", pid);
+    //log_warning(logger, "No se pudo encontrar el PCB con PID: %d", pid);
     return NULL;
 }
 
@@ -171,7 +171,7 @@ char* estado_a_string(t_estado estado) {
     if (estado >= NEW && estado <= SUSP_READY) {
         return estados[estado];
     }
-    log_error(logger, "estado desconocido");
+    //log_error(logger, "estado desconocido");
     return "DESCONOCIDO";
 }
 
