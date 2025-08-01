@@ -212,6 +212,7 @@ t_buffer* realizar_transaccion_con_memoria(t_header header_peticion, t_buffer* b
     }
     int socket_memoria = conectar_a_servidor(config_kernel->puerto_memoria, config_kernel->ip_memoria, logger, "MEMORIA", "Kernel");
     if (socket_memoria == -1) {
+        buffer_destroy(buffer_peticion);
         //log_error(logger, "No se pudo conectar con Memoria para realizar una transacción.");
         return NULL;
     }

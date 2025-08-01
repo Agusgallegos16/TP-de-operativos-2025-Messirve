@@ -500,58 +500,66 @@ void manejar_desconexion_io(t_io_manager* io_manager, t_dispositivo_io* disposit
     log_debug(logger, "Manejando desconexión de IO '%s' (socket %d)...", nombre_dispositivo, dispositivo_desconectado->socket);
 
     t_list* pcbs_a_finalizar = list_create();
+    t_pcb* pcb_en_ejecucion_afectado = NULL;
 
+    // --- Inicia la sección crítica ---
     pthread_mutex_lock(&io_manager->mutex);
 
+    // 1. Identificar y desvincular el proceso que estaba en ejecución.
     if (dispositivo_desconectado->pcb_actual != NULL) {
-        t_pcb* pcb_en_ejecucion = dispositivo_desconectado->pcb_actual;
-        log_warning(logger, "## PID %d estaba ejecutando en la instancia de IO desconectada '%s'. Se finalizará.", pcb_en_ejecucion->pid, nombre_dispositivo);
-        
-        // Lo agregamos a la lista para finalizarlo más tarde.
-        list_add(pcbs_a_finalizar, pcb_en_ejecucion);
-        
-        // Desvinculamos el PCB del dispositivo antes de que algo más ocurra.
+        pcb_en_ejecucion_afectado = dispositivo_desconectado->pcb_actual;
         dispositivo_desconectado->pcb_actual = NULL;
     }
 
-    t_queue* cola_afectada = dictionary_get(io_manager->colas_de_espera, nombre_dispositivo);
-    if (cola_afectada != NULL) {
-        while (!queue_is_empty(cola_afectada)) {
-            list_add(pcbs_a_finalizar, queue_pop(cola_afectada));
-        }
-    }
+    // 2. Remover la instancia desconectada de la lista de dispositivos.
+    bool _es_el_dispositivo(void* elem) { return (t_dispositivo_io*)elem == dispositivo_desconectado; }
+    list_remove_and_destroy_by_condition(io_manager->dispositivos, _es_el_dispositivo, (void*)destruir_dispositivo_io);
 
+    // 3. Verificar si quedan otras instancias del mismo tipo.
     bool quedan_otras_instancias = false;
     for (int i = 0; i < list_size(io_manager->dispositivos); i++) {
         t_dispositivo_io* disp = list_get(io_manager->dispositivos, i);
-        if (disp != dispositivo_desconectado && strcmp(disp->nombre, nombre_dispositivo) == 0) {
+        if (strcmp(disp->nombre, nombre_dispositivo) == 0) {
             quedan_otras_instancias = true;
             break;
         }
     }
 
-    if (!quedan_otras_instancias && cola_afectada != NULL) {
-        log_debug(logger, "Era la última instancia de '%s'. Los procesos en cola también serán finalizados.", nombre_dispositivo);
-        dictionary_remove(io_manager->colas_de_espera, nombre_dispositivo);
-        queue_destroy(cola_afectada); 
-    } else if (!quedan_otras_instancias) {
-        log_debug(logger, "Quedan otras instancias de '%s'. Los procesos en cola seguirán esperando.", nombre_dispositivo);
-    }
-    
-    bool _es_el_dispositivo(void* elem) { return (t_dispositivo_io*)elem == dispositivo_desconectado; }
-    list_remove_and_destroy_by_condition(io_manager->dispositivos, _es_el_dispositivo, (void*)destruir_dispositivo_io);
-    
+    // 4. Si NO quedan más instancias, recolectamos los procesos de la cola para finalizarlos.
+    if (!quedan_otras_instancias) {
+        log_debug(logger, "Era la última instancia de '%s'. Finalizando todos los procesos en la cola de espera.", nombre_dispositivo);
+        t_queue* cola_a_vaciar = dictionary_get(io_manager->colas_de_espera, nombre_dispositivo);
+        if (cola_a_vaciar != NULL) {
+            while (!queue_is_empty(cola_a_vaciar)) {
+                list_add(pcbs_a_finalizar, queue_pop(cola_a_vaciar));
+            }
+            // La cola ya está vacía, la removemos y destruimos.
+            dictionary_remove(io_manager->colas_de_espera, nombre_dispositivo);
+            queue_destroy(cola_a_vaciar);
+        } else {
+        log_info(logger, "Quedan otras instancias de '%s'. Los procesos en cola de espera no serán finalizados.", nombre_dispositivo);
+        // Como una instancia se liberó (aunque sea por desconexión), intentamos despachar.
+        _intentar_despachar_io(io_manager, nombre_dispositivo);
+        }
+    } 
+    // --- Fin de la sección crítica ---
     pthread_mutex_unlock(&io_manager->mutex);
     
-    log_debug(logger, "## Desconexión de IO '%s'. Finalizando %d procesos asociados.", nombre_dispositivo, list_size(pcbs_a_finalizar));
-    
-    for (int i = 0; i < list_size(pcbs_a_finalizar); i++) {
-        t_pcb* pcb = list_get(pcbs_a_finalizar, i);
-        if (pcb != NULL) {
+    // 5. Finalizar el proceso que estaba en ejecución (siempre).
+    if (pcb_en_ejecucion_afectado != NULL) {
+        log_debug(logger, "## PID %d estaba ejecutando en la instancia de IO desconectada. Se finalizará.", pcb_en_ejecucion_afectado->pid);
+        manejar_syscall_exit(io_manager->planificador, io_manager, pcb_en_ejecucion_afectado);
+    }
+
+    // 6. Finalizar los procesos de la cola (solo si no quedaban más instancias).
+    if (list_size(pcbs_a_finalizar) > 0) {
+        log_debug(logger, "## Finalizando %d procesos que estaban en la cola de espera de la última instancia de '%s'.", list_size(pcbs_a_finalizar), nombre_dispositivo);
+        for(int i = 0; i < list_size(pcbs_a_finalizar); i++) {
+            t_pcb* pcb = list_get(pcbs_a_finalizar, i);
             manejar_syscall_exit(io_manager->planificador, io_manager, pcb);
         }
     }
-    
+
     list_destroy(pcbs_a_finalizar);
     free(nombre_dispositivo);
 }

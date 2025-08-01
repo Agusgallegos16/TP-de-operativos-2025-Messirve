@@ -87,6 +87,7 @@ int conectar_a_servidor(const char* puerto, const char* ip, t_log* logger, const
     if(connect(socket_cliente, server_info->ai_addr, server_info->ai_addrlen ) != 0 )
     {
         log_error(logger, "No se pudo conectar a %s", nombreServidor);
+        freeaddrinfo(server_info);
         return -1;
     }
 
