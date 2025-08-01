@@ -9,7 +9,7 @@ t_list* g_lista_hilos_io;
 
 int conectarse_con_kernel(t_log* logger,t_config* config, char* nombre_dispositivo){
     char* puerto_kernel = config_get_string_value(config, "PUERTO_KERNEL");
-    char* ip_kernel = config_get_string_value(config, "IP");
+    char* ip_kernel = config_get_string_value(config, "IP_KERNEL");
 
     int socket_kernel = conectar_a_servidor(puerto_kernel, ip_kernel, logger, "Kernel", "IO");
     if (socket_kernel == -1) {
@@ -35,7 +35,7 @@ void handle_shutdown_signal(int signum) {
 
 void atender_kernel_io(int socket_kernel){
     while (!g_shutdown_flag) {
-        log_info(logger, "Esperando mensaje de kernel");
+        log_debug(logger, "Esperando mensaje de kernel");
         //recibe header y buffer
         uint8_t header;
         t_buffer* buffer = NULL;
@@ -44,7 +44,7 @@ void atender_kernel_io(int socket_kernel){
             if (g_shutdown_flag) {
                 log_debug(logger, "Señal de cierre recibida, terminando escucha.");
             } else {
-                log_error(logger, "Se perdió la conexión con el Kernel.");
+                log_debug(logger, "Se perdió la conexión con el Kernel.");
             }
             break;
         }
@@ -72,11 +72,11 @@ void atender_kernel_io(int socket_kernel){
         case HEADER_interrupcion_io:{
             uint32_t pid_interrumpido;
             buffer_read(buffer, &pid_interrumpido, sizeof(uint32_t));
-            log_warning(logger, "## PID: %d - IO interrumpida por Kernel", pid_interrumpido);
+            log_info(logger, "## PID: %d - IO interrumpida por Kernel", pid_interrumpido);
             break;
         }
         default:
-            log_error(logger, "Header no reconocido: %d", header);
+            //log_error(logger, "Header no reconocido: %d", header);
 
        }
         buffer_destroy(buffer);
@@ -113,4 +113,22 @@ void liberar_recursos(int socket_kernel){
 
 void limpiar_argumentos_io(void* arg) {
     free(arg);
+}
+
+t_log *iniciar_logger_io(t_config* config, char* nomArchivo, char* nomModulo, char* id_dispositivo){
+
+    char nombre_archivo_log[100];
+    char nombre_modulo_log[100];
+
+    snprintf(nombre_archivo_log, sizeof(nombre_archivo_log), "%s-%s.log", nomModulo, id_dispositivo);
+    snprintf(nombre_modulo_log, sizeof(nombre_modulo_log), "%s-%s", nomModulo, id_dispositivo);
+
+    remove(nombre_archivo_log);
+
+    char* log_level_str = config_get_string_value(config, "LOG_LEVEL");
+    t_log_level log_level = log_level_from_string(log_level_str);
+
+  	t_log* nuevo_logger = log_create(nombre_archivo_log, nombre_modulo_log, true, log_level);
+
+    return nuevo_logger;
 }

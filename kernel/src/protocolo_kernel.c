@@ -4,7 +4,7 @@
 
 bool enviar_a_cpu(t_planificadores* planificador, t_cpu_conectada* cpu, t_pcb* pcb){
     if(pcb == NULL|| cpu == NULL){
-        log_error(logger, "Se intento enviar PCB nulo a CPU");
+        //log_error(logger, "Se intento enviar PCB nulo a CPU");
         return false;
     }
     // enviar datos
@@ -79,7 +79,7 @@ void registrar_socket_cpu(t_planificadores* planificador, char* id_cpu, int sock
 //si se desconecta una cpu
 bool eliminar_cpu(t_planificadores* planificador, int socket_dispatch){
       if(socket_dispatch <= 0) {
-        log_error(logger, "Socket inválido al eliminar CPU");
+        //log_error(logger, "Socket inválido al eliminar CPU");
         return false;
     }
     pthread_mutex_lock(&planificador->mutex_cpu);
@@ -104,7 +104,7 @@ bool eliminar_cpu(t_planificadores* planificador, int socket_dispatch){
         log_info(logger, "CPU eliminada correctamente (socket: %d)", socket_dispatch);
     } else {
         
-        log_warning(logger, "CPU no encontrada al eliminar (socket: %d)", socket_dispatch);
+        //log_warning(logger, "CPU no encontrada al eliminar (socket: %d)", socket_dispatch);
     }
     return encontrada;
 }
@@ -112,7 +112,7 @@ bool eliminar_cpu(t_planificadores* planificador, int socket_dispatch){
 
 bool liberar_cpu(t_planificadores* planificador, int socket_dispatch){
     if(socket_dispatch <= 0) {
-        log_error(logger, "Socket inválido al liberar CPU");
+        //log_error(logger, "Socket inválido al liberar CPU");
         return false;
     }
     log_debug(logger, "liberando cpu");
@@ -132,7 +132,7 @@ bool liberar_cpu(t_planificadores* planificador, int socket_dispatch){
     }
     pthread_mutex_unlock(&planificador->mutex_cpu);
       if(!encontrada) {
-        log_warning(logger, "CPU no encontrada al liberar (socket: %d)", socket_dispatch);
+        //log_warning(logger, "CPU no encontrada al liberar (socket: %d)", socket_dispatch);
     }
     return encontrada;
 }
@@ -140,7 +140,7 @@ bool liberar_cpu(t_planificadores* planificador, int socket_dispatch){
 //enviar interrupciones (en SRT)
 bool enviar_interrupcion(t_planificadores* planificador, t_pcb* pcb) {
     if(pcb == NULL || pcb->cpu_socket == -1) {
-        log_error(logger, "Interrupción inválida: PCB nulo o sin socket");
+        //log_error(logger, "Interrupción inválida: PCB nulo o sin socket");
         return false;
     }
     
@@ -154,10 +154,10 @@ bool enviar_interrupcion(t_planificadores* planificador, t_pcb* pcb) {
                 if (send(cpu->socket_interrupt, &header, sizeof(uint8_t), 0) != -1) {
                     log_debug(logger, "Interrupción enviada a PID %d (CPU %s)", pid, cpu->id);
                 } else {
-                    log_error(logger, "Fallo send() al enviar interrupción a CPU %s", cpu->id);
+                    //log_error(logger, "Fallo send() al enviar interrupción a CPU %s", cpu->id);
                 }
             } else {
-                log_error(logger, "Se intentó desalojar PID %d pero la CPU %s aún no tiene un socket de interrupción válido.", pcb->pid, cpu->id);
+                //log_error(logger, "Se intentó desalojar PID %d pero la CPU %s aún no tiene un socket de interrupción válido.", pcb->pid, cpu->id);
             }
             break;
         }
@@ -176,7 +176,7 @@ void destruir_cpu_conectada(void* cpu_void) {
 
 bool solicitar_espacio_a_memoria(t_pcb* pcb){
     if(pcb == NULL ) {
-        log_error(logger, "Error: PCB o planificador inválido");
+        //log_error(logger, "Error: PCB o planificador inválido");
         return false;
     }
     // Crear y envia mensaje de solicitud
@@ -189,14 +189,14 @@ bool solicitar_espacio_a_memoria(t_pcb* pcb){
     t_buffer* buffer_respuesta = realizar_transaccion_con_memoria(HEADER_solicitar_espacio, buffer_peticion, &header_respuesta);
     
     if (buffer_respuesta == NULL) {
-        log_error(logger, "PID: %d - La transacción para solicitar espacio falló.", pcb->pid);
+        //log_error(logger, "PID: %d - La transacción para solicitar espacio falló.", pcb->pid);
         return false;
     }
     bool exito = (header_respuesta == HEADER_confirmacion_exitosa);
     if(exito) {
         log_info(logger, "Memoria aceptó PID %d (%d bytes)", pcb->pid, pcb->tamanio);
     } else {
-        log_warning(logger, "Memoria rechazó PID %d (sin espacio)", pcb->pid);
+        log_info(logger, "Memoria rechazó PID %d (sin espacio)", pcb->pid);
     }
 
     buffer_destroy(buffer_respuesta);
@@ -212,7 +212,7 @@ t_buffer* realizar_transaccion_con_memoria(t_header header_peticion, t_buffer* b
     }
     int socket_memoria = conectar_a_servidor(config_kernel->puerto_memoria, config_kernel->ip_memoria, logger, "MEMORIA", "Kernel");
     if (socket_memoria == -1) {
-        log_error(logger, "No se pudo conectar con Memoria para realizar una transacción.");
+        //log_error(logger, "No se pudo conectar con Memoria para realizar una transacción.");
         return NULL;
     }
     // 2. ENVIAR PETICIÓN
@@ -221,7 +221,7 @@ t_buffer* realizar_transaccion_con_memoria(t_header header_peticion, t_buffer* b
     // 3. ESPERAR RESPUESTA
     t_buffer* buffer_respuesta = NULL;
     if (paquete_recibir(socket_memoria, header_respuesta, &buffer_respuesta) == -1) {
-        log_error(logger, "Fallo al recibir respuesta de Memoria.");
+        //log_error(logger, "Fallo al recibir respuesta de Memoria.");
         close(socket_memoria);
         return NULL;
     }

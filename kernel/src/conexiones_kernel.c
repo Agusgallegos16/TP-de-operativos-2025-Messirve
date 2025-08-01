@@ -56,7 +56,7 @@ void atender_conexion_io(void* args){
     uint8_t header;
     t_buffer* buffer = NULL;
     if (paquete_recibir(socket_io_device, &header, &buffer) <= 0) {
-        log_error(logger, "Fallo al recibir el handshake de un dispositivo de I/O.");
+        //log_error(logger, "Fallo al recibir el handshake de un dispositivo de I/O.");
         close(socket_io_device);
     }else{
     if(header == HEADER_dispositivo_io) {
@@ -64,7 +64,7 @@ void atender_conexion_io(void* args){
         registrar_dispositivo_io(io_manager, nombre_dispositivo, socket_io_device);
         free(nombre_dispositivo);
     } else {
-        log_warning(logger, "Paquete inesperado (header %d) en handshake de I/O.", header);
+        //log_warning(logger, "Paquete inesperado (header %d) en handshake de I/O.", header);
         close(socket_io_device); // Cerramos si no es lo que esperábamos
         }
     buffer_destroy(buffer);
@@ -118,7 +118,7 @@ void* atender_conexion_dispatch(void* args){
         free(id_cpu);
         buffer_destroy(buffer_handshake);
     } else {
-        log_warning(logger, "Fallo el handshake para CPU id (%d) ", socket_dispatch);
+        //log_warning(logger, "Fallo el handshake para CPU id (%d) ", socket_dispatch);
         close(socket_dispatch);
         buffer_destroy(buffer_handshake);
         return NULL;
@@ -130,7 +130,7 @@ void* atender_conexion_dispatch(void* args){
         uint8_t header;
         t_buffer* buffer = NULL;
         if (paquete_recibir(socket_dispatch, &header, &buffer) <= 0){
-            log_error(logger, "Se perdió la conexión con una CPU (socket %d).", socket_dispatch);
+            //log_error(logger, "Se perdió la conexión con una CPU (socket %d).", socket_dispatch);
             eliminar_cpu(planificador, socket_dispatch); 
             buffer_destroy(buffer);
             break; 
@@ -143,7 +143,7 @@ void* atender_conexion_dispatch(void* args){
                 char* path_nuevo_proceso = buffer_read_string(buffer);
                 
                 if(path_nuevo_proceso == NULL){
-                    log_error(logger, "error init proc");
+                    //log_error(logger, "error init proc");
                 } 
                 log_info(logger, "## PID: %d - Solicito syscall: INIT_PROC", pid_padre);
                 log_debug(logger, "INIT. PROC PID: %d, TAMANIO: %d, PATH: %s", pid_padre, tamanio_nuevo, path_nuevo_proceso);
@@ -248,7 +248,7 @@ void* atender_conexion_dispatch(void* args){
                 break;
             }
             default:
-                log_error(logger, "Syscall desconocida: %d", header);
+                //log_error(logger, "Syscall desconocida: %d", header);
                 break;
         }
         buffer_destroy(buffer);
@@ -275,7 +275,7 @@ void atender_conexion_interrupt(void* args){
     uint8_t header;
     t_buffer* buffer = NULL;
     if (paquete_recibir(socket_interrupt, &header, &buffer) <= 0) {
-        log_error(logger, "Fallo al recibir handshake en puerto INTERRUPT.");
+        //log_error(logger, "Fallo al recibir handshake en puerto INTERRUPT.");
         close(socket_interrupt);
     } else {
         // 2. Verificamos y registramos el socket
@@ -286,7 +286,7 @@ void atender_conexion_interrupt(void* args){
             registrar_socket_cpu(planificador, id_cpu, -1, socket_interrupt);
             free(id_cpu);
         } else {
-            log_warning(logger, "Paquete inesperado en handshake INTERRUPT. Header: %d", header);
+            //log_warning(logger, "Paquete inesperado en handshake INTERRUPT. Header: %d", header);
             close(socket_interrupt);
             buffer_destroy(buffer);
             close(socket_interrupt);

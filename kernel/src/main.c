@@ -34,7 +34,7 @@ int main(int argc, char* argv[]){
         sleep(5);
     }
     
-    log_info(logger, "Iniciando finalización del Kernel...");
+    log_debug(logger, "Iniciando finalización del Kernel...");
 
     cerrar_hilos_kernel(planificador, io_manager);
 
