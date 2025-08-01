@@ -182,7 +182,7 @@ bool inicializar_configuracion_logger(int argc, char* argv[]){
 t_log* iniciar_logger_cpu(t_config* config, const char* id_cpu) {
     
     if (config == NULL || id_cpu == NULL) {
-        printf(stderr, "Error: Config o ID_CPU no pueden ser NULL\n");
+        printf("Error: Config o ID_CPU no pueden ser NULL\n");
         return NULL;
     }
 

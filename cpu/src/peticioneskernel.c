@@ -35,6 +35,10 @@ void atender_peticiones_kernel(){
             // FASE Decode: pido a memoria la instruccion que corresponde al pcb
             instruccion = buscar_proxima_instruccion(pcb);
 
+            if(instruccion == NULL){
+                break;
+            }
+
             if(g_shutdown_flag){
                 instruccion_destruir(instruccion);
                 pcb_destruir(pcb);

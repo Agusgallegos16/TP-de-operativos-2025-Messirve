@@ -114,6 +114,8 @@ void tlb_desalojar_proceso() {
     if(tlb->cantidad > 0){
         list_clean_and_destroy_elements(tlb->entradas, free);
     }
+    tlb->cantidad = 0;
+    
     log_debug(logger,"Proceso desalojado de TLB exitosamente");
 }
 

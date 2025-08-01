@@ -83,7 +83,7 @@ void ejecutar_write(argsWRITE* args, t_log* logger, t_pcb* pcb) {
 
     if (marco == -1){
         marco = mmu_calcular_direccion(args->direccion, pcb->pid, nro_pagina);
-
+        if (marco<0)return;
         if (cpu_config->entradas_tlb > 0 && marco >= 0){
             tlb_insertar_entrada(pcb->pid, nro_pagina, marco);    
         }
@@ -141,6 +141,7 @@ void ejecutar_read(argsREAD* args, t_log* logger, t_pcb* pcb){
 
     if (marco == -1){
         marco = mmu_calcular_direccion(args->direccion, pcb->pid, nro_pagina);
+        if (marco<0)return;
         if (cpu_config->entradas_tlb > 0 && marco >= 0){
             tlb_insertar_entrada(pcb->pid, nro_pagina, marco);    
         }

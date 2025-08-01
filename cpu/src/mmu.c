@@ -13,7 +13,7 @@ int mmu_calcular_direccion(uint32_t dir_logica, uint32_t pid, uint32_t nro_pagin
     t_buffer *respuesta = buffer_create();
     
     if(headerRespuesta != HEADER_OK){
-        log_error(logger,"Fallo en MMU al traducir una direccion");
+        // log_error(logger,"Fallo en MMU al traducir una direccion");
         return -1;
     }
     
