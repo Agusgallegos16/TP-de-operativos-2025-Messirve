@@ -103,7 +103,7 @@ void ejecutar_write(argsWRITE* args, t_log* logger, t_pcb* pcb) {
         return;
     }
     else {
-        int exito = memoria_write(direccion_fisica, strlen(args->valor), args->valor, pcb->pid);
+        int exito = memoria_write(direccion_fisica, strlen(args->valor), args->valor, pcb->pid, desplazamiento);
         if(exito < 0){
             log_error(logger, "No se pudo realizar la operacion de escritura");
             return;
@@ -158,7 +158,7 @@ void ejecutar_read(argsREAD* args, t_log* logger, t_pcb* pcb){
         log_info(logger, "PID: %d - Acción: LEER de CACHE - Página: %u - Valor: %s", pcb->pid, nro_pagina, cadena);
     }
     else{
-        cadena = memoria_read(direccion_fisica, args->size, pcb->pid, marco);
+        cadena = memoria_read(direccion_fisica, args->size, pcb->pid, desplazamiento);
         log_info(logger, "PID: %d - Acción: LEER de MEMORIA - Direccion Fisica: %u - Valor: %s", pcb->pid, direccion_fisica, cadena);
     }
 
@@ -249,10 +249,10 @@ void ejecutar_exit(t_pcb* pcb){
 // ====== FUNCIONES AUXILIARES =======
 
 
-char* memoria_read (uint32_t direccion_fisica, uint32_t size, uint32_t pid, uint32_t marco) {
+char* memoria_read (uint32_t direccion_fisica, uint32_t size, uint32_t pid, uint32_t desplazamiento) {
 
-    if((marco + size) > paginacion.tam_pagina){
-        log_error(logger, "El tamanio de datos a escribir es mayor al tamanio de pagina");
+    if((desplazamiento + size) > paginacion.tam_pagina){
+        log_error(logger, "El tamanio de datos a leer es mayor al tamanio de pagina");
         return NULL;
     }
     
@@ -298,9 +298,9 @@ char* memoria_read (uint32_t direccion_fisica, uint32_t size, uint32_t pid, uint
     return buffer_log;
 }
 
-int memoria_write (uint32_t direccion_fisica, uint32_t size, char* valor, uint32_t pid) {
+int memoria_write (uint32_t direccion_fisica, uint32_t size, char* valor, uint32_t pid, uint32_t desplazamiento) {
 
-    if(paginacion.tam_pagina < size){
+    if(paginacion.tam_pagina < size + desplazamiento){
         log_error(logger, "El tamanio de datos a escribir es mayor al tamanio de pagina");
         return -1;
     }else{
