@@ -191,7 +191,7 @@ bool ejecutar_siguiente_instruccion(t_instruccion instruccion, t_pcb* pcb){
 
         default:
 
-            log_error(logger, "Llega una instruccion desconocida");
+            log_info(logger, "Llego una instruccion desconocida");
             
             return true;
 

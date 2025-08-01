@@ -88,7 +88,7 @@ int insertar_entrada(t_entrada_cache* nueva_entrada) {
     
 
     if (pagina_victima == -1) {
-        log_error(logger, "No se pudo encontrar víctima para reemplazo");
+        // log_error(logger, "No se pudo encontrar víctima para reemplazo");
         return -1;
     }
 
@@ -120,7 +120,7 @@ int insertar_entrada(t_entrada_cache* nueva_entrada) {
 // Implementación CLOCK que deja la mano en la víctima
 int clock_reemplazo() {
     if (cache->mano == NULL || cache->cantidad == 0){
-        log_error(logger,"CACHE no incializada o vacia");
+        // log_error(logger,"CACHE no incializada o vacia");
         return -1;   
     }
     t_nodo_cache* inicio = cache->mano;
@@ -299,7 +299,7 @@ char* traer_pagina_de_memoria (uint32_t direccion_fisica, uint32_t pid){
         return buffer_log;
     } 
     
-    log_error(logger,"Memoria no pudo responder la solicitud de lectura");
+    // log_error(logger,"Memoria no pudo responder la solicitud de lectura");
     return NULL;   
 }
 
@@ -351,7 +351,7 @@ void enviar_a_memoria (uint32_t pid, char* contenido, uint32_t direccion_fisica)
     stream_recv_empty_buffer(sockets.memoria);
 
     if (headerConfirmacion != HEADER_OK){
-        log_error(logger,"Memoria no pudo realizar la solicitud de escritura");
+        // log_error(logger,"Memoria no pudo realizar la solicitud de escritura");
         return;
     }
 
@@ -366,7 +366,7 @@ char* cache_read(uint32_t pid, uint32_t nro_pagina, uint32_t desplazamiento, uin
     entrada->bit_uso = 1;
             
     if (desplazamiento + size > entrada->tam_pagina) {
-        log_error(logger, "Error en cache_read, excede el tamanio de pagina");
+        // log_error(logger, "Error en cache_read, excede el tamanio de pagina");
         return NULL;
     }
     
@@ -382,7 +382,7 @@ void cache_write(uint32_t pid, uint32_t nro_pagina, uint32_t desplazamiento, cha
     uint16_t size = sizeof(datos);
 
     if (desplazamiento + size > entrada->tam_pagina) {
-        log_error(logger, "Error en cache_read, excede el tamanio de pagina");
+        // log_error(logger, "Error en cache_read, excede el tamanio de pagina");
         return;
     }
 
