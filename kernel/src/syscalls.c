@@ -504,21 +504,23 @@ void manejar_desconexion_io(t_io_manager* io_manager, t_dispositivo_io* disposit
 
     if (dispositivo_desconectado->pcb_actual != NULL) {
         list_add(pcbs_a_finalizar, dispositivo_desconectado->pcb_actual);
+        dispositivo_desconectado->pcb_actual = NULL;
     }
 
     t_queue* cola_afectada = dictionary_remove(io_manager->colas_de_espera, nombre_dispositivo);
-
+    if (cola_afectada != NULL) {
+        while (!queue_is_empty(cola_afectada)) {
+            list_add(pcbs_a_finalizar, queue_pop(cola_afectada));
+        }
+    }
+    dictionary_remove(io_manager->colas_de_espera, nombre_dispositivo);
+    if (cola_afectada != NULL) {
+        queue_destroy(cola_afectada);
+    }
     bool _es_el_dispositivo(void* elem) { return (t_dispositivo_io*)elem == dispositivo_desconectado; }
-    list_remove_by_condition(io_manager->dispositivos, _es_el_dispositivo);
+    list_remove_and_destroy_by_condition(io_manager->dispositivos, _es_el_dispositivo, (void*)destruir_dispositivo_io);
 
     pthread_mutex_unlock(&io_manager->mutex);
-    
-    
-    if (cola_afectada != NULL) {
-        list_add_all(pcbs_a_finalizar, cola_afectada->elements);
-        list_clean(cola_afectada->elements); 
-        queue_destroy(cola_afectada); 
-    }
     
     //log_warning(logger, "## Desconexión de IO '%s'. Finalizando %d procesos asociados.", nombre_dispositivo, list_size(pcbs_a_finalizar));
 
@@ -526,14 +528,11 @@ void manejar_desconexion_io(t_io_manager* io_manager, t_dispositivo_io* disposit
     for(int i = 0; i < list_size(pcbs_a_finalizar); i++) {
         t_pcb* pcb = list_get(pcbs_a_finalizar, i);
         if (pcb != NULL) {
-            _finalizar_proceso(io_manager->planificador, io_manager, pcb);
+            manejar_syscall_exit(io_manager->planificador, io_manager, pcb);
         }
     }
     list_destroy(pcbs_a_finalizar);
-    destruir_dispositivo_io(dispositivo_desconectado);
     free(nombre_dispositivo);
-
-    pthread_mutex_unlock(&g_mutex_finalizacion_proceso);
 }
 
 void destruir_dispositivo_io(void* elemento){
