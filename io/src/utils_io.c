@@ -114,3 +114,21 @@ void liberar_recursos(int socket_kernel){
 void limpiar_argumentos_io(void* arg) {
     free(arg);
 }
+
+t_log *iniciar_logger_io(t_config* config, char* nomArchivo, char* nomModulo, char* id_dispositivo){
+
+    char nombre_archivo_log[100];
+    char nombre_modulo_log[100];
+
+    snprintf(nombre_archivo_log, sizeof(nombre_archivo_log), "%s-%s.log", nomModulo, id_dispositivo);
+    snprintf(nombre_modulo_log, sizeof(nombre_modulo_log), "%s-%s", nomModulo, id_dispositivo);
+
+    remove(nombre_archivo_log);
+
+    char* log_level_str = config_get_string_value(config, "LOG_LEVEL");
+    t_log_level log_level = log_level_from_string(log_level_str);
+
+  	t_log* nuevo_logger = log_create(nombre_archivo_log, nombre_modulo_log, true, log_level);
+
+    return nuevo_logger;
+}

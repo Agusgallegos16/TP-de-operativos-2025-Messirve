@@ -4,8 +4,17 @@ extern t_list* g_lista_hilos_io;
 
 int main(int argc, char* argv[]) {
 
+    // ======= Validar Argumentos =======
+    if (argc != 3) {
+        fprintf(stderr, "Error: Se espera un único argumento: <nombre_dispositivo> <io>");
+        return EXIT_FAILURE;
+    }
+        
+    char* nombre_dispositivo = argv[1];
+    char* id_dispositivo = argv[2];
+
     config = iniciar_config("io.config");
-    logger = iniciar_logger(config,"io.log","io");
+    logger = iniciar_logger_io(config,"io.log","io", id_dispositivo);
 
     g_lista_hilos_io = list_create();
     pthread_mutex_init(&g_mutex_lista_hilos_io, NULL);
@@ -19,13 +28,6 @@ int main(int argc, char* argv[]) {
         perror("Error al registrar el manejador de señal con sigaction");
         exit(EXIT_FAILURE);
     }
-
-    // ======= Validar Argumentos =======
-    if(argc != 2){
-        log_error(logger, "Se espera: ./bin/io <nombre_dispositivo>");
-        exit(EXIT_FAILURE);
-    }
-    char* nombre_dispositivo = argv[1];
 
     // ======= conexión con Kernel (servidor) =========
 
