@@ -540,7 +540,11 @@ void manejar_desconexion_io(t_io_manager* io_manager, t_dispositivo_io* disposit
             // La cola ya está vacía, la removemos y destruimos.
             dictionary_remove(io_manager->colas_de_espera, nombre_dispositivo);
             queue_destroy(cola_a_vaciar);
-    } 
+        }
+    }else{
+        _intentar_despachar_io(io_manager, nombre_dispositivo);
+    }
+
     // --- Fin de la sección crítica ---
     pthread_mutex_unlock(&io_manager->mutex);
     
@@ -561,8 +565,8 @@ void manejar_desconexion_io(t_io_manager* io_manager, t_dispositivo_io* disposit
 
     list_destroy(pcbs_a_finalizar);
     free(nombre_dispositivo);
-    }
 }
+
 
 void destruir_dispositivo_io(void* elemento){
     t_dispositivo_io* dispositivo = (t_dispositivo_io*)elemento;
