@@ -382,10 +382,7 @@ void verificar_procesos_blocked(t_io_manager *io_manager, t_planificadores *plan
         
         for(int i = 0; i < list_size(pcb_a_suspender); i++) {
             t_pcb* pcb = list_get(pcb_a_suspender, i);
-            suspender_proceso(planificador, pcb, io_manager);
-            if(!queue_is_empty(planificador->cola_new)){
-                sem_post(&planificador->semaforo_new);
-            }
+            suspender_proceso(planificador, pcb, io_manager);   
         }
     }
     list_destroy(pcb_a_suspender);
@@ -426,6 +423,7 @@ void suspender_proceso(t_planificadores *planificador, t_pcb *pcb, t_io_manager*
         //log_error(logger, "## PID: %d - Memoria falló al realizar SWAP_OUT.", pcb->pid);
         if (buffer_respuesta) buffer_destroy(buffer_respuesta);
     }
+    sem_post(&planificador->semaforo_new);
 }
 
 
