@@ -22,7 +22,7 @@ void _finalizar_proceso(t_planificadores* planificador, t_io_manager* io_manager
     if(pcb->estado == EXIT){
         return;
     }
-    
+
     log_debug(logger, "## PID: %d - Iniciando Exit (Estado actual: %s)", pcb->pid, estado_a_string(pcb->estado));
     
     int estado_anterior = pcb->estado;
@@ -540,11 +540,6 @@ void manejar_desconexion_io(t_io_manager* io_manager, t_dispositivo_io* disposit
             // La cola ya está vacía, la removemos y destruimos.
             dictionary_remove(io_manager->colas_de_espera, nombre_dispositivo);
             queue_destroy(cola_a_vaciar);
-        } else {
-        log_info(logger, "Quedan otras instancias de '%s'. Los procesos en cola de espera no serán finalizados.", nombre_dispositivo);
-        // Como una instancia se liberó (aunque sea por desconexión), intentamos despachar.
-        _intentar_despachar_io(io_manager, nombre_dispositivo);
-        }
     } 
     // --- Fin de la sección crítica ---
     pthread_mutex_unlock(&io_manager->mutex);
