@@ -419,11 +419,11 @@ void suspender_proceso(t_planificadores *planificador, t_pcb *pcb, t_io_manager*
     if (buffer_respuesta != NULL && header_respuesta == HEADER_swap_out_exitoso) {
         log_info(logger, "## PID: %d - Memoria confirmó SWAP_OUT. Proceso suspendido.", pcb->pid);
         buffer_destroy(buffer_respuesta);
+        sem_post(&planificador->semaforo_new);
     } else {
         //log_error(logger, "## PID: %d - Memoria falló al realizar SWAP_OUT.", pcb->pid);
         if (buffer_respuesta) buffer_destroy(buffer_respuesta);
     }
-    sem_post(&planificador->semaforo_new);
 }
 
 
@@ -481,7 +481,6 @@ void* hilo_planificador_largo_plazo(void* arg) {
             pthread_mutex_unlock(&planificador->mutex_susp);
             sem_post(&planificador->semaforo_new);
             sleep(1); 
-            continue;
         }
         pthread_mutex_unlock(&planificador->mutex_susp);
         // 3. Procesamos la cola NEW.
