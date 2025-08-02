@@ -19,6 +19,10 @@ void _finalizar_proceso(t_planificadores* planificador, t_io_manager* io_manager
         //log_error(logger, "Parámetros inválidos en EXIT");
         return;
     }
+    if(pcb->estado == EXIT){
+        return;
+    }
+    
     log_debug(logger, "## PID: %d - Iniciando Exit (Estado actual: %s)", pcb->pid, estado_a_string(pcb->estado));
     
     int estado_anterior = pcb->estado;
