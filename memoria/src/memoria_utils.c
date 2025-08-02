@@ -206,7 +206,9 @@ char* leer_memoria(uint32_t pid, uint32_t direccion_fisica, uint32_t cantidad_de
    buffer[cantidad_de_bytes]= '\0';
   
    t_proceso_memoria* proceso = obtener_proceso_por_pid(pid);
-   proceso->metricas->lecturas++;
+   if (proceso != NULL) {
+       proceso->metricas->lecturas++;
+   }
 
    if( strlen(buffer) == 0){
         free(buffer);
@@ -224,7 +226,9 @@ void escribir_memoria(uint32_t pid, uint32_t direccion_fisica, char* datos, uint
     memcpy(memoria_principal + direccion_fisica, datos, cantidad_de_bytes);
 
     t_proceso_memoria* proceso = obtener_proceso_por_pid(pid);
-    proceso->metricas->escrituras++;
+    if (proceso != NULL) {
+        proceso->metricas->escrituras++;
+    }
 
     log_info(logger_memoria, "## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", pid, direccion_fisica, cantidad_de_bytes);
     log_debug(logger_memoria, "Datos escritos: %s", datos);

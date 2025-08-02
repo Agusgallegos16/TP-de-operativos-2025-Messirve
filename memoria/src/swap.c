@@ -186,7 +186,9 @@ static int suspender_proceso(uint32_t pid){
 
     
     t_proceso_memoria* proceso = obtener_proceso_por_pid(pid);
-
+    if (proceso == NULL) {
+        return -1; 
+    }
 
     if(paginas_libres_swap < proceso->paginas_necesarias){
         
@@ -323,15 +325,15 @@ static void subir_desde_swap(uint32_t pid, uint32_t pagina){
     asignar_frame_a_pagina_pid(pid, pagina, frame);
 
     t_proceso_memoria* proceso = obtener_proceso_por_pid(pid);
-    proceso->metricas->subidas_a_memoria++;
-
+    if(proceso != NULL){
+        proceso->metricas->subidas_a_memoria++;
+    }
     free(buffer);
 }
 
 static int subir_proceso_desde_swap(uint32_t pid){
 
     t_proceso_memoria* proceso = obtener_proceso_por_pid(pid);
-
     if (!hay_frames_suficientes(proceso -> paginas_necesarias)){
         log_warning(logger_memoria, "## PID: %d - Se rechazo la subida de SWAP a memoria, no hay frames suficientes", pid);
         
