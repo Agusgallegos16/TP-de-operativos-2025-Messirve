@@ -85,7 +85,7 @@ void* atender_cpu_memoria(void* socket_cliente_ptr){
         t_buffer* buffer = NULL;
         int paquete = paquete_recibir(socket_cliente, &header, &buffer);
         if (paquete == 0) {
-            log_error(logger_memoria, "## Se perdió la conexión con una CPU");
+            log_info(logger_memoria, "## Se perdió la conexión con una CPU");
             break; 
         } 
         
@@ -130,7 +130,7 @@ void* atender_cpu_memoria(void* socket_cliente_ptr){
                 log_info(logger_memoria, "## PID: %d - Obtener instrucción: %d - Instrucción: %s", pid, pc, instruccion);
             }
             else{
-                log_error(logger_memoria, "Instrucción inválida recibida: %s", instruccion);
+                //log_error(logger_memoria, "Instrucción inválida recibida: %s", instruccion);
                 buffer_destroy(buffer);
                 continue;
             }
@@ -152,7 +152,7 @@ void* atender_cpu_memoria(void* socket_cliente_ptr){
             buffer_add_string(buffer_respuesta, bytes_leidos);
             paquete_crear_y_enviar(socket_cliente, HEADER_OK, buffer_respuesta);
 
-            log_debug(logger_memoria, "## Se leyo en memoria los datos: %s", bytes_leidos);
+            //log_debug(logger_memoria, "## Se leyo en memoria los datos: %s", bytes_leidos);
             free(bytes_leidos);
             buffer_destroy(buffer_respuesta);
         }
@@ -200,7 +200,7 @@ void* atender_cpu_memoria(void* socket_cliente_ptr){
                memcpy(buffer_log, bytes_leidos, config_memoria.tam_pagina);
                buffer_log[config_memoria.tam_pagina] = '\0';
               
-               log_debug(logger_memoria, "## Se leyo pagina completa con los datos: %s", bytes_leidos);
+               //log_debug(logger_memoria, "## Se leyo pagina completa con los datos: %s", bytes_leidos);
                free(bytes_leidos);
                free(buffer_log);
                buffer_destroy(buffer_respuesta);
@@ -225,7 +225,7 @@ void* atender_cpu_memoria(void* socket_cliente_ptr){
         //     // log_debug(logger_memoria, "## Se actualizo pagina completa");
         // }
         else{
-            log_debug(logger_memoria, "## Operación desconocida.");
+            //log_debug(logger_memoria, "## Operación desconocida.");
         }
 
         buffer_destroy(buffer);
@@ -245,7 +245,7 @@ void* atender_kernel_memoria(void* socket_cliente_ptr){
     t_buffer* buffer = NULL;
     int paquete = paquete_recibir(socket_cliente, &header, &buffer);
     if (paquete == 0) {
-        log_debug(logger_memoria, "Kernel se desconectó antes");
+        //log_debug(logger_memoria, "Kernel se desconectó antes");
         return NULL; 
     } 
 
@@ -321,7 +321,7 @@ void* atender_kernel_memoria(void* socket_cliente_ptr){
         paquete_crear_y_enviar_vacio(socket_cliente, HEADER_manejo_exitoso);
     }
     else {
-        log_warning(logger_memoria, "Operación desconocida.");
+        //log_warning(logger_memoria, "Operación desconocida.");
     }
 
     buffer_destroy(buffer);
@@ -344,7 +344,7 @@ void* atender_clientes_memoria(){
                 log_info(logger_memoria, "## Finalizando hilo de clientes...");
                 break;
             }
-            log_error(logger_memoria, "## Error aceptando conexión");
+            //log_error(logger_memoria, "## Error aceptando conexión");
             continue;
         }
         if(socket_cliente!=-1)
@@ -353,7 +353,7 @@ void* atender_clientes_memoria(){
             //recibir y validar handshake
             t_handshake handshake_recibido;
             if (recv(socket_cliente, &handshake_recibido, sizeof(t_handshake), MSG_WAITALL) <= 0) {
-                log_error(logger_memoria, "## Error en handshake o cliente desconectado prematuramente");
+                //log_error(logger_memoria, "## Error en handshake o cliente desconectado prematuramente");
                 close(socket_cliente);
                 continue;
             }

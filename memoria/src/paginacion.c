@@ -17,13 +17,13 @@ void inicializar_frames() {
     
     bitmap_memoria = calloc(bytes_necesarios, sizeof(char));
     if (!bitmap_memoria) {
-        log_error(logger_memoria, "## No se pudo reservar memoria para el bitmap de memoria");
+        //log_error(logger_memoria, "## No se pudo reservar memoria para el bitmap de memoria");
         exit(EXIT_FAILURE);
     }
     
     bitmap_frames = bitarray_create_with_mode(bitmap_memoria, bytes_necesarios, LSB_FIRST);
     if (!bitmap_frames) {
-        log_error(logger_memoria, "## No se pudo crear el bitmap de memoria");
+        //log_error(logger_memoria, "## No se pudo crear el bitmap de memoria");
         exit(EXIT_FAILURE);
     }
 
@@ -162,14 +162,14 @@ static t_proceso_memoria* crear_proceso (uint32_t pid, uint32_t tamanio, char* a
     uint32_t cantidad_maxima_de_paginas = potencia(config_memoria.entradas_por_tabla, config_memoria.cantidad_niveles);
 
     if (paginas_necesarias > cantidad_maxima_de_paginas){
-        log_error(logger_memoria, "PID: %d - Error: Creación de proceso rechazada, el proceso requiere %d páginas, pero el máximo permitido según el esquema de paginación es de %d páginas por proceso", 
+        log_info(logger_memoria, "PID: %d - Error: Creación de proceso rechazada, el proceso requiere %d páginas, pero el máximo permitido según el esquema de paginación es de %d páginas por proceso", 
         pid, paginas_necesarias, cantidad_maxima_de_paginas); // kernel debe gestionar?
         return NULL;
     }
 
     // mutex frames lock
     if (!hay_frames_suficientes(paginas_necesarias)){ 
-        log_warning(logger_memoria, "PID: %d - Creación de proceso rechazada, no hay suficiente espacio en memoria para la creación de este proceso", pid); // kernel debe gestionar?
+        log_info(logger_memoria, "PID: %d - Creación de proceso rechazada, no hay suficiente espacio en memoria para la creación de este proceso", pid); // kernel debe gestionar?
         // mutex frames unlock
         return NULL;
     }
@@ -206,7 +206,7 @@ static t_proceso_memoria* crear_proceso (uint32_t pid, uint32_t tamanio, char* a
         int frame_libre = obtener_frame_libre(); 
 
         if (frame_libre == -1){
-            log_error(logger_memoria, "## PID: %d - No hay frame libre para cierta pagina del proceso", pid);
+            //log_error(logger_memoria, "## PID: %d - No hay frame libre para cierta pagina del proceso", pid);
             free(proceso->metricas);
             list_destroy_and_destroy_elements(proceso->instrucciones, free);
             free(proceso);

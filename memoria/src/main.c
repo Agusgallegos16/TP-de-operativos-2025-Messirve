@@ -44,7 +44,7 @@ int main(int argc, char* argv[]) {
     socket_servidor = iniciar_servidor(config_memoria.puerto_escucha);
 
     if (socket_servidor == -1) {
-        log_error(logger_memoria, "## Memoria no pudo iniciar el servidor. Abortando...");
+        //log_error(logger_memoria, "## Memoria no pudo iniciar el servidor. Abortando...");
         sleep(3);
         exit(EXIT_FAILURE);
     }

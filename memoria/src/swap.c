@@ -15,7 +15,7 @@ void inicializar_swap() {
     fd_swap = open(config_memoria.path_swapfile, O_RDWR | O_CREAT | O_TRUNC, 0644);
 
     if (fd_swap < 0) {
-        log_error(logger_memoria, "## No se pudo abrir/crear el archivo de swap");
+        log_info(logger_memoria, "## No se pudo abrir/crear el archivo de swap");
         exit(EXIT_FAILURE);
     }
 
@@ -26,7 +26,7 @@ void inicializar_swap() {
     paginas_en_swap = list_create();
 
     if (ftruncate(fd_swap, tamanio_swap) != 0) {
-        log_error(logger_memoria, "ftruncate falló al intentar agrandar el swap");
+        //log_error(logger_memoria, "ftruncate falló al intentar agrandar el swap");
         exit(EXIT_FAILURE);
     
     }
@@ -36,7 +36,7 @@ void inicializar_swap() {
     size_t bytes_necesarios = (cantidad_paginas_swap + 7) / 8;
     bitmap_buffer = calloc(bytes_necesarios, sizeof(char));
     if (!bitmap_buffer) {
-        log_error(logger_memoria, "## No se pudo reservar memoria para el bitmap del swap");
+        //log_error(logger_memoria, "## No se pudo reservar memoria para el bitmap del swap");
         exit(EXIT_FAILURE);
     }
 
@@ -44,7 +44,7 @@ void inicializar_swap() {
     bitmap_swap = bitarray_create_with_mode(bitmap_buffer, bytes_necesarios, LSB_FIRST);
 
     if (!bitmap_swap) {
-        log_error(logger_memoria, "## No se pudo crear el bitmap del swap");
+        //log_error(logger_memoria, "## No se pudo crear el bitmap del swap");
         exit(EXIT_FAILURE);
     }
 
@@ -59,7 +59,7 @@ static bool truncar_swap(){
     uint32_t cantidad_paginas_swap_nuevo = tamanio_swap_nuevo / config_memoria.tam_pagina;
 
     if (ftruncate(fd_swap, tamanio_swap_nuevo) != 0) {
-        log_warning(logger_memoria, "ftruncate falló al intentar agrandar el swap");
+        //log_warning(logger_memoria, "ftruncate falló al intentar agrandar el swap");
         return false;
     
     }
@@ -67,7 +67,7 @@ static bool truncar_swap(){
     size_t bytes_necesarios = (cantidad_paginas_swap_nuevo + 7) / 8;
     char* nuevo_bitmap_buffer = calloc(bytes_necesarios, sizeof(char));
     if (!nuevo_bitmap_buffer) {
-        log_debug(logger_memoria, "## No se pudo reservar memoria para el nuevo bitmap del swap");
+        //log_debug(logger_memoria, "## No se pudo reservar memoria para el nuevo bitmap del swap");
 
         return false;
     }
@@ -77,7 +77,7 @@ static bool truncar_swap(){
 
     t_bitarray* nuevo_bitmap_swap = bitarray_create_with_mode(nuevo_bitmap_buffer, bytes_necesarios, LSB_FIRST);
     if (!nuevo_bitmap_swap) {
-        log_debug(logger_memoria, "## No se pudo crear el crear el nuevo bitarray del swap");
+        //log_debug(logger_memoria, "## No se pudo crear el crear el nuevo bitarray del swap");
         free(nuevo_bitmap_buffer);
 
         return false;
@@ -118,13 +118,13 @@ static int escribir_frame_en_swap(uint32_t frame, uint32_t posicion_swap){
 
     // mutex leer_o_escribir_swap lock
     if (lseek(fd_swap, offset_swap, SEEK_SET) == -1) {
-        log_error(logger_memoria, "## Error en lseek al escribir en swap");
+        //log_error(logger_memoria, "## Error en lseek al escribir en swap");
         return -1;
     }
 
     ssize_t bytes_escritos = write(fd_swap, origen, config_memoria.tam_pagina);
     if (bytes_escritos != config_memoria.tam_pagina) {
-        log_error(logger_memoria, "## Error en write al escribir en swap");
+        //log_error(logger_memoria, "## Error en write al escribir en swap");
         return -1;
     }
     // mutex leer_o_escribir_swap unlock
@@ -139,7 +139,7 @@ static int bajar_pagina_a_swap(t_proceso_memoria* proceso, uint32_t pagina){ // 
 
     int frame = obtener_frame_de_pagina_y_sacar_validez(proceso, pagina);
     if (frame == -1){
-        log_warning(logger_memoria, "## PID: %d - Se rechazo la bajada a swap de la pagina %d, no tiene un frame asignado en memoria, se suspenderan el resto de paginas", proceso->pid, pagina);
+        //log_warning(logger_memoria, "## PID: %d - Se rechazo la bajada a swap de la pagina %d, no tiene un frame asignado en memoria, se suspenderan el resto de paginas", proceso->pid, pagina);
         return -1;
     }
 
@@ -148,7 +148,7 @@ static int bajar_pagina_a_swap(t_proceso_memoria* proceso, uint32_t pagina){ // 
     // bool mi_bool = bitarray_test_bit(bitmap_swap, 0);
     // log_debug(logger_memoria, "## Bitarray posicion 0: %s", mi_bool ? "True" : "False");
     if (pagina_libre == -1){
-        log_error(logger_memoria, "## PID: %d - Se rechazo la bajada a swap de la pagina %d, no se encontro pagina libre en SWAP", proceso->pid, pagina);
+        //log_error(logger_memoria, "## PID: %d - Se rechazo la bajada a swap de la pagina %d, no se encontro pagina libre en SWAP", proceso->pid, pagina);
         return -1;
     }
 
@@ -156,7 +156,7 @@ static int bajar_pagina_a_swap(t_proceso_memoria* proceso, uint32_t pagina){ // 
         
         bitarray_clean_bit(bitmap_swap, pagina_libre);
         paginas_libres_swap++;
-        log_error(logger_memoria, "## PID: %d - Se rechazo la bajada a swap de la pagina %d, error al escribir frame en SWAP", proceso->pid, pagina);
+        //log_error(logger_memoria, "## PID: %d - Se rechazo la bajada a swap de la pagina %d, error al escribir frame en SWAP", proceso->pid, pagina);
         return -1;
     }
     
@@ -193,7 +193,7 @@ static int suspender_proceso(uint32_t pid){
     if(paginas_libres_swap < proceso->paginas_necesarias){
         
         if (!truncar_swap()){
-            log_warning(logger_memoria, "## PID: %d - Se rechazó la suspension del proceso, espacio insuficiente y error al agrandarlo", pid);
+            log_info(logger_memoria, "## PID: %d - Se rechazó la suspension del proceso, espacio insuficiente y error al agrandarlo", pid);
             //mutex bitmap_swap unlock
             return -1; // kernel debe gestionar?
         }
@@ -202,7 +202,7 @@ static int suspender_proceso(uint32_t pid){
     for (int i = 0; i < proceso->paginas_necesarias; i++){
                 
         if (bajar_pagina_a_swap(proceso, i) == -1){
-            log_debug(logger_memoria,"PID: %d - Error al bajar cierta pagina a SWAP", pid);
+            //log_debug(logger_memoria,"PID: %d - Error al bajar cierta pagina a SWAP", pid);
         }
     }
 
@@ -255,7 +255,7 @@ static void subir_desde_swap(uint32_t pid, uint32_t pagina){
     int frame = obtener_frame_libre();
     
     if(frame == -1){
-        log_error(logger_memoria, "## PID:%d, Pagina %d - Se rechazo la subida de swap a memoria, no se pudo obtener el frame libre", pid, pagina);
+        //log_error(logger_memoria, "## PID:%d, Pagina %d - Se rechazo la subida de swap a memoria, no se pudo obtener el frame libre", pid, pagina);
         // mutex frames unlock
         return;
     }
@@ -265,7 +265,7 @@ static void subir_desde_swap(uint32_t pid, uint32_t pagina){
     t_pagina_swap* pagina_swap = buscar_pagina_en_swap(pid, pagina);
     
     if (pagina_swap == NULL) {
-        log_error(logger_memoria, "## PID: %d, Pagina: %d - No se encontró la pagina en swap o fue eliminada", pid, pagina); // kernel debe gestionar?
+        //log_error(logger_memoria, "## PID: %d, Pagina: %d - No se encontró la pagina en swap o fue eliminada", pid, pagina); // kernel debe gestionar?
         liberar_frame(frame);
         // mutex paginas_en_swap unlock
         return;
@@ -276,7 +276,7 @@ static void subir_desde_swap(uint32_t pid, uint32_t pagina){
 
     // mutex leer_o_escribir_swap lock
      if (lseek(fd_swap, offset_swap, SEEK_SET) == -1) {
-        log_error(logger_memoria, "## Error en lseek al leer en swap");
+        //log_error(logger_memoria, "## Error en lseek al leer en swap");
         liberar_frame(frame);
         // mutex paginas_en_swap unlock
         // mutex leer_o_escribir_swap unlock
@@ -285,7 +285,7 @@ static void subir_desde_swap(uint32_t pid, uint32_t pagina){
 
     void* buffer = malloc(config_memoria.tam_pagina);
     if (buffer == NULL){
-        log_error(logger_memoria, "## Error al alocar memoria para buffer de lectura en swap");
+        //log_error(logger_memoria, "## Error al alocar memoria para buffer de lectura en swap");
         liberar_frame(frame);
         // mutex paginas_en_swap unlock
         // mutex leer_o_escribir_swap unlock
@@ -295,7 +295,7 @@ static void subir_desde_swap(uint32_t pid, uint32_t pagina){
 
     ssize_t bytes_leidos = read(fd_swap, buffer, config_memoria.tam_pagina);
     if (bytes_leidos != config_memoria.tam_pagina) {
-        log_error(logger_memoria, "## Error al leer en swap");
+        //log_error(logger_memoria, "## Error al leer en swap");
         liberar_frame(frame);
         free(buffer);
         // mutex paginas_en_swap unlock
@@ -335,7 +335,7 @@ static int subir_proceso_desde_swap(uint32_t pid){
 
     t_proceso_memoria* proceso = obtener_proceso_por_pid(pid);
     if (!hay_frames_suficientes(proceso -> paginas_necesarias)){
-        log_warning(logger_memoria, "## PID: %d - Se rechazo la subida de SWAP a memoria, no hay frames suficientes", pid);
+        log_info(logger_memoria, "## PID: %d - Se rechazo la subida de SWAP a memoria, no hay frames suficientes", pid);
         
         return -1;
     }

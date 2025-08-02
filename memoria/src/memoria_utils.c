@@ -6,7 +6,7 @@ void* memoria_principal = NULL;
 
 bool obtener_path_config(int argc, char* argv[], char** path_config) {
     if (argc < 2) {
-        printf("Error: faltan argumentos. Uso: %s [RUTA_CONFIG]\n", argv[0]);
+        //printf("Error: faltan argumentos. Uso: %s [RUTA_CONFIG]\n", argv[0]);
         return false;
     }
 
@@ -68,7 +68,8 @@ void reservar_memoria_principal() {
     uint32_t tamanio = config_memoria.tam_memoria;
     memoria_principal = calloc(tamanio, 1);
     if (!memoria_principal) {
-        perror("No se pudo reservar memoria principal");
+        //perror("No se pudo reservar memoria principal");
+        log_info(logger_memoria, "No se pudo reservar la memoria principal");
         exit(EXIT_FAILURE);
     }
     log_info(logger_memoria, "## Memoria Principal reservada con éxito. Tamaño: %d bytes", tamanio);
@@ -102,7 +103,7 @@ void cargar_instrucciones(t_proceso_memoria* proceso, const char* nombre_archivo
     size_t len = strlen(base) + strlen(nombre_archivo) + 1;
     char* path = malloc(len);
     if (!path) {
-        log_error(logger_memoria, "No hay memoria para construir path de instrucciones");
+        //log_error(logger_memoria, "No hay memoria para construir path de instrucciones");
         free(path);
         return;
     }
@@ -111,7 +112,7 @@ void cargar_instrucciones(t_proceso_memoria* proceso, const char* nombre_archivo
 
     FILE* file = fopen(path, "r");
     if (!file) {
-        log_error(logger_memoria, "No se pudo abrir archivo de instrucciones");
+        log_info(logger_memoria, "No se pudo abrir archivo de instrucciones");
         free(path);
         return;
     }
@@ -174,18 +175,18 @@ char* obtener_instruccion_pedida(uint32_t pid, uint32_t pc){
 
     t_proceso_memoria* proceso = obtener_proceso_por_pid(pid);
     if (!proceso) {
-       log_error(logger_memoria, "## PID %u no encontrado al pedir instrucción", pid);
+       //log_error(logger_memoria, "## PID %u no encontrado al pedir instrucción", pid);
        return NULL;
     }
     proceso->metricas->instrucciones_solicitadas++;
 
     if (!proceso->instrucciones) {
-        log_error(logger_memoria, "## Lista de instrucciones NO inicializada");
+        //log_error(logger_memoria, "## Lista de instrucciones NO inicializada");
         return NULL;
     }
 
     if (pc >= list_size(proceso->instrucciones)){
-        log_warning(logger_memoria, "## CPU intento acceder a una instruccion no disponible");
+        //log_warning(logger_memoria, "## CPU intento acceder a una instruccion no disponible");
         return NULL;
     }
 
@@ -197,7 +198,7 @@ char* leer_memoria(uint32_t pid, uint32_t direccion_fisica, uint32_t cantidad_de
 
 
    if (direccion_fisica + cantidad_de_bytes > config_memoria.tam_memoria) {
-       log_error(logger_memoria, "## Acceso fuera de los límites de memoria");
+       //log_error(logger_memoria, "## Acceso fuera de los límites de memoria");
 
        return NULL;
    }
@@ -231,7 +232,7 @@ void escribir_memoria(uint32_t pid, uint32_t direccion_fisica, char* datos, uint
     }
 
     log_info(logger_memoria, "## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", pid, direccion_fisica, cantidad_de_bytes);
-    log_debug(logger_memoria, "Datos escritos: %s", datos);
+    //log_debug(logger_memoria, "Datos escritos: %s", datos);
 }
 
 
@@ -239,7 +240,7 @@ int memory_dump(uint32_t pid) {
 
     t_proceso_memoria* proceso = obtener_proceso_por_pid(pid);
     if (!proceso) {
-        log_error(logger_memoria, "## PID: %d - Dump fallido: proceso no encontrado", pid);
+        log_info(logger_memoria, "## PID: %d - Dump fallido: proceso no encontrado", pid);
         return -1;
     }
 
@@ -248,16 +249,16 @@ int memory_dump(uint32_t pid) {
     struct tm* tm_info = localtime(&now);
 
     char filename[256];
-    snprintf(filename, sizeof(filename), "%s%d-%04d%02d%02d%02d%02d%02d.dmp",
+    snprintf(filename, sizeof(filename), "%s%d-%04d:%02d:%02d:%02d:%02d:%02d.dmp",
              config_memoria.dump_path, pid,
              tm_info->tm_year + 1900, tm_info->tm_mon + 1, tm_info->tm_mday,
              tm_info->tm_hour, tm_info->tm_min, tm_info->tm_sec);
 
-    log_debug(logger_memoria, "Nombre archivo dump: %s", filename);
+    //log_debug(logger_memoria, "Nombre archivo dump: %s", filename);
 
     FILE* dump_file = fopen(filename, "wb");
     if (!dump_file) {
-        log_error(logger_memoria, "## PID: %d - Error creando archivo dump", pid);
+        log_info(logger_memoria, "## PID: %d - Error creando archivo dump", pid);
         return -1;
     }
 
