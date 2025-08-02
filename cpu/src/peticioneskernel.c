@@ -23,7 +23,7 @@ void atender_peticiones_kernel(){
         }
 
         if(pcb == NULL){
-            log_info(logger, "Se detuvo el ciclo de instruccion");
+            log_warning(logger, "Se detuvo el ciclo de instruccion por pcb NULL");
             return;
         }
 
@@ -34,10 +34,6 @@ void atender_peticiones_kernel(){
 
             // FASE Decode: pido a memoria la instruccion que corresponde al pcb
             instruccion = buscar_proxima_instruccion(pcb);
-
-            if(instruccion == NULL){
-                break;
-            }
 
             if(g_shutdown_flag){
                 instruccion_destruir(instruccion);

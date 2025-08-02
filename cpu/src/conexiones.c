@@ -53,8 +53,8 @@ int conectar_a_kernel(const char* puerto, const char* ip, char* id_cpu, const ch
     paquete_crear_y_enviar(socket_cliente, HEADER_HANDSHAKE_CPU, buffer_id); 
     buffer_destroy(buffer_id);
 
-    // log_info(logger, "Handshake exitoso con Kernel %s.", servidor);
-    log_info(logger,"Conexión establecida exitosamente con Kernel %s", servidor);
+    log_info(logger, "Conexion establecida exitosamente con Kernel %s.", servidor);
+
 
     return socket_cliente;
 }

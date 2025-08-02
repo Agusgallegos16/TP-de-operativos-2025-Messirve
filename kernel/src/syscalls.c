@@ -561,6 +561,7 @@ void manejar_desconexion_io(t_io_manager* io_manager, t_dispositivo_io* disposit
 
     list_destroy(pcbs_a_finalizar);
     free(nombre_dispositivo);
+    }
 }
 
 void destruir_dispositivo_io(void* elemento){

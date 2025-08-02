@@ -16,10 +16,10 @@ bool chequear_interrupcion(bool terminarEjecucion) {
        
         if (header_recibido == HEADER_interrupcion) {
            
-            log_info(logger, "## Llega interrupción al puerto Interrupt");
+            log_info(logger, "## Llega interrupción al Puerto Interrupt");
             return true;
         } else {
-            // log_warning(logger, "Se recibió un byte de interrupción con header incorrecto: %d. Drenando el socket.", header_recibido);
+            log_debug(logger, "Se recibió un byte de interrupción con header incorrecto: %d. Drenando el socket.", header_recibido);
 
             uint8_t buffer_descarte[64];
             while (recv(sockets.kernel_interrupt, buffer_descarte, sizeof(buffer_descarte), MSG_DONTWAIT) > 0) {
@@ -30,7 +30,7 @@ bool chequear_interrupcion(bool terminarEjecucion) {
     }
 
     if (bytes_recibidos < 0 && errno != EAGAIN && errno != EWOULDBLOCK) {
-        // log_error(logger, "Error en recv() de interrupción: %s", strerror(errno));
+        log_debug(logger, "Error en recv() de interrupción: %s", strerror(errno));
     }
     return false;
 }

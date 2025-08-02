@@ -24,7 +24,7 @@ t_config_cpu* config_cargar(t_config* config_file) {
     
     t_config_cpu* config = malloc(sizeof(t_config_cpu));
     if (config == NULL){
-        log_error(logger, "Config global es null");
+        log_error(logger, "config global es null");
     }
     
     

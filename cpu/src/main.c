@@ -51,7 +51,7 @@ int main(int argc, char* argv[]) {
         sleep(5);
     }
 
-    log_info(logger, "Iniciando finalización de CPU-%s", id_cpu);
+    // log_info(logger, "Iniciando finalización de CPU-%s", id_cpu);
     
     tlb_destruir();
     cache_destruir();

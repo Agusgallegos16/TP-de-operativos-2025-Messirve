@@ -10,7 +10,7 @@ void tlb_inicializar() {
 
     tlb = malloc(sizeof(t_tlb));
     if (tlb == NULL) {
-        log_error(logger, "Fallo al asignar memoria para la caché");
+        log_error(logger, "Fallo al asignar memoria para la TLB");
         exit(EXIT_FAILURE);
     }
 
@@ -75,7 +75,7 @@ void tlb_insertar_entrada(uint32_t nuevoPid, uint32_t nuevoNro_pagina, uint32_t 
                 free(victima);
                 tlb->cantidad--;
             }else{
-                log_warning(logger,"No se elimino la victima");
+                log_debug(logger,"No se elimino la victima");
             }
         } 
         else if (strcmp(cpu_config->reemplazo_tlb, "LRU") == 0) {
@@ -85,7 +85,7 @@ void tlb_insertar_entrada(uint32_t nuevoPid, uint32_t nuevoNro_pagina, uint32_t 
                 free(victima);
                 tlb->cantidad--;
             }else{
-                log_warning(logger,"No se elimino la victima");
+                log_debug(logger,"No se elimino la victima");
             }
         }
     }
@@ -100,7 +100,7 @@ void tlb_insertar_entrada(uint32_t nuevoPid, uint32_t nuevoNro_pagina, uint32_t 
     // Agregar al final de la lista
     list_add(tlb->entradas, nueva_entrada);
     tlb->cantidad++;
-    log_info(logger,"PID: %u - TLB Add - Pagina: %u", nuevoPid, nuevoNro_pagina);
+    log_info(logger,"PID: %u - TLB ADD - Pagina: %u", nuevoPid, nuevoNro_pagina);
 }
 
 void tlb_desalojar_proceso() {
@@ -113,9 +113,8 @@ void tlb_desalojar_proceso() {
 
     if(tlb->cantidad > 0){
         list_clean_and_destroy_elements(tlb->entradas, free);
+        tlb->cantidad = 0;
     }
-    tlb->cantidad = 0;
-    
     log_debug(logger,"Proceso desalojado de TLB exitosamente");
 }
 
@@ -170,7 +169,7 @@ t_entrada_tlb* tlb_eliminar_victima_lru() {
     if (victima != NULL) {
         list_remove_element(tlb->entradas, victima);
     }else{
-        log_warning(logger, "TLB no encontro victima por LRU");
+        log_debug(logger, "TLB no encontro victima por LRU");
     }
     return victima;
 }
