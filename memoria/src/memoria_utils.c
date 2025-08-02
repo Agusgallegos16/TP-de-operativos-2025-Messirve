@@ -244,15 +244,21 @@ int memory_dump(uint32_t pid) {
         return -1;
     }
 
-    // Armado del nombre de archivo con timestamp
-    time_t now = time(NULL);
-    struct tm* tm_info = localtime(&now);
+    // time_t now = time(NULL);
+    // struct tm* tm_info = localtime(&now);
+
+    // Armado del nombre de archivo con timestamp HH:MM:SS:ms
+    struct timeval tv;
+    gettimeofday(&tv, NULL);
+    struct tm* tm_info = localtime(&tv.tv_sec);
+    int millis = tv.tv_usec / 1000;
 
     char filename[256];
-    snprintf(filename, sizeof(filename), "%s%d-%04d:%02d:%02d:%02d:%02d:%02d.dmp",
-             config_memoria.dump_path, pid,
-             tm_info->tm_year + 1900, tm_info->tm_mon + 1, tm_info->tm_mday,
-             tm_info->tm_hour, tm_info->tm_min, tm_info->tm_sec);
+    snprintf(filename, sizeof(filename), "%s%d-%02d:%02d:%02d:%03d.dmp", config_memoria.dump_path, pid, tm_info->tm_hour, tm_info->tm_min, tm_info->tm_sec, millis);
+    // snprintf(filename, sizeof(filename), "%s%d-%04d:%02d:%02d:%02d:%02d:%02d.dmp", config_memoria.dump_path, pid,
+    //          tm_info->tm_year + 1900, tm_info->tm_mon + 1, tm_info->tm_mday,
+    //          tm_info->tm_hour, tm_info->tm_min, tm_info->tm_sec);
+
 
     //log_debug(logger_memoria, "Nombre archivo dump: %s", filename);
 
