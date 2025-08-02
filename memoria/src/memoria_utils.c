@@ -278,8 +278,19 @@ int memory_dump(uint32_t pid) {
         int frame = obtener_frame_de_pagina(proceso, pagina);
 
         if (frame != -1) {
+            char* pag = malloc(tam_pagina);
             uint32_t direccion_fisica = frame * tam_pagina;
-            fwrite(memoria_principal + direccion_fisica, 1, bytes_a_escribir, dump_file);
+            memcpy(pag, memoria_principal + direccion_fisica, bytes_a_escribir);
+
+            for (uint32_t i = 0; i < bytes_a_escribir; i++) {
+                if (pag[i] == 0) {
+                    pag[i] = '\0';   // ya es nulo, pero marcamos el final del string
+                    break;           // cortamos en el primer nulo
+                }
+            }
+
+            fwrite(pag, 1, strlen(pag), dump_file);
+            free(pag);
         } else {
             
             uint8_t* zeros = calloc(1, bytes_a_escribir);
