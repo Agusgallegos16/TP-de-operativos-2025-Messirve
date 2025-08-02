@@ -10,15 +10,14 @@ t_pcb* recibir_instruccion_kernel(){
     int exito = paquete_recibir_con_interrupcion(sockets.kernel_dispatch, &header, &buffer);
 
     if (exito < 0){
-
-        log_warning(logger, "Kernel se desconecto");
+        log_info(logger, "Conexion con Kernel finalizada");
         return NULL;
     }
     
     if(header == HEADER_pcb){
         log_debug(logger,"Llego el PCB para ejecutar");
     }else{
-        log_error(logger, "No llego el PCB para ejecutar");
+        log_info(logger, "No llego el PCB para ejecutar");
         return NULL;
     }
 
@@ -44,12 +43,11 @@ t_instruccion* buscar_proxima_instruccion(t_pcb* pcb){
     uint8_t header;
     t_buffer* buffer = NULL;
     if (paquete_recibir(sockets.memoria, &header, &buffer) == 0){
-        log_info(logger, "Memoria se desconecto");
+        log_info(logger, "Conexion con Memoria finalizada");
         return NULL;
     } else if (header < 0){
-        log_error(logger, "Header de instruccion no valido");
-    } else{
-        // log_debug(logger, "Se recibio una instruccion de memoria");
+        log_debug(logger, "Header de instruccion no valido");
+        return NULL;
     }
 
     t_instruccion* instruccion = malloc(sizeof(t_instruccion));
@@ -139,7 +137,7 @@ bool ejecutar_siguiente_instruccion(t_instruccion instruccion, t_pcb* pcb){
             ejecutar_io(argsi,pcb);
 
             tlb_desalojar_proceso();
-            cache_desalojar_proceso(pcb->pid);
+            cache_desalojar_proceso();
 
             free(argsi->dispositivo);
             free(argsi);  
@@ -172,7 +170,7 @@ bool ejecutar_siguiente_instruccion(t_instruccion instruccion, t_pcb* pcb){
             ejecutar_dump_memory(pcb);
 
             tlb_desalojar_proceso();
-            cache_desalojar_proceso(pcb->pid);
+            cache_desalojar_proceso();
 
             return true;
     
@@ -184,7 +182,7 @@ bool ejecutar_siguiente_instruccion(t_instruccion instruccion, t_pcb* pcb){
             ejecutar_exit(pcb);
             
             tlb_desalojar_proceso();
-            cache_desalojar_proceso(pcb->pid);
+            cache_desalojar_proceso();
 
             return true;
     

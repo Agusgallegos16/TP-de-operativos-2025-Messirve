@@ -16,7 +16,7 @@ int recv_con_interrupcion(int socket, void* buffer, size_t size) {
         int ready = select(socket + 1, &read_fds, NULL, NULL, &timeout);
         
         if (ready == -1) {
-            perror("select");
+            // perror("select");
             return -1;  // Error
         } else if (ready > 0 && FD_ISSET(socket, &read_fds)) {
             // ¡Datos disponibles! Llama a recv() bloqueante (no se colgará)
@@ -52,7 +52,7 @@ int stream_recv_header_con_interrupcion(int fromSocket, uint8_t* header)
     
     if (msgBytes == -1) {
         if (g_shutdown_flag) {
-            printf("Cerrando por señal...\n");
+            // printf("Cerrando por señal...\n");
             return -1;
         }
     }
@@ -66,7 +66,7 @@ void stream_recv_buffer_con_interrupcion(int fromSocket, t_buffer *destBuffer)
 
     if (msgBytes == -1) {
         if (g_shutdown_flag) {
-            printf("Cerrando por señal...\n");
+            // printf("Cerrando por señal...\n");
             return;
         }
     } else if (destBuffer->size > 0) {

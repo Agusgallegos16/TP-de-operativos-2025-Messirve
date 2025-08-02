@@ -152,7 +152,7 @@ bool inicializar_configuracion_logger(int argc, char* argv[]){
 
     t_config* config_file = config_create(path_config);
     if (config_file == NULL) {
-        perror("Error al cargar archivo de configuración");
+        printf("Error al cargar archivo de configuración");
         printf("Ruta intentada: %s\n", path_config);
         return false;
     }
@@ -182,7 +182,7 @@ bool inicializar_configuracion_logger(int argc, char* argv[]){
 t_log* iniciar_logger_cpu(t_config* config, const char* id_cpu) {
     
     if (config == NULL || id_cpu == NULL) {
-        fprintf(stderr, "Error: Config o ID_CPU no pueden ser NULL\n");
+        printf("Error: Config o ID_CPU no pueden ser NULL\n");
         return NULL;
     }
 
